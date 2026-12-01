@@ -15,7 +15,7 @@ Render dei modelli del gioco, con le misure di quanto pesano. Generati da `strum
 |---|---|---:|---:|---:|
 | <img src="Personaggi/sasso.webp" width="120"> | **Sasso** | 10 | 10 | 468 |
 | <img src="Personaggi/squalo-delle-lamie.webp" width="120"> | **Squalo delle Lamie** | 10 | 10 | 456 |
-| <img src="Personaggi/giorgio.webp" width="120"> | **Giorgio** | 15 | 15 | 22.920 |
+| <img src="Personaggi/giorgio.webp" width="120"> | **Giorgio** | 12 | 12 | 2856 |
 | <img src="Personaggi/claudio.webp" width="120"> | **Claudio** | 11 | 11 | 1032 |
 | <img src="Personaggi/phorno.webp" width="120"> | **Phorno** | 10 | 10 | 1848 |
 | <img src="Personaggi/piadelloski.webp" width="120"> | **Piadelloski** | 12 | 12 | 1428 |
@@ -90,7 +90,7 @@ Le misure sono per un singolo modello: i polli arrivano in 4 e i mafiosi in 2.
 | Render | Nome | Tipo · misure | Draw call | + ombre | Triangoli |
 |---|---|---|---:|---:|---:|
 | <img src="Mappe/il-bilocale.webp" width="220"> | **IL BILOCALE** | normale · 30×20 m | 82 | 77 | 41.732 |
-| <img src="Mappe/eta-della-pietra.webp" width="220"> | **ETÀ DELLA PIETRA** | normale · 30×20 m | 122 | 105 | 56.401 |
+| <img src="Mappe/eta-della-pietra.webp" width="220"> | **ETÀ DELLA PIETRA** | normale · 30×20 m | 128 | 111 | 55.417 |
 | <img src="Mappe/pianeta-xeno.webp" width="220"> | **PIANETA XENO** | normale · 30×20 m | 66 | 51 | 56.518 |
 | <img src="Mappe/arrembaggio.webp" width="220"> | **ARREMBAGGIO** | normale · 30×20 m | 56 | 53 | 25.368 |
 | <img src="Mappe/parco-aurora.webp" width="220"> | **PARCO AURORA** | normale · 30×20 m | 67 | 61 | 32.068 |
@@ -107,4 +107,4 @@ Le misure sono per un singolo modello: i polli arrivano in 4 e i mafiosi in 2.
 | <img src="Mappe/morioh-cho.webp" width="220"> | **MORIOH-CHO** | gigante · 76×34 m | 160 | 154 | 66.058 |
 | <img src="Mappe/villaggio-amazzonico.webp" width="220"> | **VILLAGGIO AMAZZONICO** | solo Basket · 30×20 m | 99 | 35 | 33.864 |
 | <img src="Mappe/spiaggia-tropicale.webp" width="220"> | **SPIAGGIA TROPICALE** | solo Basket · 30×20 m | 93 | 36 | 21.218 |
-| <img src="Mappe/stadio-tony-sport.webp" width="220"> | **STADIO TONY SPORT** | solo Basket · 30×20 m | 112 | 54 | 24.830 |
+| <img src="Mappe/stadio-tony-sport.webp" width="220"> | **STADIO TONY SPORT** | solo Basket · 30×20 m | 112 | 54 | 25.382 |

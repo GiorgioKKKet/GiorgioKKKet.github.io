@@ -173,8 +173,10 @@ const r2=v=>Math.round(v*100)/100;
 function netEv(...a){ if(NET.ev) NET.ev.push(a); }
 
 // ================= CONFIG =================
-// GIORGIO_V2: true = nuovo Giorgio (modello dalla foto + mossa finale con le macchie d'inchiostro); false = torna il Giorgio di prima (a cubi, teste pelate)
-const GIORGIO_V2=true;
+// GIORGIO_STYLE: 'voxel' = Giorgio voxel dettagliato (stile Olimpia) · 'tondo' = Giorgio tondo-squadrato · 'vecchio' = il Giorgio a cubi di prima con le teste pelate
+// le due versioni nuove hanno la mossa finale con le macchie d'inchiostro (stesse statistiche delle teste pelate)
+const GIORGIO_STYLE='voxel';
+const GIORGIO_V2=GIORGIO_STYLE!=='vecchio';
 let W = 30, H = 20;   // 30m x 20m, 1 cella = 1m (le mappe giganti sono piu' grandi: vedi MAPS[k].size)
 const WALL_H = 1.5, SPEED = 5;
 const KEYS = [
@@ -3710,7 +3712,7 @@ function claudio(o={}){
 }
 
 // ---- Giorgio v2 (anteprime/giorgio-nuovo): forme tonde-squadrate, capelli biondi spettinati, polpo tatuato, cerchietti d'oro ----
-// Si attiva con GIORGIO_V2 (in cima al file); con false torna il Giorgio a cubi qui sotto, che resta intatto.
+// Si attiva con GIORGIO_STYLE='tondo' (in cima al file).
 const GIORGIO_NUOVO=(()=>{
 const SKIN=0xefc4a9, SKIN_S='#efc4a9', HAIR=0x2e2019, BROW=0x6b4d2e, PANTS=0x131418, GREEN=0x1fa35b, SHOE=0x17181d, SOLE=0xe3e5ea, GOLD=0xd7b24c, INK='#1f2228';
 const MC={}; const mat=(c,r=.55,m=0)=>{const k=c+'|'+r+'|'+m; return MC[k]||(MC[k]=new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m}));};
@@ -3916,7 +3918,64 @@ function build(){
 }
 return {build};
 })();
-// --- Giorgio: tatuaggi su petto e braccio, joggers neri, orecchino (versione a cubi, usata con GIORGIO_V2=false) ---
+// --- Giorgio voxel dettagliato (dalla foto, stile Olimpia): biondo spettinato a cubetti, polpo in pixel-art su petto/spalla/braccio/schiena, cerchietti d'oro ---
+function giorgioVox(){
+  const skin=0xf0c6aa, sk='#f0c6aa', ink='#20232a', gr='#7c7f88', hl='#b9bcc4', sc='#ead2c4', fr='#e2ad94';
+  const BL=[0xe8c878,0xd8b060,0xf2dc9c,0xc49a4c,0xe0bc6a], bl='#e0bc6a';
+  // tentacolo in pixel-art: spesso all'attacco, sottile in punta, contorno scuro, ventose chiare su un lato, ricciolo finale
+  const tent=(g,P,w0,curl)=>{ const pts=[]; for(let i=0;i<P.length-1;i++){ const [x0,y0]=P[i],[x1,y1]=P[i+1], n=Math.ceil(Math.hypot(x1-x0,y1-y0)*2); for(let k=0;k<n;k++) pts.push([x0+(x1-x0)*k/n,y0+(y1-y0)*k/n]); }
+    if(curl){ let [x,y]=P[P.length-1], [px,py]=P[P.length-2], a=Math.atan2(y-py,x-px), st=.5; for(let k=0;k<22;k++){ a+=curl*.32; st*=.97; x+=Math.cos(a)*st*1.6; y+=Math.sin(a)*st*1.6; pts.push([x,y]); } }
+    const N=pts.length, wd=i=>Math.max(1,Math.round(w0*(1-i/N*.75)));
+    pts.forEach(([x,y],i)=>{ const w=wd(i)+1; R(g,ink,Math.round(x-w/2),Math.round(y-w/2),w,w); });
+    pts.forEach(([x,y],i)=>{ const w=wd(i)-1; if(w>0) R(g,gr,Math.round(x-w/2),Math.round(y-w/2),w,w); });
+    pts.forEach(([x,y],i)=>{ if(wd(i)>=3&&i%3===0) R(g,hl,Math.round(x-wd(i)/2+.5),Math.round(y-wd(i)/2+.5),1,1); });
+    for(let i=4;i<N-6;i+=5){ const [x,y]=pts[i], [x2,y2]=pts[Math.min(N-1,i+1)], dx=x2-x, dy=y2-y, l=Math.hypot(dx,dy)||1, o=wd(i)/2; R(g,sc,Math.round(x+dy/l*o),Math.round(y-dx/l*o),1,1); } };
+  const freck=(g,x0,y0,x1,y1,n,seed)=>{ const r=rng(seed); for(let k=0;k<n;k++) R(g,fr,x0+(r()*(x1-x0)|0),y0+(r()*(y1-y0)|0),1,1); };
+  // petto a risoluzione doppia (44x56): a destra dell'immagine c'e' la spalla sinistra di Giorgio
+  const tf=TM(cvs(44,56,g=>{ R(g,sk,0,0,44,56);
+    R(g,'#e2b498',0,0,1,56); R(g,'#e2b498',43,0,1,56);                                          // bordi in ombra
+    [[8,22,12],[24,22,12]].forEach(([x,y,w])=>{ R(g,'#e0b195',x,y,w,1); R(g,'#e6ba9f',x+1,y+1,w-2,1); });   // sotto i pettorali
+    R(g,'#d8977f',13,24,2,2); R(g,'#d8977f',29,24,2,2); R(g,'#e7b9a0',21,30,2,18); R(g,'#b07a62',21,48,2,2);   // capezzoli, linea, ombelico
+    freck(g,2,0,42,16,26,5);
+    // testa del polpo sulla spalla sinistra, con l'occhio
+    for(let y=0;y<17;y++) for(let x=0;x<16;x++){ const dx=(x-7.5)/7.5, dy=(y-8)/7.5, d=dx*dx+dy*dy; if(d<=1){ const c=d>.74?ink:(dx+dy<-.7?hl:((x*7+y*3)%9===0?'#5b5e66':gr)); R(g,c,28+x,0+y,1,1); } }
+    R(g,'#e6dccf',30,10,5,3); R(g,ink,31,10,3,3); R(g,ink,29,9,7,1); R(g,'#5b5e66',33,3,2,2); R(g,'#5b5e66',38,6,2,2);
+    tent(g,[[30,14],[22,12],[13,9],[5,7],[0,6]],4.4,0);                 // verso la clavicola destra
+    tent(g,[[31,16],[26,23],[18,26],[15,22]],4.6,1);
+    tent(g,[[33,17],[30,29],[21,35],[13,34],[11,30]],4.8,-1);
+    tent(g,[[36,17],[37,28],[32,38],[33,43]],4.2,1);
+    tent(g,[[40,15],[43,22]],4.2,0);                                    // prosegue sul braccio
+    tent(g,[[41,5],[43,2]],4,0);                                        // scavalca la spalla, prosegue sulla schiena
+  }));
+  // schiena: il tentacolo che arriva da sopra la spalla sinistra (a sinistra dell'immagine vista da dietro)
+  const tk=TM(cvs(44,56,g=>{ R(g,sk,0,0,44,56); R(g,'#e7b9a0',21,6,2,40); freck(g,2,0,42,20,46,6);
+    tent(g,[[0,1],[5,7],[8,15],[6,22],[9,26]],4.2,1); }));
+  // braccio sinistro: tentacoli che lo avvolgono e scendono; braccio destro: lentiggini e la punta del tentacolo
+  const armL=TM(cvs(16,26,g=>{ R(g,sk,0,0,16,26); freck(g,0,0,16,10,10,7); tent(g,[[0,2],[6,4],[11,9],[13,15],[10,19]],3.6,1); }));
+  const armR=TM(cvs(16,26,g=>{ R(g,sk,0,0,16,26); freck(g,0,0,16,10,12,8); tent(g,[[16,1],[11,2],[7,5]],2.6,-1); }));
+  return person({skin,tc:skin,tf,tk,tw:11.8,td:6.6,aw:4.5,ad:4.6,lm:M(0x14161b),lw:5,
+    lex:g=>{ box(g,5.4,2,6,0,-14,0,M(0x0c0d10)); shoes(g,0x17181d,0xe6e8ec,-14.4); },
+    bd:(b,hy)=>{ box(b,12.2,1.6,7,0,hy+.3,0,M(0x0c0d10)); box(b,12.3,.7,7.1,0,hy+1.35,0,M(0x1fa35b)); box(b,12.3,.25,7.1,0,hy+1.8,0,M(0x0c0d10)); },
+    ff:FACE(sk,g=>{ R(g,bl,0,0,16,2); R(g,'#f2dc9c',3,0,3,1); R(g,'#c49a4c',10,1,3,1); R(g,bl,0,2,2,2); R(g,bl,14,2,2,2);   // capelli e fronte scoperta
+      R(g,'#8a6a40',3,4,4,1); R(g,'#8a6a40',9,4,4,1);                                                       // sopracciglia dritte
+      R(g,'#6b4a3a',3,6,3,1); R(g,'#6b4a3a',10,6,3,1);                                                      // palpebre un po' basse
+      R(g,'#f1ece4',3,7,3,1); R(g,'#f1ece4',10,7,3,1); R(g,'#6f8a96',4,7,2,1); R(g,'#6f8a96',10,7,2,1);   // occhi grigio-azzurri
+      R(g,'#e0a68a',7,8,2,2); R(g,'#c58a70',7,10,1,1); R(g,'#c58a70',8,10,1,1);                             // naso
+      R(g,'#f3bcab',2,9,2,1); R(g,'#f3bcab',12,9,2,1); [[4,9],[6,8],[9,8],[11,9],[3,10],[12,10]].forEach(([x,y])=>R(g,fr,x,y,1,1));   // guance e lentiggini
+      R(g,'#c27a74',5,12,6,1); R(g,'#d8948c',6,13,4,1);                            // labbra piene
+      R(g,'#e6b79c',4,15,8,1); }),
+    fsr:FACE(sk,g=>{ R(g,bl,0,0,16,4); R(g,bl,9,4,7,2); R(g,'#cf9873',6,6,3,4); freck(g,1,7,14,12,3,9); }),
+    fsl:FACE(sk,g=>{ R(g,bl,0,0,16,4); R(g,bl,0,4,7,2); R(g,'#cf9873',7,6,3,4); freck(g,1,7,14,12,3,10); }),
+    ht:0xe0bc6a,hb:0xd8b060,
+    hdec:h=>{ box(h,8.8,1.6,8.8,0,8.2,0,M(0xd8b060)); box(h,8.8,4,1.2,0,6.4,-4.3,M(0xd0a858));                // base dei capelli e nuca corta
+      [-1,1].forEach(s=>box(h,.9,2.4,6.6,s*4.4,6.6,-.8,M(0xd8b060)));                                          // lati corti
+      curls(h,73,170,BL,{rx:5.0,ry:2.4,rz:5.2,cy:8.9,cz:-.5,ymin:7.6,zf:3.3,yf:9.2,s:[.9,1.8]});              // ciuffi spettinati a caso
+      curls(h,74,34,BL,{rx:4.4,ry:1.5,rz:2.0,cy:9.7,cz:3.3,ymin:8.8,zf:9,yf:0,s:[.9,1.7]});                    // ciuffo davanti all'insu'
+      [-1,1].forEach(s=>{ const x=s*4.55, G=M(0xe1b84a); box(h,.4,1.6,.4,x,2.6,.55,G); box(h,.4,1.6,.4,x,2.6,-.55,G); box(h,.4,.4,1.5,x,1.8,0,G); box(h,.4,.4,1.5,x,3.4,0,G); }); },   // cerchietti d'oro
+    arm:s=>({am1:s===1?armL:armR})});
+}
+
+// --- Giorgio: tatuaggi su petto e braccio, joggers neri, orecchino (versione a cubi, usata con GIORGIO_STYLE='vecchio') ---
 function giorgio(){
   const skin=0xe8b690,sk='#e8b690',hc='#4a3020';
   const tf=TM(cvs(22,28,g=>{R(g,sk,0,0,22,28);R(g,'#c9906c',11,3,1,10);R(g,'#c9906c',3,13,7,1);R(g,'#c9906c',12,13,7,1);[17,20,23].forEach(y=>R(g,'#d29c78',6,y,10,1));R(g,'#d29c78',11,16,1,10);R(g,'#8a5a40',6,11,1,1);R(g,'#8a5a40',16,11,1,1);swirl(g,0,0,22,14,26,2);swirl(g,11,0,22,13,18,5);}));
@@ -4432,7 +4491,7 @@ function divinoRaptor(){
 const BUILD={'Claudio Hulk':()=>claudio({skin:0x5fae3c,sk:'#5fae3c',nude:1}),'Claudio Nudo':()=>claudio({nude:1}),'Il Bello':bello,"L'Atleta":sportivo,'Il Cuoco Fan di Hockey':cuoco,'Il Divino e il Velociraptor':divinoRaptor,'Il Divino':divinoFoot,Olimpia:olimpia,Ida:ida,MauEnel:mauenel,Muzungu:muzungu,'Michele 7 di denari':michele,Piero:piero,Sjew:sjew,Azzone:azzone,IL:il,Marcow:marco,Luchino:luchino,Uaims:uaims,Sasso:sasso,'Pio el Fuego Ardente':ancona,Phorno:phorno,Claudio:claudio,Giorgio:giorgio,Piadelloski:piade,'Squalo delle Lamie':squalo,Viki:viki};
 function build(ch,parent){
   const s=.42*Math.min(1.25,Math.max(.8,Math.sqrt(ch.h)));V=.1*s;
-  const o=(ch.n==='Giorgio'&&GIORGIO_V2)?GIORGIO_NUOVO.build():BUILD[ch.n](); parent.add(o.root);
+  const o=ch.n!=='Giorgio'||GIORGIO_STYLE==='vecchio'?BUILD[ch.n]():GIORGIO_STYLE==='tondo'?GIORGIO_NUOVO.build():giorgioVox(); parent.add(o.root);
   const free=o.arms.filter(a=>!a.hold), wa=free.find(a=>a.s===-1)||free[0]||o.arms[1];
   const walk=a=>{o.legs[0].rotation.x=a;o.legs[1].rotation.x=-a;
     o.arms.forEach(r=>{if(r!==wa&&!r.hold)r.sh.quaternion.setFromAxisAngle(AX,-a*.8*r.s).multiply(r.base);});};
