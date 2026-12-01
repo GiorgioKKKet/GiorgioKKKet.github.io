@@ -100,7 +100,7 @@ Ogni giocatore ha il suo colore: **P1 rosso, P2 blu, P3 verde, P4 giallo, P5 vio
 |---|---|---|---|---|
 | **Sasso** | 90 | 1.15 | Ascia enorme (Corta · 40 (15% critico 80)) | Collo rotante: allunga il collo e fa un giro completo di 360°, colpendo (48 + spinta + stordimento) chiunque sia nel raggio. |
 | **Squalo delle Lamie** | 70 | 1.15 | Squalo di terra: va dritto dove miri, lascia il solco e azzanna (Lunga · 45 dove salta fuori, mira manuale) | Cavalca lo squalo di terra per 5 s: passa sotto a tutto e morde chi tocca (26 + spinta), niente sanguinamento. |
-| **Giorgio** | 120 | 1.12 | Teste pelate infuocate: bruciano (Corta · 9 a fiammata (~76/s) + bruciatura) | Tre teste pelate infuocate verso i nemici vicini. |
+| **Giorgio** | 120 | 1.12 | Teste pelate infuocate: bruciano (Corta · 9 a fiammata (~76/s) + bruciatura) | Tre macchie d'inchiostro lucide (effetto liquido) verso i nemici vicini: schizzano e lasciano pozze d'inchiostro. Stessi danni di prima (34 ad area con bruciatura, 4 chiazze da 12/s per 3 s). |
 | **Claudio** | 150 | 0.95 | Pugno che si sdoppia (Media · 22 a pugno, si sdoppia in 2 e rimbalza sui muri) | Diventa Hulk per 8 s: pugni giganti e rompe i mobili; alla fine resta senza maglietta. |
 | **Phorno** | 115 | 1 | Cosce di pollo fritte (Corta · 23 + scia d'olio che fa scivolare) | Olio su tutta la mappa per 5 s: tutti gli avversari scivolano. |
 | **Piadelloski** | 120 | 1.05 | Serpenti arcobaleno (Lunga · 33 perforante) | Evoca il cobra alato che combatte con lui. |
@@ -143,6 +143,7 @@ Arrivano in Sopravvivenza e in Difendi la birra ogni 5 ondate, a rotazione (prim
 | NINJA CACTUS | 5 | 950 | si teletrasporta dietro di te e spara le spine 1 secondo dopo essere ricomparso; spine al contatto |
 | STATUA DI FATOS | 10 | 1500 | raffiche di mitra |
 | CERBERO A TRE TESTE | 10 | 1500 | NUOVO. Testa di geco che sputa mele, testa centrale (un dildo) che si allunga lungo la linea rossa di avviso, testa di squalo martello che dà martellate da vicino |
+| CARCIOFO MOSTRO | 10 | 1400 | NUOVO. Carciofo gigante con gambe e braccia da culturista, 14 occhi, zanne e ascia antincendio. Fendente a cono, trottola con l'ascia tesa, linguata che trascina un giocatore davanti alla bocca, pioggia di brattee a ventaglio che rimbalzano una volta |
 | ELEFANTE LANCIASCIMMIE | 15 | 1600 | lancia scimmie e gorilla che restano in campo |
 | VELOCIRAPTOR COI BAFFI | 20 | 1200 | salti e graffi |
 
@@ -259,6 +260,8 @@ Controllati il codice e tutta la storia git: **non ci sono chiavi API né passwo
 ## Novità di questa versione
 
 ### Ultime modifiche
+- **Giorgio rifatto da zero** dalla foto (anteprima in `anteprime/giorgio-nuovo`, solo in locale): forme tondeggianti ma un po' squadrate in stile voxel, capelli biondi spettinati, polpo tatuato su petto, spalla e schiena, cerchietti d'oro. Mossa finale: macchie d'inchiostro con effetto liquido al posto delle teste pelate, statistiche invariate. **Per tornare al Giorgio di prima** basta mettere `const GIORGIO_V2=false;` in cima a `index.html` (il vecchio modello e le teste pelate sono ancora nel codice).
+- **Nuovo boss: Carciofo Mostro** (Sopravvivenza e Difendi la birra, dall'ondata 10): fendente, trottola, linguata e pioggia di brattee. Fatto con le nuove tecniche grafiche: brattee, denti e occhi disegnati in serie, circa 19 draw call.
 - **Basket:** dopo ogni canestro tutte e due le squadre ripartono dal proprio canestro; la palla va alla squadra che ha subito.
 - **Azzone:** 6 pallettoni invece di 3, più ravvicinati, sempre nel cono di 30°, da 16 di danno l’uno (prima 20).
 - **Difendi la birra:** nuovo Drago medievale (dal bestiario): coda da varano, collo lungo e ali piccole, fiato viola, grande circa il doppio di un giocatore. Non vola più: cammina a terra, aggira i muri e i nemici lo possono colpire.
