@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Orso punk (boss)</title>
+<style>
+  :root{--bg:#0e1630;--ink:#eef0ff;--panel:rgba(24,32,60,.88);--edge:#46506e;--acc:#8c9bff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:ui-monospace,Menlo,Consolas,monospace;overflow:hidden}
+  canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  #top{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;padding:10px 14px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;pointer-events:none;font-size:12px;color:#eef0ff;text-shadow:0 0 4px #000}
+  #top b{font-size:16px;letter-spacing:2px}
+  #info{position:fixed;left:50%;transform:translateX(-50%);top:calc(46px + env(safe-area-inset-top,0px));background:var(--panel);border:2px solid var(--edge);padding:6px 12px;font-size:12px;text-align:center;max-width:92vw}
+  #bar{position:fixed;left:0;right:0;bottom:0;padding:10px 10px calc(10px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+  button{font:inherit;font-size:12px;color:var(--ink);background:var(--panel);border:2px solid var(--edge);padding:8px 12px;cursor:pointer}
+  button.on{border-color:var(--acc);color:var(--acc);font-weight:700}
+  #top,#info,#bar{z-index:1}
+</style>
+</head>
+<body>
+<div id="top"><b>ORSO PUNK</b><span>trascina: ruota · rotella: zoom</span></div>
+<div id="info"></div>
+<div id="bar"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const V=.1;
+const rng=s=>()=>(s=s*16807%2147483647)/2147483647;
+const MC={},M=c=>MC[c]||(MC[c]=new THREE.MeshLambertMaterial({color:c}));
+const MB=c=>new THREE.MeshBasicMaterial({color:c});
+const GC={};   // blocchi ARROTONDATI come nel pesce: spigoli raccordati; rr (opzionale) = raggio piu' grande per le parti tonde
+function sbox(w,h,d,rr){const k=w+'_'+h+'_'+d+'_'+(rr||0);if(GC[k])return GC[k];
+  const m=Math.min(w,h,d),rb=rr||Math.min(m*.34,2),fine=m>=4||!!rr;
+  const ax=w*V/2,ay=h*V/2,az=d*V/2,rx=Math.min(rb*V,ax),ry=Math.min(rb*V,ay),rz=Math.min(rb*V,az);
+  const L=(a,r)=>fine?[-a,-(a-.59*r),-(a-r),a-r,a-.59*r,a]:[-a,-(a-r),a-r,a];
+  const Lx=L(ax,rx),Ly=L(ay,ry),Lz=L(az,rz),N=Lx.length-1;
+  const g=new THREE.BoxGeometry(w*V,h*V,d*V,N,N,N),P=g.attributes.position,Nr=g.attributes.normal,U=g.attributes.uv;
+  const Fu=(Ls,a,f)=>(Ls[Math.round(f*N)]+a)/(2*a),cl=(v,a)=>Math.max(-a,Math.min(a,v));
+  for(let i=0;i<P.count;i++){
+    const nx=Math.abs(Nr.getX(i)),ny=Math.abs(Nr.getY(i)),u=U.getX(i),v=U.getY(i);
+    const gx=Lx[Math.round((P.getX(i)/ax+1)/2*N)],gy=Ly[Math.round((P.getY(i)/ay+1)/2*N)],gz=Lz[Math.round((P.getZ(i)/az+1)/2*N)];
+    const ix=cl(gx,ax-rx),iy=cl(gy,ay-ry),iz=cl(gz,az-rz),ox=(gx-ix)/rx,oy=(gy-iy)/ry,oz=(gz-iz)/rz,l=Math.hypot(ox,oy,oz)||1;
+    P.setXYZ(i,ix+ox/l*rx,iy+oy/l*ry,iz+oz/l*rz);
+    const qx=ox/rx,qy=oy/ry,qz=oz/rz,q=Math.hypot(qx,qy,qz)||1;Nr.setXYZ(i,qx/q,qy/q,qz/q);
+    if(nx>.5)U.setXY(i,Fu(Lz,az,u),Fu(Ly,ay,v));else if(ny>.5)U.setXY(i,Fu(Lx,ax,u),Fu(Lz,az,v));else U.setXY(i,Fu(Lx,ax,u),Fu(Ly,ay,v));
+  }
+  return GC[k]=g;}
+const box=(p,w,h,d,x,y,z,m,cast,rr)=>{const o=new THREE.Mesh(sbox(w,h,d,rr),m);o.position.set(x*V,y*V,z*V);o.castShadow=cast!==false;p.add(o);return o;};
+const cvs=(w,h,fn)=>{const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'));return c;};
+const G1=0x4a9e45,G2=0x3f8f3c,GD=0x2f6e30,RED=0x9a2636,RED2=0x7a1c2a,BRN=0x6a4a30,WRAP=0x8a7050,SPN=0xe8c860,STEEL=0xc9d3dc;
+
+// ================= SCENA =================
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));document.body.appendChild(renderer.domElement);
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(34,1,.1,300);
+scene.background=new THREE.Color(0x0c1a3c);scene.fog=new THREE.Fog(0x0c1a3c,18,60);
+scene.add(new THREE.HemisphereLight(0x7a92d8,0x2a2a44,.8));
+const moonL=new THREE.DirectionalLight(0x9bb4ff,.9);moonL.position.set(-3,15,-14);moonL.castShadow=true;moonL.shadow.mapSize.set(2048,2048);
+Object.assign(moonL.shadow.camera,{left:-8,right:8,top:8,bottom:-8,near:1,far:50});scene.add(moonL);
+const fill=new THREE.DirectionalLight(0x6a84c4,.45);fill.position.set(4,6,12);scene.add(fill);
+
+const sg=new THREE.CanvasTexture(cvs(32,32,g=>{const r=rng(8),gc=['#97928a','#a39e94','#8a857e','#9fa0a0'];for(let y=0;y<32;y++)for(let x=0;x<32;x++){g.fillStyle=gc[r()*4|0];g.fillRect(x,y,1,1);}}));
+sg.magFilter=sg.minFilter=THREE.NearestFilter;sg.wrapS=sg.wrapT=THREE.RepeatWrapping;sg.repeat.set(60,60);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(240,240),new THREE.MeshLambertMaterial({map:sg,color:0x8895c0}));ground.rotation.x=-Math.PI/2;ground.position.y=-1;ground.receiveShadow=true;scene.add(ground);
+
+
+
+// ================= ORSO PUNK =================
+const CAM={r:2,w:1.4,y:4.2};
+const FUR=0x5c4230,FUR2=0x4a3326,FURL=0x7c5c44,MANE=0xa82a54,PINK=0xf0289a,SUIT=0x1c1c24,SUIT2=0x2a2a34,WHT=0xe9e9ef,CLAW=0xe8dcc0,GOLD=0xd9aa3a,SC1=0x4a2824,SC2=0x7a3a30,SC3=0xb02a30,GR=0x6e6c74,GR2=0x5e5c66,BLU=0x14285e,BRC=0xb8322c,TUSK=0xf2ead6,ORG=0xd8946e,BLK=0x14141a;
+const SEG=9,TL=5.6;
+// ---------- ORSO PUNK (rivolto a +z, piedi a y=0) ----------
+function makeBear(){
+  const hero=new THREE.Group(),f=M(FUR),f2=M(FUR2),su=M(SUIT),su2=M(SUIT2),cl=M(CLAW);
+  [-1,1].forEach(s=>{
+    box(hero,12,24,12,s*8,16,0,su,true,3);box(hero,12.4,5,12.4,s*8,6.6,0,su2,false,2);          // pantaloni strappati
+    box(hero,10,5,10,s*8,22,3,f,false,2.5);box(hero,12,5,17,s*8,2.5,2.5,f,true,2.5);              // pelo dallo strappo + piede
+    [-3.4,0,3.4].forEach(x=>box(hero,1.5,1.5,3.4,s*8+x,1.4,12,cl,false,.7));});                   // artigli dei piedi
+  box(hero,34,10,22,0,29,0,su,true,4);box(hero,36,26,23,0,41,0,su,true,5);box(hero,26,8,14,0,55,-3,f,true,3);   // vita, giacca, gobba
+  box(hero,13,22,1.6,0,41,11.6,M(WHT),false,.8);                                                 // camicia
+  [-1,1].forEach(s=>{const l=box(hero,4,22,1.8,s*8,41,11.8,su2,false,.8);l.rotation.z=s*.12;box(hero,3.4,3,1.6,s*2.4,51.5,12.8,M(0x050508),false,.8);});
+  box(hero,2,2.4,2,0,51.5,13,M(0x050508),false,.6);box(hero,3,2.2,1,-10,48,12.2,M(WHT),false,.6);  // papillon + fazzoletto
+  box(hero,1.6,1.4,.5,3,44,12.6,M(0x7a2a2a),false,.4);box(hero,2.2,1,.5,-2,38,12.6,M(0x7a2a2a),false,.4);   // macchie
+  // testa: criniera rosa + muso
+  box(hero,26,17,18,0,63,-1.5,M(MANE),true,6);box(hero,19,15,12,0,63,4,f,true,5);
+  box(hero,10,7.5,8,0,60.5,11,M(FURL),true,3);box(hero,4.4,2.8,2.6,0,63,15.3,M(0x101014),false,1.2);box(hero,6,.8,.8,0,57.6,14.9,M(0x201010),false,.3);
+  [-1,1].forEach(s=>{box(hero,2.4,2.4,1.4,s*5.2,66,9.9,M(0x0a0a0a),false,.8);box(hero,.8,.8,.8,s*4.6,66.7,10.7,M(WHT),false,.3);
+    const br=box(hero,4.6,1.2,1.6,s*5.2,68.5,9.9,f2,false,.5);br.rotation.z=-s*.28;
+    box(hero,6,6,3.4,s*9.8,72,-1,f,true,2);box(hero,3.4,3.4,1.2,s*9.8,72,.9,M(MANE),false,1);});
+  const mo=[];for(let i=0;i<8;i++){const h=7+Math.sin(i*1.1)*2.4+(i==3?2:0),o=box(hero,2.6,h,3,0,71.5+h/2,-8+i*2.4,M(i%2?PINK:0xff4fb0),false,1.2);o.rotation.x=(i-3.5)*.07;mo.push(o);}   // cresta
+  const arm=s=>{const g=new THREE.Group();g.position.set(s*20.5*V,51*V,0);hero.add(g);
+    const a=(w,h,d,x,y,z,m,rr)=>box(g,w,h,d,x,y,z,m,true,rr);
+    a(10,19,10,0,-9,0,su,4);a(10.6,2.4,10.6,0,-19,0,M(WHT),false,1.5);a(11.5,12,11.5,0,-26,1,f,5);a(6,4,6,s*3,-6,3.4,f2,false,2);
+    [-3.6,-1.2,1.2,3.6].forEach(x=>{a(1.3,1.3,6,x,-30.5,7.2,cl,false,.6).rotation.x=.6;a(1,1,2.6,x,-33.3,10.3,cl,false,.5).rotation.x=1;});
+    const paw=new THREE.Object3D();paw.position.set(0,-32*V,9.5*V);g.add(paw);g.userData.paw=paw;return g;};
+  const armR=arm(-1),armL=arm(1);
+  // coda da scorpione (segmenti animati)
+  const tail=[];for(let i=0;i<SEG;i++){const t=8-i*.45,o=new THREE.Group();o.rotation.order='YXZ';hero.add(o);
+    box(o,t,t,i==SEG-1?8:10.8,0,0,0,M(i%2?SC1:SC2),true,Math.min(t*.45,3));
+    if(i<SEG-1)[-1,1].forEach(s=>box(o,1,1.4,1,s*t*.3,t/2+.3,0,cl,false,.4));tail.push(o);}
+  const last=tail[SEG-1],h1=box(last,2.8,2.8,6,0,-.8,6,M(SC3),false,1.3),h2=box(last,1.6,1.6,4,0,-4,9.4,M(0xe8c8a0),false,.7);h1.rotation.x=.45;h2.rotation.x=.9;
+  return {hero,armR,armL,mo,tail};
+}
+
+const B=makeBear();B.hero.position.y=-1;scene.add(B.hero);
+const bearAct={claw:-1,sting:-1};
+const mkMesh=(w,h,d,x,y,z,c,p,basic)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),basic?new THREE.MeshBasicMaterial({color:c}):M(c));m.position.set(x,y,z);m.castShadow=!basic;m.receiveShadow=!basic;p.add(m);return m;};
+const envB=new THREE.Group();scene.add(envB);
+[-1,1].forEach(s=>mkMesh(1.4,14,34,s*14,6,-6,0x5a2e3c,envB));                    // vicolo al neon
+[[-13.2,7,-4,.3,5,1.4,0xff3a9e],[-13.2,3.4,2,.3,1.2,4,0xff4f78],[13.2,6,-2,.3,6,1.4,0x3ad8ff],[13.2,2.8,4,.3,1.2,3.4,0xff3a3a],[0,1,-17,26,16,.6,0x2a1630]].forEach(([x,y,z,w,h,d,c],i)=>mkMesh(w,h,d,x,y,z,c,envB,i<4));
+[[-12,-.2,-4],[12,-.2,3]].forEach(([x,y,z])=>mkMesh(3,2.4,2.2,x,y,z,0x2e3a44,envB));
+{const l=new THREE.PointLight(0xff3a9e,1.6,34);l.position.set(-8,6,3);envB.add(l);const l2=new THREE.PointLight(0x3ad8ff,1.4,34);l2.position.set(8,6,-2);envB.add(l2);}
+scene.background.set(0x150a24);scene.fog.color.set(0x150a24);scene.fog.near=36.0;scene.fog.far=120.0;ground.material.color.set(0x3c3a52);moonL.color.set(0xff5aa8);
+function updBear(dt,T){
+  const h=B.hero;let rx=0,tw=0,st=0;
+  h.position.y=-1+Math.sin(T*2)*.015;B.mo.forEach((o,i)=>o.rotation.z=Math.sin(T*3+i)*.05);
+  if(bearAct.claw>=0){const t=bearAct.claw+=dt;
+    if(t<.3)rx=-2.4*ease(t/.3);else if(t<.5){const u=ease((t-.3)/.2);rx=-2.4+1.9*u;tw=.5*u;}else if(t<.9){const u=1-ease((t-.5)/.4);rx=-.5*u;tw=.5*u;}else bearAct.claw=-1;
+    if(t>.3&&t<.52){B.armL.userData.paw.getWorldPosition(tmp);pfx(tmp,new THREE.Vector3(0,0,0),0xffc6e4,.35,2.4,0);}}
+  B.armL.rotation.x=rx;B.armR.rotation.x=Math.sin(T*1.7)*.03;h.rotation.y=Math.sin(T*.6)*.03+tw;
+  if(bearAct.sting>=0){const t=bearAct.sting+=dt;st=Math.sin(Math.min(1,t/.7)*Math.PI);if(t>.7)bearAct.sting=-1;
+    if(st>.7){B.tail[SEG-1].getWorldPosition(tmp);pfx(tmp,new THREE.Vector3(0,0,0),0xb6ff5a,.4,1.8,0);}}
+  const pts=[],A=3.45+st*.75;
+  for(let i=0;i<=SEG;i++){const a=i/SEG*A,R=22,k=i/SEG;pts.push([-9-13*Math.min(1,a/1.7)+Math.sin(T*2+i*.5)*.5*k,28+R*(1-Math.cos(a))+Math.sin(T*2.2+i*.4)*.6*k,-12-R*Math.sin(a)]);}
+  B.tail.forEach((o,i)=>{const p=pts[i],q=pts[i+1],dx=q[0]-p[0],dy=q[1]-p[1],dz=q[2]-p[2];
+    o.position.set((p[0]+q[0])/2*V,(p[1]+q[1])/2*V,(p[2]+q[2])/2*V);o.rotation.y=Math.atan2(dx,dz);o.rotation.x=-Math.atan2(dy,Math.hypot(dx,dz));});
+}
+
+// ================= PARTICELLE =================
+const parts=[],gB=sbox(1,1,1);   // particelle smussate
+function pfx(pos,vel,col,max,sz,grav,add){const m=new THREE.Mesh(gB,new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:1,fog:false}));m.scale.setScalar(sz);m.position.copy(pos);scene.add(m);
+  parts.push({m,v:vel,life:0,max,grav});}
+const tmp=new THREE.Vector3();
+
+// ================= ANIMAZIONE =================
+let orbit=false,zm=1;
+const ease=u=>u<.5?2*u*u:1-2*(1-u)*(1-u);
+function update(dt,T){
+  updBear(dt,T);
+  for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.life+=dt;p.v.y-=p.grav*dt;p.m.position.addScaledVector(p.v,dt);p.m.material.opacity=Math.max(0,1-p.life/p.max);
+    if(p.life>=p.max){scene.remove(p.m);p.m.material.dispose();parts.splice(i,1);}}
+}
+
+// ================= CAMERA / UI =================
+const O={th:0,ph:.1,r:9,tx:0,tz:0,ty:CAM.y};
+let drag=null;const cv=renderer.domElement;
+cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId);});
+cv.addEventListener('pointermove',e=>{if(!drag)return;O.th-=(e.clientX-drag.x)*.006;O.ph=Math.max(.02,Math.min(1.4,O.ph+(e.clientY-drag.y)*.005));drag={x:e.clientX,y:e.clientY};});
+cv.addEventListener('pointerup',()=>drag=null);
+cv.addEventListener('wheel',e=>{zm=Math.max(.4,Math.min(3,zm*(1+e.deltaY*.001)));e.preventDefault();},{passive:false});
+const bar=document.getElementById('bar'),info=document.getElementById('info');
+const INFO='Boss: orso punk con cresta rosa, smoking strappato e coda da scorpione, in un vicolo al neon.';
+function ui(){
+  bar.innerHTML='';
+  const add=(t,o,fn)=>{const b=document.createElement('button');b.textContent=t;if(o)b.className='on';b.onclick=fn;bar.appendChild(b);};
+  add('Graffio',false,()=>{if(bearAct.claw<0)bearAct.claw=0;});
+  add('Pungiglione',false,()=>{if(bearAct.sting<0)bearAct.sting=0;});
+  add('Gira camera: '+(orbit?'sì':'no'),orbit,()=>{orbit=!orbit;ui();});
+  info.textContent=INFO;
+}
+ui();
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}
+addEventListener('resize',resize);resize();
+let last=performance.now(),T=0;
+function frame(t_){
+  const dt=Math.min(.05,(t_-last)/1000);last=t_;T+=dt;
+  update(dt,T);
+  if(orbit&&!drag)O.th+=dt*.35;
+  const rt=Math.max(8.5*CAM.r,9*CAM.w/cam.aspect)*zm;O.r+=(rt-O.r)*Math.min(1,dt*4);
+  cam.position.set(O.tx+O.r*Math.cos(O.ph)*Math.sin(O.th),O.ty+O.r*Math.sin(O.ph),O.tz+O.r*Math.cos(O.ph)*Math.cos(O.th));
+  cam.lookAt(O.tx,O.ty,O.tz);
+  renderer.render(scene,cam);requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

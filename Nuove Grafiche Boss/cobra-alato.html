@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Voxel — Cobra alato</title>
+<style>
+  :root{--bg:#e9ebf0;--line:#cfd4de;--ink:#1c2030;--panel:rgba(255,255,255,.88);--edge:#b6bdcc;--acc:#3949ab;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+  @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b1f2b;--line:#2b3144;--ink:#eef0ff;--panel:rgba(30,35,52,.9);--edge:#46506e;--acc:#8c9bff}}
+  :root[data-theme="dark"]{--bg:#1b1f2b;--line:#2b3144;--ink:#eef0ff;--panel:rgba(30,35,52,.9);--edge:#46506e;--acc:#8c9bff}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:ui-monospace,Menlo,Consolas,monospace;overflow:hidden}
+  canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  #top{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;padding:10px 14px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;pointer-events:none;font-size:12px}
+  #top b{font-size:16px;letter-spacing:2px}
+  #info{position:fixed;left:50%;transform:translateX(-50%);top:calc(46px + env(safe-area-inset-top,0px));background:var(--panel);border:2px solid var(--edge);padding:6px 12px;font-size:12px;text-align:center;max-width:92vw}
+  #bar{position:fixed;left:0;right:0;bottom:0;padding:10px 10px calc(10px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+  button{font:inherit;font-size:12px;color:var(--ink);background:var(--panel);border:2px solid var(--edge);padding:8px 12px;cursor:pointer}
+  button.on{border-color:var(--acc);color:var(--acc);font-weight:700}
+</style>
+</head>
+<body>
+<div id="top"><b>COBRA ALATO</b><span>trascina: ruota · rotella: zoom</span></div>
+<div id="info"></div>
+<div id="bar"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+
+// ================= HELPER =================
+const V=.1;                                   // 1 voxel = 0.1 unita
+const rng=s=>()=>(s=s*16807%2147483647)/2147483647;
+const MC={},M=c=>MC[c]||(MC[c]=new THREE.MeshLambertMaterial({color:c}));
+const TM=cv=>{const t=new THREE.CanvasTexture(cv);t.magFilter=t.minFilter=THREE.NearestFilter;return new THREE.MeshLambertMaterial({map:t});};
+const cvs=(w,h,fn)=>{const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'));return c;};
+const R=(g,c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(x,y,w||1,h||1);};
+const GC={};   // blocchi ARROTONDATI: griglia con spigoli raccordati a sfera, UV e normali ricalcolati (le texture restano valide); geometrie in cache
+function sbox(w,h,d){const k=w+'_'+h+'_'+d;if(GC[k])return GC[k];
+  const m=Math.min(w,h,d),r=Math.min(m*.34,2)*V,fine=m>=4;
+  const ax=w*V/2,ay=h*V/2,az=d*V/2;
+  const L=a=>fine?[-a,-(a-.59*r),-(a-r),a-r,a-.59*r,a]:[-a,-(a-r),a-r,a];
+  const Lx=L(ax),Ly=L(ay),Lz=L(az),N=Lx.length-1;
+  const g=new THREE.BoxGeometry(w*V,h*V,d*V,N,N,N),P=g.attributes.position,Nr=g.attributes.normal,U=g.attributes.uv;
+  const Fu=(Ls,a,f)=>(Ls[Math.round(f*N)]+a)/(2*a),cl=(v,a)=>Math.max(-(a-r),Math.min(a-r,v));
+  for(let i=0;i<P.count;i++){
+    const nx=Math.abs(Nr.getX(i)),ny=Math.abs(Nr.getY(i)),u=U.getX(i),v=U.getY(i);
+    const gx=Lx[Math.round((P.getX(i)/ax+1)/2*N)],gy=Ly[Math.round((P.getY(i)/ay+1)/2*N)],gz=Lz[Math.round((P.getZ(i)/az+1)/2*N)];
+    const ix=cl(gx,ax),iy=cl(gy,ay),iz=cl(gz,az),ox=gx-ix,oy=gy-iy,oz=gz-iz,l=Math.hypot(ox,oy,oz)||1;
+    P.setXYZ(i,ix+ox/l*r,iy+oy/l*r,iz+oz/l*r);Nr.setXYZ(i,ox/l,oy/l,oz/l);
+    if(nx>.5)U.setXY(i,Fu(Lz,az,u),Fu(Ly,ay,v));else if(ny>.5)U.setXY(i,Fu(Lx,ax,u),Fu(Lz,az,v));else U.setXY(i,Fu(Lx,ax,u),Fu(Ly,ay,v));
+  }
+  return GC[k]=g;}
+const box=(p,w,h,d,x,y,z,m)=>{const o=new THREE.Mesh(sbox(w,h,d),m);o.position.set(x*V,y*V,z*V);o.castShadow=true;p.add(o);return o;};
+const dk=(c,f)=>(((c>>16&255)*f)<<16)|(((c>>8&255)*f)<<8)|((c&255)*f|0);
+const F=(base,o)=>{o=o||{};return [o.r||base,o.l||base,o.t||base,o.b||base,o.f||base,o.k||base].map(x=>typeof x==='number'?M(x):x);}; // +x,-x,+y,-y,+z(fronte),-z(retro)
+const pick=(r,a)=>a[r()*a.length|0];
+const DOWN=new THREE.Vector3(0,-1,0), AX=new THREE.Vector3(1,0,0);
+const qd=d=>new THREE.Quaternion().setFromUnitVectors(DOWN,new THREE.Vector3(d[0],d[1],d[2]).normalize());
+
+// braccio a 2 segmenti: la posa si da' con due direzioni (spalla->gomito, gomito->mano); x e' specchiata da s
+function arm(p,s,x,y,a){
+  const sh=new THREE.Group();sh.position.set(x*V,y*V,0);p.add(sh);
+  const base=qd([a.d1[0]*s,a.d1[1],a.d1[2]]);sh.quaternion.copy(base);
+  box(sh,a.w,a.l1+2.3,a.d,0,-(a.l1+.3)/2,0,a.m1);
+  if(a.up)a.up(sh,s);
+  const el=new THREE.Group();el.position.y=-a.l1*V;sh.add(el);
+  el.quaternion.copy(base).invert().multiply(qd([a.d2[0]*s,a.d2[1],a.d2[2]]));
+  box(el,a.w*.95,a.l2+1.3,a.d*.95,0,-(a.l2-1.3)/2,0,a.m2||a.m1);
+  const hd=new THREE.Group();hd.position.y=-a.l2*V;el.add(hd);
+  if(a.hand)a.hand(hd,s);
+  return {sh,base,hold:!!a.hold,s};
+}
+function leg(p,s,gap,hy,a){const g=new THREE.Group();g.position.set(s*gap*V,hy*V,0);p.add(g);box(g,a.w,a.l,a.d,0,-a.l/2,0,a.m);if(a.ex)a.ex(g,s);return g;}
+function head(p,y,o){
+  const h=new THREE.Group();h.position.y=y*V;p.add(h);
+  const w=o.w||8,d=o.d||8,sm=M(o.skin);
+  box(h,w,8,d,0,4,0,F(o.skin,{f:o.front,r:o.sr||o.side,l:o.sl||o.side,t:o.top,k:o.back}));
+  box(h,o.neck||3,1.6,o.neck||3,0,-.6,0,sm);
+  [-1,1].forEach(s=>box(h,.8,2,1.6,s*(w/2+.3),3.4,-.2,sm));            // orecchie
+  return h;
+}
+function curls(h,seed,n,pal,c){const r=rng(seed);
+  for(let i=0;i<n;i++){let x,y,z,k=0;
+    do{x=(r()-.5)*2*c.rx;y=(r()-.5)*2*c.ry+c.cy;z=(r()-.5)*2*c.rz+c.cz;k++;}
+    while(k<60&&((x/c.rx)**2+((y-c.cy)/c.ry)**2+((z-c.cz)/c.rz)**2>1||y<c.ymin||(z>c.zf&&y<c.yf)));
+    const s=c.s[0]+r()*(c.s[1]-c.s[0]);box(h,s,s,s,x,y,z,M(pick(r,pal)));}}
+const hand=(hd,skin,w)=>{w=w||3.4;box(hd,w,3.2,w,0,-.4,0,M(skin));box(hd,w*.94,1.1,w*.88,0,-2.45,.1,M(dk(skin,.92)));};
+
+
+
+// ================= COBRA ALATO =================
+function cobraAlato(){
+  const root=new THREE.Group(),m=new THREE.Group();root.add(m);
+  const sd=M(0x23261d),so=M(0x3d4030),sb=M(0x8d8c64),sg=M(0x5c6b78),bk=M(0x0b0b0e);
+  const ring=(R,y,n,th,ht)=>{for(let i=0;i<n;i++){const a=i/n*Math.PI*2,b=box(m,2*Math.PI*R/n*1.3,ht,th,Math.sin(a)*R,y,Math.cos(a)*R,i%2?so:sd);b.rotation.y=a;}};
+  ring(12,3.2,18,7,6.4);ring(7,9.4,12,6,6);                                   // anelli del corpo
+  const tdim=[[6,5.4,8],[4.8,4.6,8],[3.6,3.6,8],[2.6,2.6,7],[1.6,1.6,6]],tl=[];let pr=m;                        // coda che esce da dietro
+  tdim.forEach(([w,h,L],i)=>{const g=new THREE.Group();g.position.set(0,i?0:2.7*V,(i?-tdim[i-1][2]:-12)*V);if(i&&i<4)g.rotation.x=.1;pr.add(g);box(g,w,h,L,0,0,-L/2,i%2?so:sd);tl.push(g);pr=g;});
+  box(pr,1.2,1.2,2,0,0,-7,M(0xd9d2b0));
+  const up=new THREE.Group();up.position.set(0,0,12*V);m.add(up);              // parte eretta: collo, cappuccio, testa, ali
+  [[6,0,8],[10,-3,8],[14,-5.5,8],[18,-7,7.6],[22,-7.5,7.2],[26,-7.5,6.8],[30,-7,6.4],[34,-6,6]].forEach(([y,z,w],i)=>{
+    box(up,w,5.4,w*.9,0,y,z,i%2?so:sd);box(up,w-2.4,4.2,.7,0,y,z+w*.45,i<4?sg:sb);});
+  box(up,5.4,4,5,0,37.5,-6.2,so);
+  box(up,15,8,2.4,0,32,-8.6,so);[-1,1].forEach(s=>box(up,2.4,3,.5,s*5,33.5,-7.2,bk));      // cappuccio con macchie nere
+  const hd=new THREE.Group();hd.position.set(0,39*V,-5.5*V);hd.rotation.x=.3;up.add(hd);
+  box(hd,5.2,3.8,6.5,0,0,2.4,so);box(hd,4.4,2.6,3.4,0,-.4,6.4,so);box(hd,3.6,.9,6,0,-1.6,3.4,sb);
+  [-1,1].forEach(s=>{box(hd,.9,1.1,1.2,s*2.7,.8,2.6,bk);box(hd,.6,.5,.5,s*1,.5,8,bk);});
+  const tg=new THREE.Group();tg.position.set(0,-1.3*V,8*V);hd.add(tg);box(tg,.5,.4,4,0,0,2,bk);
+  [-1,1].forEach(s=>{const f=box(tg,.4,.3,2,s*.5,0,4.6,bk);f.rotation.y=s*.35;});             // lingua biforcuta
+  const cyl=(p,r,h,y,z,c)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r*V,r*V,h*V,20),c);o.position.set(0,y*V,z*V);o.castShadow=true;p.add(o);return o;};
+  const hb=M(0x15151a);cyl(hd,4.6,.7,2.2,2.4,hb);cyl(hd,2.9,7,5.9,2.4,hb);cyl(hd,3.05,1.3,3.6,2.4,M(0xc9a84a));cyl(hd,2.7,.3,9.5,2.4,M(0x2a2a32));   // cilindro elegante
+  const X=[2,5,8,11,14,17,20,23,26,29,32,35],Y1=[1.5,3,5,7,9,11,13,15,17,19.5,21.5,23],Y0=[-8,-10,-12,-13,-13,-9,-6,-5,-4,0,5,14];
+  const wm=M(0x1c1822),bn=M(0x0d0b11);
+  const wings=[-1,1].map(s=>{const g=new THREE.Group();g.position.set(s*3.2*V,28*V,-7.5*V);g.rotation.y=s*.35;up.add(g);
+    X.forEach((x,i)=>box(g,3.05,Y1[i]-Y0[i],.6,s*x,(Y0[i]+Y1[i])/2,0,wm));                  // membrana
+    [[0,0,22,15],[22,15,35,23],[22,15,33,5],[22,15,26,-4],[22,15,13,-13]].forEach(([x0,y0,x1,y1])=>{
+      const L=Math.hypot(x1-x0,y1-y0),b=box(g,L,.9,.9,s*(x0+x1)/2,(y0+y1)/2,.35,bn);b.rotation.z=Math.atan2(y1-y0,s*(x1-x0));});   // ossa
+    box(g,1,4,1,s*22,17.5,.35,bn);return g;});
+  return {root,body:m,legs:[new THREE.Group(),new THREE.Group()],arms:[],
+    walk:(w,a)=>{up.rotation.y=Math.sin(w)*.25*a;},
+    fx:t=>{tl.forEach((g,i)=>g.rotation.y=Math.sin(t*10-i*.8)*(.12+i*.1));wings.forEach((g,i)=>g.rotation.z=(i?1:-1)*Math.sin(t*1.6)*.2);hd.rotation.x=.3+Math.sin(t*1.3)*.05;tg.scale.z=.7+.3*Math.abs(Math.sin(t*4));}};
+}
+
+
+
+// ================= SCENA =================
+const CH={n:'Cobra alato',info:'Cobra reale nero e oliva con cappuccio aperto e macchie scure, pancia grigio-azzurra, lingua biforcuta, cilindro elegante in testa, due grandi ali da pipistrello che sbattono lente e una coda che esce da dietro e scuote.'};
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));document.body.appendChild(renderer.domElement);
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(34,1,.1,200);
+scene.add(new THREE.HemisphereLight(0xffffff,0x8d94ac,.8));
+const sun=new THREE.DirectionalLight(0xfff4e6,.85);sun.position.set(9,22,14);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-6,right:6,top:6,bottom:-6,near:1,far:60});sun.shadow.bias=-.0004;sun.shadow.normalBias=.015;scene.add(sun,sun.target);
+const fill=new THREE.DirectionalLight(0xc8d6ff,.3);fill.position.set(-12,8,-10);scene.add(fill);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshLambertMaterial({color:0xffffff}));
+ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const blob=new THREE.Mesh(new THREE.PlaneGeometry(4.8,4.8),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cvs(64,64,g=>{const r=g.createRadialGradient(32,32,3,32,32,32);r.addColorStop(0,'rgba(0,0,0,.38)');r.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=r;g.fillRect(0,0,64,64);})),transparent:true,depthWrite:false}));
+blob.rotation.x=-Math.PI/2;blob.position.y=.01;scene.add(blob);   // ombra morbida sotto i piedi
+function theme(){
+  const cs=getComputedStyle(document.documentElement),bg=cs.getPropertyValue('--bg').trim(),ln=cs.getPropertyValue('--line').trim();
+  scene.background=new THREE.Color(bg);
+  const t=new THREE.CanvasTexture(cvs(64,64,g=>{R(g,bg,0,0,64,64);R(g,ln,0,0,64,1);R(g,ln,0,0,1,64);}));
+  t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(200,200);t.anisotropy=8;ground.material.map=t;ground.material.needsUpdate=true;
+}
+theme();matchMedia('(prefers-color-scheme: dark)').addEventListener('change',theme);
+const c=cobraAlato();c.root.position.set(0,0,0);c.yaw=.5;scene.add(c.root);
+
+
+// ================= CAMERA / UI =================
+const O={th:0,ph:.5,r:16,tx:0,tz:0,ty:2.6,gr:16};
+let walk=false,auto=true,drag=null;
+const cv=renderer.domElement;
+cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId);});
+cv.addEventListener('pointermove',e=>{if(!drag)return;O.th-=(e.clientX-drag.x)*.006;O.ph=Math.max(.05,Math.min(1.4,O.ph+(e.clientY-drag.y)*.005));drag={x:e.clientX,y:e.clientY};});
+cv.addEventListener('pointerup',()=>drag=null);
+cv.addEventListener('wheel',e=>{O.gr=Math.max(3,Math.min(40,O.gr*(1+e.deltaY*.001)));e.preventDefault();},{passive:false});
+const keys={};addEventListener('keydown',e=>{keys[e.code]=1;if(e.code.startsWith('Arrow'))e.preventDefault();});addEventListener('keyup',e=>keys[e.code]=0);
+const bar=document.getElementById('bar'),info=document.getElementById('info');
+function ui(){
+  bar.innerHTML='';
+  const add=(t,on,fn)=>{const b=document.createElement('button');b.textContent=t;if(on)b.className='on';b.onclick=fn;bar.appendChild(b);};
+  add('Gira: '+(auto?'sì':'no'),auto,()=>{auto=!auto;ui();});
+  add('Cammina (WASD/frecce): '+(walk?'sì':'no'),walk,()=>{walk=!walk;ui();});
+  info.textContent=CH.n+' — '+CH.info;
+}
+ui();
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}
+addEventListener('resize',resize);resize();
+
+function animate(c,t,moving){
+  const w=moving?Math.sin(t*10):0,amp=moving?.75:0;
+  c.legs[0].rotation.x=w*amp;c.legs[1].rotation.x=-w*amp;
+  c.arms.forEach(a=>{if(!a.hold)a.sh.quaternion.setFromAxisAngle(AX,-w*amp*.8*a.s).multiply(a.base);});
+  c.body.position.y=moving?Math.abs(Math.sin(t*10))*.05:Math.sin(t*2)*.01;
+  if(c.walk)c.walk(w,amp);if(c.fx)c.fx(t);
+}
+let last=performance.now(),T=0;
+function frame(ts){
+  const dt=Math.min(.05,(ts-last)/1000);last=ts;T+=dt;
+  let moving=false;
+  if(walk){
+    let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),r=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
+    if(f||r){const l=Math.hypot(f,r);f/=l;r/=l;
+      const dx=-Math.sin(O.th)*f+Math.cos(O.th)*r,dz=-Math.cos(O.th)*f-Math.sin(O.th)*r;
+      c.root.position.x=Math.max(-24,Math.min(24,c.root.position.x+dx*4*dt));c.root.position.z=Math.max(-24,Math.min(24,c.root.position.z+dz*4*dt));
+      let d=Math.atan2(dx,dz)-c.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));c.yaw+=d*Math.min(1,dt*12);moving=true;}
+  } else if(auto) c.yaw+=dt*.7;
+  c.root.rotation.y=c.yaw;animate(c,T,moving);
+  const px=c.root.position.x,pz=c.root.position.z;
+  blob.position.x=px;blob.position.z=pz;sun.position.set(px+9,22,pz+14);sun.target.position.set(px,0,pz);
+  const k=Math.min(1,dt*5);O.tx+=(px-O.tx)*k;O.tz+=(pz-O.tz)*k;O.r+=(O.gr-O.r)*k;
+  cam.position.set(O.tx+O.r*Math.cos(O.ph)*Math.sin(O.th),O.ty+O.r*Math.sin(O.ph),O.tz+O.r*Math.cos(O.ph)*Math.cos(O.th));
+  cam.lookAt(O.tx,O.ty,O.tz);
+  renderer.render(scene,cam);requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

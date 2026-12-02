@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Velociraptor arcobaleno</title>
+<style>
+  :root{--bg:#e9ebf0;--line:#cfd4de;--ink:#1c2030;--panel:rgba(255,255,255,.88);--edge:#b6bdcc;--acc:#3949ab;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+  @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b1f2b;--line:#2b3144;--ink:#eef0ff;--panel:rgba(30,35,52,.9);--edge:#46506e;--acc:#8c9bff}}
+  :root[data-theme="dark"]{--bg:#1b1f2b;--line:#2b3144;--ink:#eef0ff;--panel:rgba(30,35,52,.9);--edge:#46506e;--acc:#8c9bff}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:ui-monospace,Menlo,Consolas,monospace;overflow:hidden}
+  canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  #top{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;padding:10px 14px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;pointer-events:none;font-size:12px}
+  #top b{font-size:16px;letter-spacing:2px}
+  #info{position:fixed;left:50%;transform:translateX(-50%);top:calc(46px + env(safe-area-inset-top,0px));background:var(--panel);border:2px solid var(--edge);padding:6px 12px;font-size:12px;text-align:center;max-width:92vw}
+  #bar{position:fixed;left:0;right:0;bottom:0;padding:10px 10px calc(10px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+  button{font:inherit;font-size:12px;color:var(--ink);background:var(--panel);border:2px solid var(--edge);padding:8px 12px;cursor:pointer}
+  button.on{border-color:var(--acc);color:var(--acc);font-weight:700}
+</style>
+</head>
+<body>
+<div id="top"><b>VELOCIRAPTOR ARCOBALENO</b><span>trascina: ruota · rotella: zoom</span></div>
+<div id="info"></div>
+<div id="bar"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ================= HELPER (gli stessi del file dei personaggi) =================
+const V=.1;                                   // 1 voxel = 0.1 unita
+const rng=s=>()=>(s=s*16807%2147483647)/2147483647;
+const MC={},M=c=>MC[c]||(MC[c]=new THREE.MeshLambertMaterial({color:c}));
+const TM=cv=>{const t=new THREE.CanvasTexture(cv);t.magFilter=t.minFilter=THREE.NearestFilter;return new THREE.MeshLambertMaterial({map:t});};
+const cvs=(w,h,fn)=>{const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'));return c;};
+const R=(g,c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(x,y,w||1,h||1);};
+const GC={};   // blocchi ARROTONDATI: griglia con spigoli raccordati a sfera, UV e normali ricalcolati (le texture restano valide); geometrie in cache
+function sbox(w,h,d){const k=w+'_'+h+'_'+d;if(GC[k])return GC[k];
+  const m=Math.min(w,h,d),r=Math.min(m*.34,2)*V,fine=m>=4;
+  const ax=w*V/2,ay=h*V/2,az=d*V/2;
+  const L=a=>fine?[-a,-(a-.59*r),-(a-r),a-r,a-.59*r,a]:[-a,-(a-r),a-r,a];
+  const Lx=L(ax),Ly=L(ay),Lz=L(az),N=Lx.length-1;
+  const g=new THREE.BoxGeometry(w*V,h*V,d*V,N,N,N),P=g.attributes.position,Nr=g.attributes.normal,U=g.attributes.uv;
+  const Fu=(Ls,a,f)=>(Ls[Math.round(f*N)]+a)/(2*a),cl=(v,a)=>Math.max(-(a-r),Math.min(a-r,v));
+  for(let i=0;i<P.count;i++){
+    const nx=Math.abs(Nr.getX(i)),ny=Math.abs(Nr.getY(i)),u=U.getX(i),v=U.getY(i);
+    const gx=Lx[Math.round((P.getX(i)/ax+1)/2*N)],gy=Ly[Math.round((P.getY(i)/ay+1)/2*N)],gz=Lz[Math.round((P.getZ(i)/az+1)/2*N)];
+    const ix=cl(gx,ax),iy=cl(gy,ay),iz=cl(gz,az),ox=gx-ix,oy=gy-iy,oz=gz-iz,l=Math.hypot(ox,oy,oz)||1;
+    P.setXYZ(i,ix+ox/l*r,iy+oy/l*r,iz+oz/l*r);Nr.setXYZ(i,ox/l,oy/l,oz/l);
+    if(nx>.5)U.setXY(i,Fu(Lz,az,u),Fu(Ly,ay,v));else if(ny>.5)U.setXY(i,Fu(Lx,ax,u),Fu(Lz,az,v));else U.setXY(i,Fu(Lx,ax,u),Fu(Ly,ay,v));
+  }
+  return GC[k]=g;}
+const box=(p,w,h,d,x,y,z,m)=>{const o=new THREE.Mesh(sbox(w,h,d),m);o.position.set(x*V,y*V,z*V);o.castShadow=true;p.add(o);return o;};
+
+const F=(base,o)=>{o=o||{};return [o.r||base,o.l||base,o.t||base,o.b||base,o.f||base,o.k||base].map(x=>typeof x==='number'?M(x):x);}; // +x,-x,+y,-y,+z(fronte),-z(retro)
+
+// texture a pixel: scaglie e piume
+const scales=(g,w,h,a,b,line,sz)=>{R(g,a,0,0,w,h);const r=rng(7);
+  for(let y=0;y<h;y+=sz)for(let x=((y/sz)&1)*(sz>>1);x<w;x+=sz){if(r()>.5)R(g,b,x,y,sz,sz);R(g,line,x,y,sz,1);R(g,line,x,y,1,sz);}};
+const feather=(a,hi,lo)=>TM(cvs(16,16,g=>{R(g,a,0,0,16,16);for(let y=0;y<16;y+=3)for(let x=((y/3)&1)*2;x<16;x+=4){R(g,hi,x,y,3,2);R(g,lo,x,y+2,3,1);}}));
+
+// ================= VELOCIRAPTOR ARCOBALENO =================
+// lungo l'asse z: testa verso +z, coda verso -z
+function raptor(){
+  const root=new THREE.Group(),b=new THREE.Group();root.add(b);b.position.z=5.5*V;       // centra la bestia sul perno di rotazione
+  const dark=M(0x15110f),tooth=M(0xf4eedc);
+
+  // --- piume dell'arcobaleno ---
+  const P={red:feather('#e23a1c','#ff5a2a','#a02210'),orange:feather('#f0701a','#ff9a3a','#b04a10'),yellow:feather('#f2c01c','#ffe050','#b08a10'),
+    green:feather('#2fa84a','#5ad070','#1a6a2c'),teal:feather('#1ea0b8','#4ad0e0','#106a80'),blue:feather('#2a6fd0','#5a9aff','#1a468a'),
+    purple:feather('#7a3fd0','#a070ff','#4a2490'),mag:feather('#b03fc0','#d878e8','#702480'),
+    grey:feather('#4a4a52','#8a8a94','#222226'),dgrey:feather('#26262c','#5a5a64','#101014')};
+  const headT=TM(cvs(12,12,g=>scales(g,12,12,'#d8301e','#e84a2a','#8a1c10',3)));
+  const legT=TM(cvs(12,12,g=>scales(g,12,12,'#8a4a3a','#9a5a48','#4a2418',3)));
+  const handT=TM(cvs(12,12,g=>scales(g,12,12,'#a8503a','#b8604a','#5a2a1c',3)));
+
+  // --- tronco a bande: verde/giallo davanti, blu al centro, viola dietro ---
+  box(b,7.4,7.4,5.6,0,17.9,3.5,F(P.green,{t:P.yellow,b:P.orange,f:P.orange}));
+  box(b,7.6,7,5.6,0,17.5,-.5,F(P.blue,{t:P.teal,b:P.orange}));
+  box(b,6.6,6.4,5.6,0,17.2,-4.5,F(P.purple,{t:P.blue,b:P.orange}));
+
+  // --- collo a tre segmenti (rosso/arancio, giallo sopra) ---
+  const nk=[],NR=[.15,.45,.4],NW=[5.6,4.8,4],ND=[5.2,4.6,4];
+  const NS=[F(P.orange,{t:P.yellow}),F(P.orange,{t:P.yellow}),F(P.red,{t:P.orange})];
+  let np=b;
+  for(let i=0;i<3;i++){const g=new THREE.Group();g.position.set(0,(i?4:19.5)*V,(i?0:5.5)*V);g.rotation.x=NR[i];np.add(g);
+    box(g,NW[i],5.4,ND[i],0,2,0,NS[i]);nk.push(g);np=g;}
+
+  // --- testa ---
+  const hd=new THREE.Group();hd.position.y=4*V;hd.rotation.x=-1.3;np.add(hd);
+  box(hd,5.2,4.6,5.2,0,0,2.2,headT);                                                        // cranio
+  box(hd,3.6,3,5,0,-.4,6.6,headT);box(hd,3.8,3.1,1.2,0,-.35,9.2,headT);                    // muso
+  [-1,1].forEach(s=>box(hd,.5,.4,.8,s*.7,1.2,8.4,M(0x5a1010)));                              // narici
+  box(hd,5.6,.8,2.4,0,2.45,1.8,P.orange);                                                   // arcata
+  [-1,1].forEach(s=>{
+    box(hd,.3,2.4,2.6,s*2.6,.3,2.1,M(0xf2b81c));                                            // macchia gialla attorno all'occhio
+    box(hd,.3,1.9,1.9,s*2.68,.6,2,M(0x5a2a5a));box(hd,.35,1.3,1.3,s*2.76,.6,2,M(0xe8941c));box(hd,.2,1,.35,s*2.9,.6,2,M(0x140808));   // occhio ambrato con pupilla a fessura
+  });
+  [5.2,6.4,7.6,8.8].forEach(z=>[-1,1].forEach(s=>box(hd,.45,1,.45,s*1.4,-1.95,z,tooth)));   // denti superiori
+  const jw=new THREE.Group();jw.position.set(0,-1.5*V,.8*V);jw.rotation.x=.15;hd.add(jw);
+  box(jw,3.2,1.2,7.6,0,-.6,3.8,F(0xe8501a,{t:0xc4605a,b:0xf0a050}));
+  [2,3.6,5.2,6.8].forEach(z=>[-1,1].forEach(s=>box(jw,.45,1,.45,s*1.3,.5,z,tooth)));        // denti inferiori
+  const crest=[];
+  for(let k=-2;k<=2;k++){const f=box(hd,1.3,3.4-Math.abs(k)*.3,.8,k*1.1,2.7,-.2,[P.orange,P.red,P.yellow,P.red,P.orange][k+2]);f.rotation.set(-.7,0,k*.22);crest.push(f);}   // cresta di piume
+  [-1,1].forEach(s=>{const f=box(hd,1.1,1.6,3.4,s*2.6,1.2,-1.4,P.yellow);f.rotation.y=s*.3;});
+
+  // --- gambe: coscia piumata in avanti, stinco indietro, metatarso in avanti, piede con artiglio a falce ---
+  const mkLeg=s=>{
+    const G=new THREE.Group();G.position.set(s*3.6*V,15.6*V,-1.5*V);b.add(G);
+    const T=new THREE.Group();T.rotation.x=-.7;G.add(T);box(T,3.8,8.1,4.2,0,-3.25,0,P.orange);
+    const K=new THREE.Group();K.position.y=-6.5*V;K.rotation.x=1.6;T.add(K);box(K,2.6,8.1,2.8,0,-3.25,0,P.red);
+    const A=new THREE.Group();A.position.y=-6.5*V;A.rotation.x=-1.15;K.add(A);box(A,1.9,7.1,2,0,-2.75,0,legT);
+    const Fo=new THREE.Group();Fo.position.y=-5.5*V;Fo.rotation.x=.25;A.add(Fo);
+    box(Fo,1.6,1.2,5.2,0,-.6,2.4,legT);box(Fo,.7,.7,1.4,0,-.9,5.6,dark).rotation.x=.5;
+    [-1,1].forEach(q=>{box(Fo,1.3,1.1,4.4,q*1.7,-.55,2,legT).rotation.y=q*.25;box(Fo,.7,.7,1.4,q*2.4,-.8,4.5,dark).rotation.set(.5,q*.25,0);});
+    const SK=new THREE.Group();SK.position.set(-s*1.3*V,.2*V,.2*V);SK.rotation.x=-.9;Fo.add(SK);   // artiglio a falce sollevato
+    box(SK,.9,.9,2.8,0,0,1.4,dark);
+    const SK2=new THREE.Group();SK2.position.z=2.8*V;SK2.rotation.x=1.2;SK.add(SK2);box(SK2,.7,.7,2.2,0,0,1.1,dark);
+    return G;
+  };
+  const lg=[mkLeg(1),mkLeg(-1)];
+
+  // --- ali piumate (blu, viola, magenta) lungo i fianchi ---
+  const wings=[];
+  const mkWing=s=>{
+    const W=new THREE.Group();W.position.set(s*4.4*V,20.3*V,4.4*V);W.rotation.set(.1,0,s*.12);b.add(W);
+    box(W,.9,3.6,6.4,0,-1.8,-3,P.blue);box(W,.8,2.4,7.4,0,-4.6,-4,P.purple);
+    for(let k=0;k<5;k++){const gf=new THREE.Group();gf.position.set(0,(-4.8-k*.25)*V,(-1.2-k*1.5)*V);gf.rotation.x=-.1-k*.07;W.add(gf);
+      box(gf,.7,1.3,5.6-k*.25,0,0,-2.8,[P.mag,P.purple,P.blue,P.teal,P.purple][k]);}
+    wings.push({W,s});
+  };
+  mkWing(1);mkWing(-1);
+
+  // --- bracci con tre artigli, in posa ---
+  const arms=[];
+  const mkArm=s=>{
+    const SH=new THREE.Group();SH.position.set(s*5.7*V,19.6*V,5.2*V);SH.rotation.x=.5;b.add(SH);box(SH,2.2,5.4,2.2,0,-1.9,0,P.orange);
+    const EL=new THREE.Group();EL.position.y=-3.8*V;EL.rotation.x=-1.6;SH.add(EL);box(EL,1.8,5.4,1.9,0,-1.9,0,P.red);
+    const HD=new THREE.Group();HD.position.y=-3.8*V;HD.rotation.x=1.3;EL.add(HD);box(HD,2.2,3.2,1.6,0,-1.1,0,handT);
+    [-1,0,1].forEach(i=>{box(HD,.6,1.8,.6,i*.75,-3.1,.1,handT);box(HD,.5,1.2,.5,i*.75,-4.5,.4,dark).rotation.x=-.6;});
+    arms.push(SH);
+  };
+  mkArm(1);mkArm(-1);
+
+  // --- coda lunga che sfuma dal blu al viola, con frange laterali e ventaglio in punta ---
+  const tail=[],TW=[5.2,4.6,3.9,3.2,2.5,1.9],TC=[P.blue,P.blue,P.purple,P.purple,P.mag,P.mag],TF=[P.teal,P.blue,P.purple,P.mag,P.purple,P.blue];
+  let tp=b;
+  for(let i=0;i<6;i++){const g=new THREE.Group();g.position.set(0,i?0:17.2*V,(i?-3.2:-6.6)*V);g.rotation.x=.035;tp.add(g);
+    box(g,TW[i],TW[i]*.95,4.6,0,0,-1.9,TC[i]);
+    [-1,1].forEach(s=>box(g,1.3,.7,3.6,s*(TW[i]/2+.3),-.3,-1.8,TF[i]).rotation.z=-s*.45);
+    tail.push(g);tp=g;}
+  const pl=new THREE.Group();pl.position.z=-3.2*V;tp.add(pl);
+  for(let k=-2;k<=2;k++){const gf=new THREE.Group();gf.rotation.set(.03,k*.2,0);pl.add(gf);const d=7-Math.abs(k)*.6;
+    box(gf,1.6,.5,d,0,0,-d/2,[P.purple,P.blue,P.mag,P.teal,P.purple][k+2]);}
+
+  let mv=0;
+  return {root,body:b,legs:[new THREE.Group(),new THREE.Group()],arms:[],
+    walk:(w,amp)=>{mv=amp>0?1:0;lg[0].rotation.x=-w*amp*.55;lg[1].rotation.x=w*amp*.55;
+      arms.forEach((a,i)=>a.rotation.x=.5+(i?1:-1)*w*amp*.25);},
+    fx:t=>{
+      tail.forEach((g,i)=>g.rotation.y=mv?Math.sin(t*10-i*.6)*.05:Math.sin(t*1.5-i*.5)*.11);
+      nk.forEach((g,i)=>g.rotation.x=NR[i]+(mv?Math.sin(t*20)*.02:Math.sin(t*1.1+i*.4)*.025));
+      jw.rotation.x=.15+.05*Math.sin(t*1.8)+Math.pow(Math.max(0,Math.sin(t*.6)),10)*.22;
+      crest.forEach((f,k)=>f.rotation.x=-.7+Math.sin(t*3+k)*.08);
+      wings.forEach(o=>o.W.rotation.z=o.s*(.12+.04*Math.sin(t*3)));
+    }};
+}
+
+// ================= SCENA =================
+const CH=[{n:'Velociraptor arcobaleno',mk:raptor,info:'Raptor piumato dai colori dell\'arcobaleno: testa rossa con cresta e occhio ambrato, ali blu e viola, coda a piume e artigli a falce.'}];
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));document.body.appendChild(renderer.domElement);
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(34,1,.1,200);
+scene.add(new THREE.HemisphereLight(0xffffff,0x8d94ac,.8));
+const sun=new THREE.DirectionalLight(0xfff4e6,.85);sun.position.set(9,22,14);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-8,right:8,top:8,bottom:-8,near:1,far:60});sun.shadow.bias=-.0004;sun.shadow.normalBias=.015;scene.add(sun,sun.target);
+const fill=new THREE.DirectionalLight(0xc8d6ff,.3);fill.position.set(-12,8,-10);scene.add(fill);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshLambertMaterial({color:0xffffff}));
+ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const blob=new THREE.Mesh(new THREE.PlaneGeometry(4.6,4.6),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cvs(64,64,g=>{const r=g.createRadialGradient(32,32,3,32,32,32);r.addColorStop(0,'rgba(0,0,0,.38)');r.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=r;g.fillRect(0,0,64,64);})),transparent:true,depthWrite:false}));
+blob.rotation.x=-Math.PI/2;blob.position.y=.01;scene.add(blob);   // ombra morbida sotto i piedi
+function theme(){
+  const cs=getComputedStyle(document.documentElement),bg=cs.getPropertyValue('--bg').trim(),ln=cs.getPropertyValue('--line').trim();
+  scene.background=new THREE.Color(bg);
+  const t=new THREE.CanvasTexture(cvs(64,64,g=>{R(g,bg,0,0,64,64);R(g,ln,0,0,64,1);R(g,ln,0,0,1,64);}));
+  t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(200,200);t.anisotropy=8;ground.material.map=t;ground.material.needsUpdate=true;
+}
+theme();matchMedia('(prefers-color-scheme: dark)').addEventListener('change',theme);
+const ch=CH[0].mk();ch.yaw=.7;scene.add(ch.root);
+
+// ================= CAMERA / UI =================
+const AX=new THREE.Vector3(1,0,0);
+const O={th:.6,ph:.3,r:20,tx:0,tz:0,ty:1.5,gr:20};
+let walk=false,auto=true,drag=null,zoomed=false;
+const cv=renderer.domElement;
+cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId);});
+cv.addEventListener('pointermove',e=>{if(!drag)return;O.th-=(e.clientX-drag.x)*.006;O.ph=Math.max(.05,Math.min(1.4,O.ph+(e.clientY-drag.y)*.005));drag={x:e.clientX,y:e.clientY};});
+cv.addEventListener('pointerup',()=>drag=null);
+cv.addEventListener('wheel',e=>{zoomed=true;O.gr=Math.max(5,Math.min(50,O.gr*(1+e.deltaY*.001)));e.preventDefault();},{passive:false});
+const keys={};addEventListener('keydown',e=>{keys[e.code]=1;if(e.code.startsWith('Arrow'))e.preventDefault();});addEventListener('keyup',e=>keys[e.code]=0);
+const bar=document.getElementById('bar'),info=document.getElementById('info');
+function ui(){
+  bar.innerHTML='';
+  const add=(t,on,fn)=>{const b=document.createElement('button');b.textContent=t;if(on)b.className='on';b.onclick=fn;bar.appendChild(b);};
+  add('Gira: '+(auto?'sì':'no'),auto,()=>{auto=!auto;ui();});
+  add('Cammina (WASD/frecce): '+(walk?'sì':'no'),walk,()=>{walk=!walk;ui();});
+  info.textContent=CH[0].n+' — '+CH[0].info;
+}
+ui();
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
+  if(!zoomed){O.gr=Math.max(16,7.2/(cam.aspect*.612));}}                                  // inquadra tutta la lunghezza anche in verticale
+addEventListener('resize',resize);resize();O.r=O.gr;
+
+function animate(c,t,moving){
+  const w=moving?Math.sin(t*10):0,amp=moving?.75:0;
+  c.legs[0].rotation.x=w*amp;c.legs[1].rotation.x=-w*amp;
+  c.arms.forEach(a=>{if(!a.hold)a.sh.quaternion.setFromAxisAngle(AX,-w*amp*.8*a.s).multiply(a.base);});
+  c.body.position.y=moving?Math.abs(Math.sin(t*10))*.03:Math.sin(t*2)*.008;
+  if(c.walk)c.walk(w,amp);if(c.fx)c.fx(t);
+}
+let last=performance.now(),T=0;
+function frame(ts){
+  const dt=Math.min(.05,(ts-last)/1000);last=ts;T+=dt;
+  const c=ch;let moving=false;
+  if(walk){
+    let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),r=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
+    if(f||r){const l=Math.hypot(f,r);f/=l;r/=l;
+      const dx=-Math.sin(O.th)*f+Math.cos(O.th)*r,dz=-Math.cos(O.th)*f-Math.sin(O.th)*r;
+      c.root.position.x=Math.max(-24,Math.min(24,c.root.position.x+dx*4*dt));c.root.position.z=Math.max(-24,Math.min(24,c.root.position.z+dz*4*dt));
+      let d=Math.atan2(dx,dz)-c.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));c.yaw+=d*Math.min(1,dt*8);moving=true;}
+  } else if(auto) c.yaw+=dt*.6;
+  c.root.rotation.y=c.yaw;animate(c,T,moving);
+  {const px=c.root.position.x,pz=c.root.position.z;blob.position.x=px;blob.position.z=pz;sun.position.set(px+9,22,pz+14);sun.target.position.set(px,0,pz);}
+  const tgt=c.root.position,k=Math.min(1,dt*5);
+  O.tx+=(tgt.x-O.tx)*k;O.tz+=(tgt.z-O.tz)*k;O.r+=(O.gr-O.r)*k;
+  cam.position.set(O.tx+O.r*Math.cos(O.ph)*Math.sin(O.th),O.ty+O.r*Math.sin(O.ph),O.tz+O.r*Math.cos(O.ph)*Math.cos(O.th));
+  cam.lookAt(O.tx,O.ty,O.tz);
+  renderer.render(scene,cam);requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
