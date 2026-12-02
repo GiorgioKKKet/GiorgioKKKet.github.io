@@ -1,0 +1,240 @@
+ANALISI DI FATTIBILITA' - MIGRAZIONE three.js r128 -> ULTIMA RELEASE
+Gioco: "Bilocale Deathmatch" - /home/Marci/Projects/GiorgioKKKet.github.io/index.html
+Data analisi: 2 dicembre 2026. Numeri di riga riferiti allo snapshot di oggi (~8660 righe; il file
+cambia durante lo sviluppo, quindi le righe possono slittare di qualche unita': fanno fede i nomi funzione).
+
+Fonti verificate: registro npm "three" (latest = 0.187.0, pubblicata 2026-10-30), GitHub releases
+mrdoob/three.js (tag r187 del 2026-10-30, r186 2026-09-24, r185 2026-07-01), wiki ufficiale
+"Migration Guide" (github.com/mrdoob/three.js/wiki/Migration-Guide), thread ufficiale "Updates to
+lighting in three.js r155" (discourse.threejs.org), sorgenti build r160 e r187 da jsDelivr/cdnjs.
+=> ULTIMA RELEASE STABILE: r187 (npm 0.187.0). Il wiki contiene gia' la sezione "187 -> 188" (in sviluppo).
+
+======================================================================================
+1) SITUAZIONE ATTUALE (r128, aprile 2021)
+======================================================================================
+Caricamento: riga 161 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js">
+(build UMD globale, window.THREE), poi un unico <script> classico inline di ~8480 righe (161-8661).
+PeerJS 1.5.4 e' caricato a runtime con <script> dinamici (PEER_SRCS, riga ~8328): non dipende da three.
+PWA: c'e' solo manifest.webmanifest; NON esiste un service worker -> oggi il gioco NON funziona offline
+(three.js e PeerJS arrivano sempre dalla CDN). Questo semplifica la migrazione (niente cache da invalidare).
+
+Particolarita' importante: riga 164 patcha Color.prototype.setHex per convertire sRGB->lineare.
+Ogni colore esadecimale (parametri dei materiali, new THREE.Color(0x..), luci, setColorAt, setClearColor)
+passa da setHex, quindi il gioco EMULA GIA' la color management introdotta in r152.
+bgColor() (riga 202) usa invece setRGB per scavalcare la patch: lo sfondo e' scritto "crudo" nel clear.
+
+Inventario API (conteggio occorrenze "THREE.X" con grep):
+  Mesh 399 · Group 280 · MeshStandardMaterial 134 · MeshBasicMaterial 80 · Vector3 70
+  Geometrie: Cylinder 43, Plane 37, Torus 36, Cone 35, Sphere 33, Circle 17, Ring 16, Box 11,
+             Tube 3, Lathe 3, Icosahedron 3, Extrude 3 (sempre con depth/bevel espliciti), Shape 3
+  DoubleSide 33 · sRGBEncoding 18 (16 righe con .encoding/.outputEncoding) · CanvasTexture 17
+  Color 15 · Matrix4 14 · InstancedMesh 13 (11 costruttori) · Quaternion 11 · AdditiveBlending 11
+  Sprite 10 / SpriteMaterial 9 · BufferAttribute 8 · CatmullRomCurve3 7 · BufferGeometry 6
+  MeshLambertMaterial 4 (anche vcMat 'L', riga ~493) · MeshPhysicalMaterial 1 · PointsMaterial 1
+  Luci: HemisphereLight 3, DirectionalLight 4, PointLight 1 (riga ~3269, decay=2 esplicito)
+  WebGLRenderer 2 (principale riga 207, anteprima miniInit riga ~7114) · WebGLRenderTarget 2
+  ShaderMaterial 1 (effetto "time-stop" in renderScene, riga ~5656) · OrthographicCamera 2
+  ACESFilmicToneMapping 2 · PCFSoftShadowMap 1 · DynamicDrawUsage 1
+  Altro: emissiveIntensity 39 · toneMapped:false 54 · ~3040 letterali esadecimali 0xRRGGBB
+  19 preset di luce per mappa (light:{bg,sky,gnd,hi,sun,si,pos,fi,rough}, righe ~1827-1981)
+  renderer: getDrawingBufferSize, getMaxAnisotropy, readRenderTargetPixels (thumbOf ~6100),
+  setRenderTarget, getClearColor(target), shadowMap.autoUpdate=false + needsUpdate manuale.
+  Merge geometrie: mergeStatic/mergeParts/vcKey/vcMat (righe 448-525) sono SCRITTI A MANO e usano solo
+  API stabili (BufferAttribute, setIndex, Matrix3.getNormalMatrix): BufferGeometryUtils NON e' usato.
+  Non usati (quindi nessun impatto): loaders, controls, examples/js, onBeforeCompile, Geometry legacy.
+
+======================================================================================
+2) CAMBIAMENTI ROTTURA r128 -> r187 CHE TOCCANO QUESTO CODICE (con versione)
+======================================================================================
+ r133  ExtrudeGeometry: nuovi default (depth/bevel). Impatto nullo: le 3 chiamate li passano espliciti.
+ r144  MeshLambertMaterial diventa per-fragment: leggero cambio di look dei materiali 'L' fusi.
+ r147  PointLight.decay default 2 -> nessun impatto (riga ~3269 lo imposta gia').
+ r150  build/three.js e three.min.js deprecate.
+ r151  InstancedMesh.frustumCulled = true di default (calcola il bounding sphere). 6 costruttori su 11
+       impostano gia' frustumCulled=false; gli altri (locks ~3900, ~8123, ~8127, ~8152, ~8163) vanno
+       controllati: se le matrici cambiano dopo il primo render possono sparire a bordo schermo.
+ r152  outputEncoding -> outputColorSpace; Texture.encoding -> colorSpace; sRGBEncoding -> SRGBColorSpace;
+       ColorManagement.enabled = true di default (setHex converte gia' sRGB->lineare).
+ r154  chunk encodings_fragment -> colorspace_fragment (rilevante solo se si corregge lo shader time-stop).
+ r155  useLegacyLights=false di default (deprecato; in r187 il simbolo non esiste piu').
+       Hemisphere/Directional/Ambient: x PI per lo stesso aspetto; PointLight in candela, non
+       ricostruibile esattamente. Tone mapping applicato SOLO rendendo a schermo, non nei render target.
+ r161  RIMOSSI build/three.js e build/three.min.js (wiki: sezione "r160 -> r161"). r160 e' l'ULTIMA
+       versione caricabile con <script> globale (verificato: 0.160.0/three.min.js presente su cdnjs e
+       jsDelivr; 0.161.0/build/three.min.js -> 404). Da r161 servono ES modules / import map.
+ r163  WebGLRenderer NON supporta piu' WebGL 1. Lo stencil e' false di default (il gioco lo passa gia').
+ r172  build divisa: three.module.js importa ./three.core.js (piu' three.webgpu.js e three.tsl.js).
+ r181  PBR: conservazione dell'energia; i materiali ruvidi (roughness > 0.5) diventano piu' chiari.
+       Qui pesa: pavimenti con rough .6-.95 e molti cm(...,.9).
+ r182  PCFSoftShadowMap deprecato in WebGL. In r187 il sorgente stampa "PCFSoftShadowMap has been
+       removed. Using PCFShadowMap instead". Il nuovo PCF a 5 campioni (disco di Vogel) RISPETTA
+       shadow.radius: sunL.shadow.radius=3 (riga 219), oggi ignorato, diventera' attivo.
+ r187  setViewport/setScissor non scalano piu' per il pixelRatio con un render target attivo
+       (qui non usato). Uso interno di WeakRef/FinalizationRegistry: richiede Safari 14.1+.
+ r188 (in sviluppo, gia' nel wiki): Hemisphere/Ambient aggiungono anche speculare ai MeshStandard,
+       con AO multi-bounce. Il look continuera' a spostarsi a ogni aggiornamento futuro.
+
+======================================================================================
+3) PRO DELL'AGGIORNAMENTO
+======================================================================================
+ + Manutenzione: r128 ha 5,5 anni e circa 59 release di ritardo. La documentazione ufficiale
+   (threejs.org, ora generata da JSDoc) descrive solo l'API attuale; esempi, forum e risposte AI
+   assumono r15x+. Oggi ogni bug grafico va diagnosticato su codice morto.
+ + Color management "di serie": la patch di riga 164 e il trucco bgColor diventano inutili. Il codice
+   diventa standard e il colore e' corretto anche dove la patch non arriva (es. setStyle).
+ + Ombre: il nuovo PCFShadowMap (r182+) usa 5 campioni contro i ~17 tap del vecchio PCFSoft. Costa
+   meno sui telefoni ed e' piu' morbido: utile al sistema di qualita' adattiva (setQuality/watchFps).
+ + Strumenti nuovi utili qui:
+     - renderer.compileAsync (r158) per precompilare i materiali. Oggi setQuality() forza
+       material.needsUpdate su tutta la scena (riga ~252) e i nuovi materiali dei boss causano scatti.
+     - BatchedMesh (r159+) come possibile sostituto di mergeStatic per gli oggetti che oggi sono
+       esclusi dal merge (dyn): meno draw call senza perdere la possibilita' di muoverli.
+     - Tone mapping AgX (r160) / Neutral (r162): alternative ad ACES per colori meno "bruciati".
+     - THREE.Timer in core (r179). InstancedMesh con morph e bounding volume.
+ + WebGPU: three/webgpu (r171+) con fallback automatico a WebGL2. Per QUESTO gioco e' un pro debole:
+   ShaderMaterial GLSL (time-stop) e PCFSoft non sono supportati da WebGPURenderer, quindi
+   servirebbe riscrivere in TSL/NodeMaterial. Il guadagno atteso e' piccolo: la scena e' gia'
+   ottimizzata con merge e instancing, ed e' limitata dalla CPU e dalle ombre, non dall'API.
+ + Bug fix: cinque anni di correzioni a driver mobili (Adreno/Mali/Apple: rimozione di
+   GeometricContext in r157 per Adreno, precisioni dei sampler in r161, ecc.).
+ + Sicurezza: impatto minimo. three.js non gestisce input di rete e qui disegna solo contenuto
+   locale. Il beneficio reale e' non dipendere da una build ferma e non piu' supportata.
+
+======================================================================================
+4) CONTRO / RISCHI
+======================================================================================
+ A. CARICAMENTO (rischio medio, lavoro contenuto)
+   - Da r161 un <script src> classico non basta: three e' un ES module. Convertire l'inline script
+     in <script type="module"> e' RISCHIOSO: i moduli sono in strict mode (variabili implicite globali,
+     assegnazioni a this, ecc. diventano errori) e le dichiarazioni top-level non sono piu' globali.
+     La verifica strict-mode NON e' stata eseguita (node non installato): resta un rischio aperto.
+   - Soluzione a basso rischio: lasciare il gioco come script classico e caricarlo DOPO three:
+       <script> import('./vendor/three.module.min.js').then(T=>{ window.THREE=T;
+         const s=document.createElement('script'); s.textContent=document.getElementById('game').textContent;
+         document.body.appendChild(s); }); </script>
+       con il codice del gioco in <script type="text/plain" id="game">. Il file resta unico, la semantica
+       sloppy-mode e i globali restano identici, e THREE.X continua a funzionare (namespace del modulo).
+       Nota: il namespace e' congelato, quindi assegnazioni del tipo THREE.qualcosa = ... falliscono
+       (oggi c'e' solo la patch al prototype, che va comunque rimossa).
+   - Problema CDN verificato: sia cdnjs 0.187.0/three.module.min.js sia la versione minificata da
+     jsDelivr importano "./three.core.js" NON minificato (1,47 MB). Conviene mettere i file nel repo
+     (vendoring: three.core.min.js + three.module.min.js, con l'import ritoccato) e servirli da
+     GitHub Pages. Pesi misurati (gzip): r128 three.min.js 149 KB, r187 core+module minificati
+     ~195 KB (+30%).
+   - GitHub Pages: nessun problema con i moduli (MIME corretto). Senza service worker non c'e'
+     cache da invalidare; se in futuro si rende la PWA offline, i file in vendor/ sono gia' pronti
+     per la precache.
+   - Multiplayer LAN/PeerJS: i messaggi contengono stato di gioco, non oggetti three, quindi host
+     e client con versioni diverse restano compatibili.
+ B. LOOK / COLORI / LUCI (rischio ALTO: e' il vero costo)
+   - Colori hex: grazie alla patch di riga 164 i circa 3000 letterali NON vanno ritoccati. Basta
+     ELIMINARE la patch, altrimenti la conversione avviene due volte e i colori diventano scurissimi.
+   - bgColor (riga 202): in r152+ il clear color viene convertito da lineare a sRGB (setClear ->
+     getRGB(getUnlitUniformColorSpace)), quindi lo sfondo diventerebbe slavato. Va cambiato in
+     new THREE.Color(hex). Si applica ai 19 L.bg, a scene.background e al cielo.
+   - setRGB/setHSL animati (bobine ~4707, vulcano ~6122, bratte ~8117): restano nello spazio
+     lineare come oggi, quindi nessun cambio.
+   - Luci (r155): moltiplicare per PI hemiL/sunL/fillL (righe 216-220), i 19 preset (meglio un solo
+     punto: hemiL.intensity=L.hi*Math.PI ecc. nel caricamento mappa, riga ~2885), miniInit
+     (~7114-7116) e thumbOf (~6100). La PointLight lavica (~3269) va ritarata a occhio (candela,
+     intensita' molto piu' alta). Il forum ufficiale avverte che il fattore PI non riproduce sempre
+     l'immagine identica.
+   - r181 (rough piu' chiari) e r144 (Lambert per-pixel): uno spostamento residuo che si recupera solo
+     con ritocchi a esposizione (L.ex / toneMappingExposure 1.05) e roughness, mappa per mappa
+     (19 mappe, piu' boss ed effetti emissivi: 39 emissiveIntensity).
+   - Render target (r155): renderScene() (~5656) renderizza la scena in TS_RT, che oggi e' gia'
+     tone-mappato con ACES; in r187 non lo sarebbe piu', quindi lo sfondo grigio del time-stop
+     cambierebbe. Fix: aggiungere "#include <tonemapping_fragment>" allo ShaderMaterial (e
+     opzionalmente "#include <colorspace_fragment>": oggi l'uscita lineare non convertita rende
+     il grigio piu' scuro, ed e' un bug latente da decidere se mantenere come "stile").
+     Lo stesso vale per le miniature di thumbOf (readRenderTargetPixels), che perdono ACES.
+ C. OMBRE (rischio medio)
+   - PCFSoftShadowMap viene sostituito da PCFShadowMap; radius=3 diventa attivo, quindi la penombra
+     sara' piu' ampia/rumorosa (interleaved gradient noise). Vanno ritarati bias -.0004,
+     normalBias .03 e radius, e verificati i livelli QUAL 1024/2048 e il blob BLOB_MAT.
+     Lo shadowMap.needsUpdate manuale funziona ancora.
+ D. MOBILE (rischio medio)
+   - Solo WebGL2 da r163: oggi r128 ripiega su WebGL1. La regex WEAK (riga ~240) cerca proprio
+     Mali-4xx, Adreno 1xx-5xx e PowerVR: su alcuni di questi (Mali-400, vecchi PowerVR, iOS < 15)
+     il gioco SMETTEREBBE DI PARTIRE. Va aggiunto un messaggio esplicito "browser non supportato".
+   - r187 richiede WeakRef (Safari 14.1+). Moduli dinamici: Safari 11.1+ (ok).
+   - Gli shader GLSL1 dello ShaderMaterial (texture2D/gl_FragColor) continuano a funzionare:
+     three li traduce automaticamente su WebGL2.
+ E. EFFORT e "TAPIS ROULANT"
+   - Nessuna build di test: il collaudo e' tutto manuale e visivo.
+   - three.js rompe qualcosa di visivo quasi a ogni release (r181, r182, r188...). Aggiornare
+     una volta non chiude il lavoro: o si congela una versione, o si mette in conto un ritocco
+     periodico.
+
+======================================================================================
+5) ANALISI DI FATTIBILITA' - PIANO DI MIGRAZIONE A r187
+======================================================================================
+ Passo 0 - Baseline (3-4 h). Screenshot r128 di tutte le 19 mappe, alle 3 qualita', piu' time-stop,
+           boss lavico, miniature negozio, anteprime personaggi (miniInit), su PC e telefono.
+           Conviene aggiungere ?shot=mappa&q=2 per inquadrature riproducibili.
+ Passo 1 - Vendoring e loader (3-4 h). File di three in vendor/, loader con import() dinamico e
+           script "text/plain". Fallback CDN jsDelivr come gia' fatto per PeerJS (PEER_SRCS).
+ Passo 2 - Rinomine meccaniche (0,5 h, AUTOMATIZZABILE con sed):
+             .encoding=THREE.sRGBEncoding -> .colorSpace=THREE.SRGBColorSpace (15 righe)
+             renderer.outputEncoding / r.outputEncoding -> rimuovere (default SRGBColorSpace) (2 righe)
+             PCFSoftShadowMap -> PCFShadowMap (1 riga)
+ Passo 3 - Colore (1 h): eliminare la patch di riga 164, bgColor = hex=>new THREE.Color(hex),
+           grep di controllo su setStyle/getHex (oggi zero occorrenze).
+ Passo 4 - Luci (1 h codice + 3-5 h taratura): fattore PI centralizzato (costante LK=Math.PI
+           applicata nel caricamento mappa, in miniInit e in thumbOf), poi ritaratura della PointLight
+           e confronto con la baseline mappa per mappa.
+ Passo 5 - Ombre (2-3 h): radius/bias/normalBias per le qualita' MEDIA/ALTA, acne e peter-panning
+           sui personaggi voxel fusi da mergeStatic.
+ Passo 6 - Render target (1-2 h): tone mapping nello shader time-stop e nelle miniature
+           (decidere se correggere la conversione colore).
+ Passo 7 - Look PBR residuo (4-10 h): esposizione e roughness per mappa (r181), materiali Lambert,
+           emissivi (lava, neon, cristalli). E' il passo con la stima piu' incerta.
+ Passo 8 - InstancedMesh (0,5 h): frustumCulled=false o computeBoundingSphere() sui 5 mancanti.
+ Passo 9 - Test (6-8 h): Chrome/Firefox/Edge su PC (NVIDIA e iGPU Intel), Android di fascia media
+           e bassa, iPhone Safari, PWA installata (verificare che il loader dinamico funzioni in
+           display: fullscreen), LAN host/client misti, cambi di qualita' automatici (watchFps),
+           console pulita da warning, confronto con la baseline del passo 0.
+ TOTALE: ~22-38 h di lavoro, cioe' 3-5 giornate. Circa il 10% e' automatizzabile (passi 2-3);
+ il resto e' taratura visiva.
+ RISCHIO COMPLESSIVO: MEDIO. Tecnicamente fattibile e reversibile (un commit, un file), ma il risultato
+ visivo non sara' identico e la perdita dei dispositivi solo-WebGL1 e' definitiva.
+
+ Opzione intermedia "r160" (last UMD) - ~1-1,5 giornate:
+   - Cambiare solo l'URL in .../three.js/0.160.0/three.min.js: resta script globale, niente moduli,
+     e WebGL1 e' ancora supportato (rimosso in r163).
+   - Verificato nel sorgente r160: esistono ancora i setter deprecati outputEncoding, texture.encoding,
+     sRGBEncoding e useLegacyLights (danno solo warning). Bastano 3 righe:
+       renderer.useLegacyLights=true (anche sul renderer di miniInit)
+       THREE.ColorManagement.enabled=false
+         (mantiene identica la semantica di patch+bgColor; in alternativa: togliere la patch e
+          sistemare bgColor come al passo 3)
+       e, se si vuole il codice pulito, le rinomine del passo 2.
+   - Restano da gestire: tone mapping nei render target (r155: time-stop e miniature), Lambert
+     per-pixel (r144), InstancedMesh culling (r151), piccole differenze PBR (r132).
+     PCFSoftShadowMap funziona ancora come prima.
+   - Si ottengono circa 32 release di fix e compileAsync/BatchedMesh/AgX, con un rischio visivo basso.
+     Pero' e' un vicolo cieco: per andare oltre si paga comunque il passo ai moduli.
+
+ Opzione "resta su r128" - ~0,5 h:
+   - Funziona e funzionera': WebGL2/WebGL1 restano retrocompatibili nei browser.
+   - Unico intervento consigliato: copiare three.min.js r128 nel repo (vendor/) per non dipendere
+     da cdnjs e per poter fare in futuro un service worker offline.
+
+ RACCOMANDAZIONE: farlo PARZIALMENTE, in due tempi.
+   1) Subito (costo quasi nullo): vendoring di r128 nel repo.
+   2) Quando ci sara' una finestra senza feature nuove: migrazione diretta a r187 (non a r160).
+      La parte costosa (luci x PI, ombre, taratura del look) va pagata comunque. r160 rimanda solo
+      il cambio di caricamento, che con il trucco import() + text/plain costa mezza giornata.
+      Conviene farla in un branch, con baseline di screenshot, e decidere esplicitamente se
+      rinunciare a WebGL1 (controllare prima se qualche giocatore usa davvero dispositivi Mali-400
+      o vecchi iPhone: se si', restare su r160 con useLegacyLights e' la scelta giusta).
+   Non conviene puntare a WebGPU/TSL ora: richiede di riscrivere lo shader time-stop e le ombre
+   per un guadagno marginale su questa scena.
+
+--------------------------------------------------------------------------------------
+SINTESI (5 righe)
+1. Ultima release: three.js r187 (npm 0.187.0, 30/10/2026). Il gioco usa r128 (2021) come script UMD globale da cdnjs.
+2. Blocco principale: da r161 three.min.js non esiste piu'. Si aggira con import() dinamico + codice in "text/plain", tenendo un file unico.
+3. I colori hex non vanno ritoccati (la patch setHex di riga 164 emula gia' r152): va tolta, va sistemato bgColor e le luci vanno moltiplicate per PI (r155).
+4. Costi veri: taratura del look (PBR r181, ombre PCF r182 con radius ora attivo, tone mapping nei RT) e perdita di WebGL1 (r163). Totale 3-5 giorni, rischio medio.
+5. Consiglio: vendoring di r128 subito, poi migrazione diretta a r187 in un branch con baseline di screenshot. r160 + useLegacyLights solo se servono i dispositivi WebGL1.

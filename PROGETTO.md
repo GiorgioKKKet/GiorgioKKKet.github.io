@@ -35,6 +35,8 @@ Gioco d’azione in 3D nel browser, da 1 a 8 giocatori sullo stesso schermo (tas
 | `strumenti/render-grafiche.mjs` | Rifà tutti i render e le misure: `node strumenti/render-grafiche.mjs` (serve Google Chrome) |
 | `README.md` | Titolo del repository e rimando a questo file |
 | `PROGETTO.md` | Questo documento |
+| `ANALISI_THREEJS.txt` | Pro, contro e fattibilità del passaggio da three.js r128 all'ultima versione |
+| `MappeNuove/`, `Nuove Grafiche Boss/`, `Personaggi nuovi/` | File di riferimento da cui sono stati presi mappe, boss e personaggi |
 
 ## Mappa del codice (index.html)
 
@@ -55,6 +57,7 @@ Il JavaScript è diviso in sezioni con intestazioni `// ===== NOME =====`, nell�
 - **INPUT / COMANDI TOUCH**: tastiera, pad e joystick del telefono
 - **ARMI / OGGETTI**: `WEAPONS`, proiettili `PROJ`, `spawn`, `updateProjectiles`
 - **MOSSE SPECIALI**: tabella `SPECIALS`: si caricano facendo danni, si attivano con L2/E
+- **SCATTO**: `dashTry`/`dashStep`, 3 caselle e 10 s di ricarica
 - **BALLETTI**: emote con le frecce del pad
 - **SLOT MACHINE D'ORO**: bonus della sopravvivenza (`SLOT_B`)
 - **DIFENDI LA BIRRA**: Sexy Shop, costruzioni, bot alleati, Lino Sassanelli
@@ -62,6 +65,7 @@ Il JavaScript è diviso in sezioni con intestazioni `// ===== NOME =====`, nell�
 - **MENU / MENU COL CONTROLLER**: schermate di scelta; il riquadro del pad prende il colore del giocatore
 - **EVENTI DELLE MAPPE**: T-rex, invasione aliena, Gianni a Mola…
 - **HUD**: barre in alto dei soli giocatori in partita, col loro colore; potenziamenti della sopravvivenza
+- **VALENZANO / MUNGIVACCA**: Goldbet e partita degli zombi (`BET`, `betShow`, `betMatchUpdate`, `betResolve`), Daniele Piccolo e il dipendente del McDonald's (`NPC`, `npcUpdate`); le mappe nuove stanno dopo `const MAPS` come `MAPS.valzombie`, `MAPS.mungi`, `MAPS.villaggio`, `MAPS.japigia`, `MAPS.parcogiochi`, coi punti speciali in `poi`
 - **SOPRAVVIVENZA / DIFENDI LA TORRE**: ondate (`waveQueue`), boss ogni 5 ondate
 - **BOSS DI "DIFENDI LA TORRE"**: `BOSSES`: modelli, attacchi (`think`), movimento con percorso per corpi grandi
 - **LOOP**: ciclo principale `loop(t)`
@@ -71,26 +75,26 @@ Il JavaScript è diviso in sezioni con intestazioni `// ===== NOME =====`, nell�
 
 | Modalità | Descrizione |
 |---|---|
-| DEATHMATCH CLASSICO | Tutti contro tutti, da 2 a 4 giocatori (fino a 8 nelle mappe giganti). 4 vite a testa: vince l'ultimo che resta in gioco. |
+| DEATHMATCH CLASSICO | Tutti contro tutti, da 2 a 8 giocatori su tutte le mappe. 4 vite a testa: vince l'ultimo che resta in gioco. |
 | DEATHMATCH A SQUADRE 2v2 | Due squadre da due, solo in 4 giocatori. 4 vite per giocatore: perde la squadra che le esaurisce tutte. Il fuoco amico fa metà danno. |
-| RE DELLA COLLINA | Tutti contro tutti, da 2 a 4 (fino a 8 nelle mappe giganti). Resta da solo dentro la zona dorata per fare punti: la zona si sposta ogni 30 s. Vince chi arriva a 60 punti. Vite infinite. |
-| SOPRAVVIVENZA | Da 1 a 4 giocatori insieme (fino a 8 nelle mappe giganti) contro ondate di alieni sempre più forti, anche nelle 4 mappe apposite. 4 vite a testa, niente fuoco amico; chi viene eliminato rientra da solo dopo 5 ondate. Ogni 4 ondate si cambia mappa. Quante ondate reggete? |
+| RE DELLA COLLINA | Tutti contro tutti, da 2 a 8 giocatori su tutte le mappe. Resta da solo dentro la zona dorata per fare punti: la zona si sposta ogni 30 s. Vince chi arriva a 60 punti. Vite infinite. |
+| SOPRAVVIVENZA | Da 1 a 4 giocatori insieme (fino a 8 nelle mappe giganti) contro ondate di alieni sempre più forti, nelle sue tre mappe: Morioh-cho, Valenzano e Mungivacca. 4 vite a testa, niente fuoco amico; chi viene eliminato rientra da solo dopo 5 ondate. Ogni 4 ondate si cambia mappa. Quante ondate reggete? |
 | 📱 MOBILE · SOPRAVVIVENZA | Da solo, sul telefono, contro le ondate di alieni. Joystick sinistro per muoverti, joystick destro per mirare e sparare (trascina e tieni premuto); un tocco veloce a destra spara col mirino automatico. 4 vite. Si gioca in orizzontale. |
 | 🍺 DIFENDI LA BIRRA | Da 1 a 4 giocatori insieme (fino a 8 nelle mappe giganti) difendono la bottiglia di birra al centro della mappa per 10 ondate, con un BOSS ogni 5. Si parte senza difese: ogni nemico ucciso dà monete 💰 da spendere al SEXY SHOP 💗 (alleati, Lino Sassanelli che riempie la birra, potenziamenti fino a 5 livelli, torrette, muretti, vulcani). Più giocatori, più nemici. 4 vite a testa: se la bottiglia si rompe, è un allagamento. |
 | 📱 MOBILE · DIFENDI LA BIRRA | Da solo, sul telefono: difendi la bottiglia di birra per 10 ondate, coi boss e il Sexy Shop. Joystick sinistro per muoverti, destro per mirare e sparare; un tocco veloce a destra spara col mirino automatico. Fermati sulle piattaforme per torrette e alleati. 4 vite. |
-| 🏀 BASKET | 1 contro 1, 2 contro 2 o 3 contro 3: BALLERS contro HOOPERS. Prendi la palla passandoci sopra; con la palla puoi solo passare o tirare (tieni premuto lo sparo e rilascia nella zona verde della barra). 2 punti da dentro l'arco, 3 da fuori. Dopo ogni canestro le due squadre ripartono dal proprio canestro e la palla va a chi ha subito. Nessuno muore e nessuno viene stordito: il primo colpo rallenta, il secondo fa perdere palla. Il campo è più grande con più giocatori. Si vince a 21 punti o in vantaggio dopo 3 minuti. |
+| 🏀 BASKET | 1 contro 1, 2 contro 2 o 3 contro 3: BALLERS contro HOOPERS. Prendi la palla passandoci sopra; con la palla puoi solo passare o tirare (tieni premuto lo sparo e rilascia nella zona verde della barra). 2 punti da dentro l'arco, 3 da fuori. Nessuno muore e nessuno viene stordito: il primo colpo rallenta, il secondo fa perdere palla. Il campo è più grande con più giocatori. Si vince a 21 punti o in vantaggio dopo 3 minuti. |
 
 ## Comandi
 
-| Giocatore | Movimento | Sparo | Speciale | Passaggio (basket) | Balletti |
-|---|---|---|---|---|---|
-| P1 | WASD | Q | E | F | 1-4 |
-| P2 | Frecce | Invio | Shift destro | Ctrl destro | 7-0 |
-| P3 | IJKL | U | O | Y | |
-| P4 | Tastierino 8456 | Tastierino 0 | Tastierino + | Tastierino , | |
-| P5-P8 | solo pad o telefono | | | | |
+| Giocatore | Movimento | Sparo | Speciale | Scatto | Passaggio (basket) | Balletti |
+|---|---|---|---|---|---|---|
+| P1 | WASD | Q | E | Shift sinistro | F | 1-4 |
+| P2 | Frecce | Invio | Shift destro | Fine | Ctrl destro | 7-0 |
+| P3 | IJKL | U | O | H | Y | |
+| P4 | Tastierino 8456 | Tastierino 0 | Tastierino + | Invio del tastierino | Tastierino , | |
+| P5-P8 | solo pad o telefono | | | | | |
 
-Pad: levetta sinistra per muoversi, levetta destra per mirare (spinta a fondo spara), R1/R2/A per sparare, L2 per la speciale. Esc o Start: pausa · R: torna al menu · G: qualità grafica.
+Pad: levetta sinistra per muoversi, levetta destra per mirare (spinta a fondo spara), R2/A per sparare, R1 per lo scatto, L2 per la speciale (sul telefono: pulsanti ★ e ⚡). Esc o Start: pausa · R: torna al menu · G: qualità grafica.
 
 Ogni giocatore ha il suo colore: **P1 rosso, P2 blu, P3 verde, P4 giallo, P5 viola, P6 rosa, P7 marrone, P8 grigio**. Lo stesso colore è usato per l’anello sotto i piedi, per le barre in alto, per i nomi nei messaggi e per il riquadro che si muove nel menu col pad.
 
@@ -98,21 +102,21 @@ Ogni giocatore ha il suo colore: **P1 rosso, P2 blu, P3 verde, P4 giallo, P5 vio
 
 | Personaggio | Vita | Velocità | Arma | Mossa speciale |
 |---|---|---|---|---|
-| **Sasso** | 90 | 1.15 | Ascia enorme (Corta · 40 (15% critico 80)) | Collo rotante: allunga il collo e fa un giro completo di 360°, colpendo (48 + spinta + stordimento) chiunque sia nel raggio. |
+| **Sasso** | 120 | 1.15 | Due asce speculari, una per mano (Corta · 40 (15% critico 80)) | Trottola di collo: per 3 s gira in tondo col collo lunghissimo (4,6 caselle), colpendo chi è nel giro; si carica prima (300). |
 | **Squalo delle Lamie** | 70 | 1.15 | Squalo di terra: va dritto dove miri, lascia il solco e azzanna (Lunga · 45 dove salta fuori, mira manuale) | Cavalca lo squalo di terra per 5 s: passa sotto a tutto e morde chi tocca (26 + spinta), niente sanguinamento. |
 | **Giorgio** | 120 | 1.12 | Teste pelate infuocate: bruciano (Corta · 9 a fiammata (~76/s) + bruciatura) | Tre macchie d'inchiostro lucide (effetto liquido) verso i nemici vicini: schizzano e lasciano pozze d'inchiostro. Stessi danni di prima (34 ad area con bruciatura, 4 chiazze da 12/s per 3 s). |
 | **Claudio** | 150 | 0.95 | Pugno che si sdoppia (Media · 22 a pugno, si sdoppia in 2 e rimbalza sui muri) | Diventa Hulk per 8 s: pugni giganti e rompe i mobili; alla fine resta senza maglietta. |
 | **Phorno** | 115 | 1 | Cosce di pollo fritte (Corta · 23 + scia d'olio che fa scivolare) | Olio su tutta la mappa per 5 s: tutti gli avversari scivolano. |
-| **Piadelloski** | 120 | 1.05 | Serpenti arcobaleno (Lunga · 33 perforante) | Evoca il cobra alato che combatte con lui. |
-| **Luchino** | 110 | 1.05 | Pistola a raffica: 4 colpi uno dietro l'altro (Lunga · 19 ×4 a raffica) | Chiama due poliziotti in mutande come rinforzi. |
-| **Uaims** | 220 | 0.9 | Piedone dal cielo (Media · fino a 83 ad area) | Pioggia di piedi: 6 piedoni in punti casuali della mappa. |
-| **Viki** | 90 | 1.28 | Nasone gigante (Corta · 50) | ZA WARDO: ferma il tempo per 3 s (si muove solo lei). |
+| **Piadelloski** | 120 | 1.05 | Serpenti arcobaleno (Lunga · 33 perforante) | Pioggia di serpenti: 6 piccoli serpenti arcobaleno velenosi cadono a caso sulla mappa e per 3 s inseguono e mordono (veleno). |
+| **Luchino** | 110 | 1.05 | Pistola a raffica: 4 colpi uno dietro l'altro (Lunga · 19 ×4 a raffica) | Posto di blocco: due poliziotti e la sbarra; per 5 s attira i nemici vicini e li immobilizza, senza fare danno (come il Foot Locker di Piero). |
+| **Uaims** | 220 | 0.9 | Due piedoni: uno dal cielo e uno sparato davanti (Media · 50 ad area dal cielo + 50 piede frontale) | Pioggia di piedi: 7 piedoni in punti casuali della mappa. |
+| **Viki** | 120 | 1.28 | Nasone gigante (Corta · 50) | ZA WARDO: ferma il tempo per 3 s (si muove solo lei). |
 | **IL** | 80 | 1.35 | Birra gigante (Media · 32) | Cannone di birra per 3,2 s. |
 | **Azzone** | 200 | 0.77 | Angurie a pallettoni: 6 angurie ravvicinate a ventaglio (30°), medio raggio (Media · 16 ×6 a ventaglio (30°)) | Saltone in avanti: atterra con danno ad area (55, raggio 3, spinta e stordimento), come King Kong. |
 | **Marcow** | 100 | 1.2 | Zucchine esplosive (Lunga · fino a 38 ad area) | Cavalca Travis (gattone grigio scuro) per 10 s: travolge chi gli sta intorno. |
 | **Pio el Fuego Ardente** | 140 | 0.85 | Tridente di Poseidone: lo lancia e fa un'onda (Media · 34 perforante + onda 15) | Bolla protettiva: invincibile per 3 s. |
 | **Mastino Lavico** | 300 | 0.7 | Sputafuoco lavico (bruciatura) (Corta · 3 + bruciatura 20) | Sei mastini kamikaze. |
-| **Sjew** | 125 | 1.38 | Shofar: soffio sonoro da vicino (Corta · 27 a cono largo) | Canzone di Sjew per 7 s: tutti gli altri ballano (niente armi, -40% velocità); Sjew e i suoi compagni invece possono attaccare. |
+| **Sjew** | 130 | 1.38 | Shofar: soffio sonoro da vicino (Corta · 27 a cono largo) | Canzone di Sjew per 7 s: tutti gli altri ballano (niente armi, -40% velocità); Sjew e i suoi compagni invece possono attaccare. |
 | **Olimpia** | 105 | 1.05 | Panzerotti: si attaccano e dopo 1 s esplodono di mozzarella filante (Media · fino a 42 ad area dopo 1 s) | Tempesta di quaglio e panzerotti per 6 s. |
 | **Ida** | 95 | 1.15 | Frecce infuocate: bruciano (Lunga · 20 + bruciatura) | Tre frecce infuocate potenziate. |
 | **MauEnel** | 120 | 1.25 | Saette che stordiscono per mezzo secondo (Lunga · 18 + stordisce mezzo secondo) | Vola sopra a tutti per 3,5 s, invincibile, e fulmina i nemici vicini. |
@@ -120,64 +124,70 @@ Ogni giocatore ha il suo colore: **P1 rosso, P2 blu, P3 verde, P4 giallo, P5 vio
 | **Michele 7 di denari** | 190 | 0.82 | Anguria gigante tirata come una palla da bowling: travolge tutto (Media · 45 perforante, travolge e spinge) | Anguria gigante: più veloce del 50% e con il 30% di danno in più dell’attacco normale (59), rimbalza sui muri per 3 s. |
 | **Piero** | 100 | 1.15 | Scarpe e solette: per ricaricare devi andare a riprenderle (Media · 36 · 3 scarpe (rosa, gialla, arcobaleno) da riprendere; senza: calzini) | Apre un Foot Locker che risucchia i nemici vicini. |
 | **Il Bello** | 160 | 1.05 | Cerchio di bellezza tutto intorno, con posa sexy. Se vince balla la bachata (Corta · 24 tutto intorno) | Raffica di bellezza per 4 s: pugni velocissimi e +50% di vita, che svanisce a fine speciale. |
-| **L'Atleta** | 105 | 1.2 | Pallonata: tiro dritto e potente, più veloce di prima (Media · 30 tiro dritto) | Selfie: il flash stordisce (1,6 s) tutti i nemici intorno, in un raggio più largo (4,5). Si ricarica in fretta. |
-| **Il Cuoco Fan di Hockey** | 110 | 1.1 | Tartarughe velocissime che rimbalzano sui muri (Media · 10, rimbalza 3 volte) | Motosega per 6 s. |
+| **L'Atleta** | 105 | 1.2 | Pallonata: tiro dritto e potente (Media · 30 tiro dritto) | Selfie: il flash stordisce (1,6 s) tutti i nemici intorno, in un raggio più largo (4,5). Si ricarica in fretta. |
+| **Il Cuoco Fan di Hockey** | 110 | 1.1 | Tartarughe velocissime che rimbalzano sui muri (Media · 10, rimbalza 3 volte) | Motosega per 6 s, e intanto corre più veloce. |
 | **Il Divino e il Velociraptor** | 160 | 1.4 | Il raptor morde e graffia; a 60 hp muore e il Divino alza lo scudo dorato che respinge i colpi (Corta · 30 a morso (scudo dorato sotto i 60 hp)) | Ottiene una vita in più. |
+| **Tuna** | 180 | 1.3 | Rutto: soffio a medio raggio finché tieni premuto (intanto è più lento) (Media · 7 a soffio (~58/s) finché tieni premuto) | Sale in piedi sul Fiorino e lo guida (3 s, investe chi trova: 18). Ripremendo la speciale salta giù: il Fiorino va a schiantarsi (45 a chi colpisce) ed esplode (l’esplosione non fa danni). Se non salta in tempo il Fiorino esplode da solo, senza danni, e Tuna resta stordito 1 s. |
+
+Tutti hanno lo **scatto**: 3 caselle in un lampo, si ricarica in 10 secondi (icona 💨 nella barra in alto).
 
 ## Boss
 
-Arrivano in Sopravvivenza e in Difendi la birra ogni 5 ondate, a rotazione (prima quelli mai visti). Vita, danni e ritmo crescono con l’ondata e col numero di giocatori. I boss a terra calcolano il percorso solo nei passaggi abbastanza larghi per il loro corpo e, se restano bloccati, prima provano a girare intorno all’ostacolo.
+Arrivano in Sopravvivenza e in Difendi la birra ogni 5 ondate, a rotazione (prima quelli mai visti). I boss a terra calcolano il percorso solo nei passaggi abbastanza larghi per loro e girano con dolcezza invece di scattare. Nuovi modelli (dai file in `Nuove Grafiche Boss/`): orso punk, elefante, tricheco col jetpack, caimano (ora viola), cobra alato, pesce pagliaccio con le gambe, velociraptor arcobaleno.
 
-| Boss | Dall’ondata | Vita base | Attacchi |
-|---|---|---|---|
-| ORSO PUNK A 4 BRACCIA | 5 | 1000 | raffiche di pugni e colpo di coda; un po’ più veloce di prima |
-| RE DI NAPOLI | 5 | 1000 | Vespa con due energumeni: pizze e carica col clacson; fa un po’ meno danni di prima |
-| KING KONG MUTANTE | 5 | 1200 | salto con danno ad area, massi, pugni |
-| COBRA ALATO | 5 | 850 | veleno a ventaglio e scatto |
-| SASSOFONO VOLANTE | 5 | 1100 | vortice, pioggia di gelati e carte |
-| PESCE ROSSO CON LE GAMBE | 5 | 1150 | scivolata e bolle che rallentano |
-| TRICHECO COL JETPACK | 5 | 1100 | bombe dall’alto e carica |
-| CALAMARO ALBANESE | 5 | 1250 | NUOVO, dal render "Super Calamaro Albanese": calamaro palestrato a blocchi con qeleshe, baffoni e becco giallo; 8 bracci che strisciano, bicipite gonfio sul tentacolo sinistro e bandiera albanese che sventola nel destro; quando attacca "pompa" i muscoli. Fa spuntare tentacoli da sottoterra (prima il cerchio rosso, poi esce e colpisce), ogni tanto chiude il bersaglio in una gabbia di tentacoli, da vicino spruzza inchiostro che rallenta |
-| BLATTONOIDE-9 | 10 | 1500 | raggio al plasma e spada |
-| CAIMANO LANCIAMISSILI | 5 | 1400 | missili a ricerca: ora un po’ più lenti e meno precisi, e lui un filo più lento |
-| NINJA CACTUS | 5 | 950 | si teletrasporta dietro di te e spara le spine 1 secondo dopo essere ricomparso; spine al contatto |
-| STATUA DI FATOS | 10 | 1500 | raffiche di mitra |
-| CERBERO A TRE TESTE | 10 | 1500 | NUOVO. Testa di geco che sputa mele, testa centrale (un dildo) che si allunga lungo la linea rossa di avviso, testa di squalo martello che dà martellate da vicino |
-| CARCIOFO MOSTRO | 10 | 1400 | NUOVO. Carciofo gigante con gambe e braccia da culturista, 14 occhi, zanne e ascia antincendio. Fendente a cono, trottola con l'ascia tesa, linguata che trascina un giocatore davanti alla bocca, pioggia di brattee a ventaglio che rimbalzano una volta |
-| ELEFANTE LANCIASCIMMIE | 15 | 1600 | lancia scimmie e gorilla che restano in campo |
-| VELOCIRAPTOR COI BAFFI | 20 | 1200 | salti e graffi |
+| Boss | Dall’ondata | Vita base |
+|---|---|---|
+| ORSO PUNK A 4 BRACCIA | 5 | 1000 |
+| RE DI NAPOLI | 5 | 1000 |
+| KING KONG MUTANTE | 5 | 1200 |
+| COBRA ALATO | 5 | 850 |
+| SASSOFONO VOLANTE | 5 | 1100 |
+| PESCE PAGLIACCIO CON LE GAMBE | 5 | 1150 |
+| TRICHECO COL JETPACK | 5 | 1100 |
+| CALAMARO ALBANESE | 5 | 1250 |
+| BLATTONOIDE-9 | 10 | 1500 |
+| CAIMANO LANCIAMISSILI | 5 | 1400 |
+| NINJA CACTUS | 5 | 950 |
+| STATUA DI FATOS | 10 | 1500 |
+| CERBERO A TRE TESTE | 10 | 1500 |
+| CARCIOFO MOSTRO | 10 | 1400 |
+| ELEFANTE LANCIASCIMMIE | 15 | 1600 |
+| VELOCIRAPTOR ARCOBALENO | 20 | 1200 |
 
 ## Mappe
 
-| Mappa | Tipo | Descrizione |
-|---|---|---|
-| IL BILOCALE | normale | L'appartamento originale: soggiorno, cucina, corridoio, camera da letto, bagno e ripostiglio. |
-| ETÀ DELLA PIETRA | normale | Villaggio preistorico con capanne di pietra, auto a rulli, scheletro di mammut e catrame. Ogni 10-25 s un T-REX attraversa uno dei due sentieri a strisce: chi lo tocca muore all'istante! |
-| PIANETA XENO | normale | Arena aliena tonda: al centro una pozza di melma (ci si spara sopra, ma non ci si cammina), cristalli, astronave schiantata e due portali che teletrasportano da un lato all'altro. Ogni tanto arriva un'INVASIONE di alienini kamikaze. |
-| ARREMBAGGIO | normale | Due galeoni pirata in una baia, collegati da tre passerelle e da un isolotto col tesoro: duelli a distanza sopra l'acqua e corpo a corpo sulle passerelle. Nel 2v2 ogni squadra parte dalla propria nave. |
-| PARCO AURORA | normale | Il parco comunale di Via Cartesio a Valenzano, in proporzioni reali: campo da calcetto recintato, giochi per bambini, piazzale in ghiaia, giardino con piazzetta tonda e panchine curve, più parcheggio e Via Cartesio intorno. Gli alberi diventano trasparenti quando ci passi sotto. |
-| COCKLAND | normale | Piazza viola al neon con un pene gigante disegnato sul pavimento: palle a sinistra, asta coi pilastri, glande con la fontana a destra. Ogni tanto arriva la TEMPESTA DI QUAGLIO: una nuvola attraversa la mappa e fa piovere gocce bianche (il cerchio a terra avvisa dove cadono). Le chiazze che lasciano dimezzano la velocità di chi ci cammina sopra, alieni compresi. Nel 2v2: palle contro glande. |
-| VILLA MARCONI | normale | Il parco di Valenzano accanto all'ufficio postale giallo: parcheggi e strade intorno, vialetti in diagonale, anfiteatro coi gradoni (ci si spara sopra), campetto in erba, rudere in pietra e il parco calisthenics con le sbarre. |
-| IPERMERCATO | gigante (fino a 8) | Mappa gigante fino a 8 giocatori: corsie di scaffali, frigoriferi, banco salumi, casse e parcheggio. Ogni tanto i carrelli impazziti sfrecciano lungo una corsia: la striscia rossa ti avvisa. |
-| PORTO DI BARI | gigante (fino a 8) | Mappa gigante fino a 8 giocatori: il molo con la nave, le gru e le file di container colorati, con blocchi di cemento come ripari. Ogni tanto una gru molla un container dove c'è il segno rosso: chi ci sta sotto è spacciato. |
-| SPEZZATO | gigante (fino a 8) | Mappa gigante fino a 8 giocatori, dallo schizzo dello Spezzato: due prati divisi da Via del Parco. A sinistra il calcetto in terra rossa dentro la recinzione (6 varchi), altalena, scivolo e il laghetto (ci si spara sopra ma non si attraversa); a destra il campetto da pallavolo; intorno la piazza in porfido col bar, il chiosco e le auto parcheggiate. Quando la striscia rossa lampeggia sulla strada passa a tutta velocità una Panda verde del 2002 o una Golf modificata (ancora più veloce): chi viene preso perde 45 HP e finisce sul marciapiede. |
-| MOLA · CASA DIROCCATA | gigante (fino a 8) | Mappa gigante fino a 8 giocatori: la casa diroccata sul mare di Mola, senza tetto, con muri crollati, il frigo ribaltato, la fetta di speck gigante, il materasso e il divano. Il CAVO DELLA MORTE ogni tanto scarica l'alta tensione su chi gli sta vicino (il cerchio giallo segna la zona). Dalle crepe escono le SUPER BLATTE: resistono a quasi tutto, ma lo SPRAY PER BLATTE le secca al primo colpo. Attenti alla spiaggia: GIANNI, il pitone gigante, esce dal mare senza avvisare e si mangia chi ci trova (sennò un ombrellone o una palma). |
-| CHERNOBYL | gigante, solo cooperative | Solo per Sopravvivenza e Difendi la birra: Pripyat abbandonata, coi palazzoni vuoti, gli autoscontri, la ruota panoramica gialla e il sarcofago del reattore sullo sfondo. Ampi spazi aperti. Le pozze RADIOATTIVE verdi tolgono vita a chiunque ci stia dentro, alieni compresi. |
-| VALENZANO (BA) | gigante, solo cooperative | Solo per Sopravvivenza e Difendi la birra: la piazza grande di Valenzano con la chiesa madre e il campanile, il bar coi tavolini, le case bianche e i vicoli, l'Ape e le Vespe, e a sud l'uliveto coi muretti a secco (bassi: ci si spara sopra). |
-| SCAMPIA (NA) | gigante, solo cooperative | Solo per Sopravvivenza e Difendi la birra: la grande piazza di cemento tra le Vele a gradoni, col campetto da basket al centro, i murales, i motorini, i cassonetti e i blocchi di cemento come ripari. |
-| TOKYO (SHIBUYA) | gigante, solo cooperative | Solo per Sopravvivenza e Difendi la birra: il grande incrocio a zebra di Shibuya al centro, i palazzi con le insegne al neon, i distributori automatici, il parchetto coi ciliegi in fiore e il torii rosso. Dietro i palazzi passa il treno della Yamanote. |
-| MORIOH-CHO | gigante (fino a 8) | Una città bizzarra |
-| VILLAGGIO AMAZZONICO | solo Basket | Solo per il Basket: un campo di terra battuta in mezzo alla foresta, tra capanne di paglia, il fiume e le torce. I tifosi del villaggio sulle panche di legno esultano a ogni canestro. |
-| SPIAGGIA TROPICALE | solo Basket | Solo per il Basket: campo sulla sabbia davanti al mare, ombrelloni, palme e i venditori di cocco sullo sfondo. Il pubblico sui teli da mare esulta a ogni canestro. |
-| STADIO TONY SPORT | solo Basket | Solo per il Basket: il campo sportivo comunale di Valenzano con due canestri al posto delle porte. Cartelloni pubblicitari, pista in terra battuta, tribuna rossa con la scritta TONY SPORT e il pubblico che esulta a ogni canestro. |
+Ogni modalità ha le sue mappe: **Sopravvivenza** solo Morioh-cho, Valenzano e Mungivacca; **Difendi la birra** solo Villaggio indiano, Japigia 45 e Parco giochi (la birra sta al centro della zona da difendere e il Sexy Shop è già nella mappa: a Parco giochi è la statua rosa con la scritta SEXY SHOP SIUM); **Basket** i suoi tre campi; **Deathmatch** e **Re della collina** tutte le altre, da 2 a 8 giocatori.
 
-Note: a **Mola** Gianni (il pitone gigante) ora è più grande, esce dall’acqua senza “spuntare” di colpo e la coda arrotolata resta sott’acqua. Al **Parco Aurora** sono stati tolti alcuni piccoli ostacoli (un albero, una giostrina a molla, una panchina e un pezzo di aiuole) per muoversi meglio. Nel **Basket** il campo diventa 36×24 con 4 giocatori e 42×28 con 6.
+| Mappa | Modalità | Misure | Descrizione |
+|---|---|---|---|
+| IL BILOCALE | Deathmatch, Squadre, Re della collina | 30×20 | L'appartamento originale: soggiorno, cucina, corridoio, camera da letto, bagno e ripostiglio. |
+| ETÀ DELLA PIETRA | Deathmatch, Squadre, Re della collina | 30×20 | Villaggio preistorico con capanne di pietra, auto a rulli, scheletro di mammut e catrame. Ogni 10-25 s un T-REX attraversa uno dei due sentieri a strisce: chi lo tocca muore all'istante! |
+| PIANETA XENO | Deathmatch, Squadre, Re della collina | 30×20 | Arena aliena tonda: al centro una pozza di melma (ci si spara sopra, ma non ci si cammina), cristalli, astronave schiantata e due portali che teletrasportano da un lato all'altro. Ogni tanto arriva un'INVASIONE di alienini kamikaze. |
+| ARREMBAGGIO | Deathmatch, Squadre, Re della collina | 30×20 | Due galeoni pirata in una baia, collegati da tre passerelle e da un isolotto col tesoro: duelli a distanza sopra l'acqua e corpo a corpo sulle passerelle. Nel 2v2 ogni squadra parte dalla propria nave. |
+| PARCO AURORA | Deathmatch, Squadre, Re della collina | 30×20 | Il parco comunale di Via Cartesio a Valenzano, in proporzioni reali: campo da calcetto recintato, giochi per bambini, piazzale in ghiaia, giardino con piazzetta tonda e panchine curve, più parcheggio e Via Cartesio intorno. Gli alberi diventano trasparenti quando ci passi sotto. |
+| COCKLAND | Deathmatch, Squadre, Re della collina | 30×20 | Piazza viola al neon con un pene gigante disegnato sul pavimento: palle a sinistra, asta coi pilastri, glande con la fontana a destra. Ogni tanto arriva la TEMPESTA DI QUAGLIO: una nuvola attraversa la mappa e fa piovere gocce bianche (il cerchio a terra avvisa dove cadono). Le chiazze che lasciano dimezzano la velocità di chi ci cammina sopra, alieni compresi. Nel 2v2: palle contro glande. |
+| VILLA MARCONI | Deathmatch, Squadre, Re della collina | 30×20 | Il parco di Valenzano accanto all'ufficio postale giallo: parcheggi e strade intorno, vialetti in diagonale, anfiteatro coi gradoni (ci si spara sopra), campetto in erba, rudere in pietra e il parco calisthenics con le sbarre. |
+| IPERMERCATO | Deathmatch, Squadre, Re della collina | 44×28 | Mappa gigante fino a 8 giocatori: corsie di scaffali, frigoriferi, banco salumi, casse e parcheggio. Ogni tanto i carrelli impazziti sfrecciano lungo una corsia: la striscia rossa ti avvisa. |
+| PORTO DI BARI | Deathmatch, Squadre, Re della collina | 44×28 | Mappa gigante fino a 8 giocatori: il molo con la nave, le gru e le file di container colorati, con blocchi di cemento come ripari. Ogni tanto una gru molla un container dove c'è il segno rosso: chi ci sta sotto è spacciato. |
+| SPEZZATO | Deathmatch, Squadre, Re della collina | 44×28 | Mappa gigante fino a 8 giocatori, dallo schizzo dello Spezzato: due prati divisi da Via del Parco. A sinistra il calcetto in terra rossa dentro la recinzione (6 varchi), altalena, scivolo e il laghetto (ci si spara sopra ma non si attraversa); a destra il campetto da pallavolo; intorno la piazza in porfido col bar, il chiosco e le auto parcheggiate. Quando la striscia rossa lampeggia sulla strada passa a tutta velocità una Panda verde del 2002 o una Golf modificata (ancora più veloce): chi viene preso perde 45 HP e finisce sul marciapiede. |
+| MOLA · CASA DIROCCATA | Deathmatch, Squadre, Re della collina | 44×28 | Mappa gigante fino a 8 giocatori: la casa diroccata sul mare di Mola, senza tetto, con muri crollati, il frigo ribaltato, la fetta di speck gigante, il materasso e il divano. Il CAVO DELLA MORTE ogni tanto scarica l'alta tensione su chi gli sta vicino (il cerchio giallo segna la zona). Dalle crepe escono le SUPER BLATTE: resistono a quasi tutto, ma lo SPRAY PER BLATTE le secca al primo colpo. Attenti alla spiaggia: GIANNI, il pitone gigante, esce dal mare senza avvisare e si mangia chi ci trova (sennò un ombrellone o una palma). |
+| MORIOH-CHO | solo Sopravvivenza | 76×34 | Una città bizzarra |
+| VILLAGGIO AMAZZONICO | solo Basket | 30×20 | Solo per il Basket: un campo di terra battuta in mezzo alla foresta, tra capanne di paglia, il fiume e le torce. I tifosi del villaggio sulle panche di legno esultano a ogni canestro. |
+| SPIAGGIA TROPICALE | solo Basket | 30×20 | Solo per il Basket: campo sulla sabbia davanti al mare, ombrelloni, palme e i venditori di cocco sullo sfondo. Il pubblico sui teli da mare esulta a ogni canestro. |
+| STADIO TONY SPORT | solo Basket | 30×20 | Solo per il Basket: il campo sportivo comunale di Valenzano con due canestri al posto delle porte. Cartelloni pubblicitari, pista in terra battuta, tribuna rossa con la scritta TONY SPORT e il pubblico che esulta a ogni canestro. |
+| VALENZANO | solo Sopravvivenza | 76×40 | Valenzano invasa dagli zombie: il Palazzetto, lo stadio Tony Sport, le rovine della Casa di Sasso, il Bar Piccolo coi neon, il Canalone e il Goldbet. Sopravvivi alle ondate tra fuochi e lampioni. |
+| PARCO GIOCHI | solo Difendi la birra | 54×40 | Solo per Difendi la birra: un luna park di periferia col muro di cinta e quattro cancelli. La bottiglia sta dentro l'anello di muretto al centro; intorno montagne russe a otto, carosello, tiro al bersaglio, la Clown Face, la pozza verde putrida e la statua rosa di CR7 che fa il SIUM: è lei il Sexy Shop. |
+| MUNGIVACCA | solo Sopravvivenza | 68×40 | Solo per Sopravvivenza: l'orda di zombie invade il centro commerciale. Il McDonald's col drive-thru, l'IKEA blu, il grande parcheggio, il parcheggio dei depravati e la strada rialzata del giro. |
+| VILLAGGIO INDIANO | solo Difendi la birra | 46×38 | Solo per Difendi la birra: il villaggio indiano con le tende dipinte, i totem alle quattro porte della palizzata, i segnali di fumo, il campo di mais, l'orto e lo scheletro di gnu. La birra sta nella piazza centrale; il Sexy Shop è la tenda rosa. |
+| JAPIGIA 45 | solo Difendi la birra | 44×40 | Solo per Difendi la birra: il quartiere Japigia di Bari dentro il muro a secco, con le palazzine popolari, la chiesa di San Luca, il parco, gli orti e il Sexy Shop da PMK. Gli alieni entrano dai quattro ingressi: difendi la birra al centro della piazza. |
+
+**Valenzano**: nelle ondate multiple di 5 (dalla 5) davanti al **Goldbet** si gioca una schedina (senza puntare niente) sulla partita ZOMBI TONY SPORT (rossi) contro ZOMBI CAPURSESI (blu). Facile: over/under 1,5 gol (premio: potenziamento comune). Media: 1, X o 2 (raro). Difficile: risultato esatto tra quelli con al massimo 5 gol (molto raro). Finita l'ondata si gioca nello stadio: 5 azioni, risultato casuale, tabellone live e scritte sopra lo stadio ("… HA SEGNATO!" / "… HA CACATO"). Ogni tanto **Daniele Piccolo** esce dal Bar Piccolo col caffè: il primo che lo raggiunge recupera tutta la vita e corre il 5% in più per 3 secondi. **Mungivacca**: ogni tanto un dipendente esce dal **McDonald's** con un hamburger che ridà tutta la vita.
 
 ## Difendi la birra: Sexy Shop
 
-Ci si ferma sul tappeto rosa davanti al negozio. Le monete arrivano dalle uccisioni. Il numero di nemici dipende da quanti giocatori hanno **iniziato** la partita.
+Ci si ferma sul tappeto rosa davanti al Sexy Shop. Il numero di nemici dipende da quanti giocatori hanno iniziato la partita.
 
-**Bot** (costano il 50% in più se chi compra ne ha già uno dello stesso tipo vivo in campo):
+**Bot**: ogni personaggio può avere in campo **un solo bot per tipo** (più bot solo se diversi), e c'è **un solo Lino Sassanelli** alla volta per tutta la squadra.
 
 | Bot | Prezzo | Descrizione |
 |---|---|---|
@@ -185,10 +195,10 @@ Ci si ferma sul tappeto rosa davanti al negozio. Le monete arrivano dalle uccisi
 | Cavaliere | 120 | Armatura pesante e spadone: tiene la linea. |
 | Mafiosi italo-americani | 170 | Due picciotti col mitra a tamburo. Raffiche corte. |
 | Mago sul cinghiale | 210 | Corre in giro sul suo cinghiale e lancia sfere magiche che esplodono. |
-| Drago medievale | 360 | Cammina a terra (non vola) e brucia i nemici col fiato viola. Robusto, ma i nemici lo possono colpire. Costa caro. |
+| Drago medievale | 360 | Cammina a terra e brucia i nemici col fiato viola. Robusto, ma i nemici lo possono colpire. Costa caro. |
 | Lino Sassanelli | 200 | Ubriaco fradicio: va alla birra e la riempie di 5 vita al secondo per 60 secondi. I nemici lo possono colpire! |
 
-**Potenziamenti** (fino a 5 livelli ciascuno):
+**Potenziamenti** (fino a 5 livelli):
 
 | Potenziamento | Prezzo | Max | Descrizione |
 |---|---|---|---|
@@ -202,17 +212,14 @@ Ci si ferma sul tappeto rosa davanti al negozio. Le monete arrivano dalle uccisi
 | Ripara le costruzioni | variabile |  | Costa il 75% del prezzo di ogni costruzione danneggiata. |
 | Resuscita un compagno | 450 |  | Riporta in partita un giocatore eliminato. |
 
-**Costruzioni:**
+**Costruzioni** (la torretta con postazione non c'è più; il muretto è lungo 2 caselle, di traverso rispetto a dove guardi):
 
 | Costruzione | Prezzo | Descrizione |
 |---|---|---|
 | Torretta | 120 | Spara da sola ai nemici vicini. Non fortissima, ma non si stanca mai. |
-| Torretta con postazione | 220 | Ci sali sopra e spari da lassù: finché regge, nessuno può colpirti. Sali passandoci sopra, scendi con il tasto della speciale. |
-| Muretto | 40 | Basso: ferma i nemici ma ci spari sopra. |
+| Muretto | 40 | Basso e lungo 2 caselle: ferma i nemici ma ci spari sopra. |
 | Vulcano | 280 | Erutta palle di lava sui nemici intorno e li lascia bruciare. |
 | Allaccio abusivo | 240 | Un palo della luce collegato a caso: fulmina fino a tre nemici alla volta. |
-
-Le costruzioni non si possono piazzare sopra o addosso a un giocatore, a un nemico o a un alleato. I punti di rinascita evitano edifici, negozio e costruzioni. Chi resta incastrato viene spostato fuori in automatico.
 
 ## Sopravvivenza: slot d’oro
 
@@ -259,7 +266,17 @@ Controllati il codice e tutta la storia git: **non ci sono chiavi API né passwo
 
 ## Novità di questa versione
 
-### Ultime modifiche
+### Ultime modifiche (dicembre 2026)
+- **Nuovo personaggio Tuna** (da `Personaggi nuovi/Tuna.html`): 180 di vita, veloce. Attacca ruttando a medio raggio finché tieni premuto lo sparo (col suono del rutto, e intanto rallenta). Speciale: in piedi sul Fiorino (vedi tabella dei personaggi).
+- **Scatto** per tutti: 3 caselle, si ricarica in 10 s (Shift sinistro / Fine / H / Invio del tastierino, R1 sul pad, ⚡ sul telefono).
+- **Personaggi**: Viki +30 vita, Sjew +5, Sasso +30 con due asce speculari e la nuova speciale "trottola di collo" (3 s, si carica prima); il Cuoco corre più veloce durante la speciale; Uaims spara due piedi (dal cielo e frontale, -40% di danno ciascuno) e la speciale ne fa cadere 7; Piadelloski fa piovere 6 serpentelli arcobaleno velenosi; Luchino monta un posto di blocco che immobilizza per 5 s.
+- **Mappe**: nuove Valenzano e Mungivacca (solo Sopravvivenza) e Villaggio indiano, Japigia 45 e Parco giochi (solo Difendi la birra); tolte Chernobyl, Scampia, Tokyo e Valenzano (BA). Deathmatch e Re della collina da 2 a 8 giocatori su tutte le loro mappe. Goldbet, Daniele Piccolo e il McDonald's (vedi Mappe).
+- **Boss**: nuovi modelli per orso punk, elefante, tricheco, caimano (viola), cobra alato, pesce pagliaccio e velociraptor arcobaleno (stesse mosse di prima, meno draw call). King Kong resta com'era (manca il file di riferimento).
+- **Difendi la birra**: un bot per tipo a personaggio, un solo Lino Sassanelli, niente torretta con postazione, muretto lungo 2 caselle.
+- **Movimento più fluido**: il drago e gli altri alleati a terra accelerano e frenano con dolcezza, girano senza scatti, non fanno avanti-indietro al limite del raggio e aggirano i muri; i boss (e il Carciofo mostro, anche col fendente dell'ascia) girano con dolcezza; sui telefoni collegati la rotazione dei nemici è interpolata.
+- **HUD**: sotto la barra della vita non ci sono più l'arma e i comandi.
+
+### Modifiche precedenti
 - **Giorgio rifatto da zero** dalla foto (anteprima in `anteprime/giorgio-nuovo`, solo in locale): forme tondeggianti ma un po' squadrate in stile voxel, capelli biondi spettinati, polpo tatuato su petto, spalla e schiena, cerchietti d'oro. Mossa finale: macchie d'inchiostro con effetto liquido al posto delle teste pelate, statistiche invariate. Poi rifatto in **voxel dettagliato** (stile Olimpia: viso e polpo in pixel-art, capelli biondi a cubetti), che è la versione attiva. In cima a `index.html`, `const GIORGIO_STYLE` sceglie la versione: `'voxel'` (attuale), `'tondo'` (quella tonda-squadrata) oppure `'vecchio'` (il Giorgio a cubi di prima, con le teste pelate).
 - **Nuovo boss: Carciofo Mostro** (Sopravvivenza e Difendi la birra, dall'ondata 10): fendente, trottola, linguata e pioggia di brattee. Fatto con le nuove tecniche grafiche: brattee, denti e occhi disegnati in serie, circa 19 draw call.
 - **Basket:** dopo ogni canestro tutte e due le squadre ripartono dal proprio canestro; la palla va alla squadra che ha subito.

@@ -100,10 +100,6 @@ Le misure sono per un singolo modello: i polli arrivano in 4 e i mafiosi in 2.
 | <img src="Mappe/porto-di-bari.webp" width="220"> | **PORTO DI BARI** | gigante · 44×28 m | 27 | 23 | 13.720 |
 | <img src="Mappe/spezzato.webp" width="220"> | **SPEZZATO** | gigante · 44×28 m | 134 | 127 | 54.870 |
 | <img src="Mappe/mola-casa-diroccata.webp" width="220"> | **MOLA · CASA DIROCCATA** | gigante · 44×28 m | 130 | 121 | 12.418 |
-| <img src="Mappe/chernobyl.webp" width="220"> | **CHERNOBYL** | solo cooperative · 44×28 m | 46 | 38 | 18.356 |
-| <img src="Mappe/valenzano-ba.webp" width="220"> | **VALENZANO (BA)** | solo cooperative · 44×28 m | 84 | 81 | 29.676 |
-| <img src="Mappe/scampia-na.webp" width="220"> | **SCAMPIA (NA)** | solo cooperative · 44×28 m | 44 | 41 | 16.688 |
-| <img src="Mappe/tokyo-shibuya.webp" width="220"> | **TOKYO (SHIBUYA)** | solo cooperative · 44×28 m | 80 | 53 | 10.748 |
 | <img src="Mappe/morioh-cho.webp" width="220"> | **MORIOH-CHO** | gigante · 76×34 m | 160 | 154 | 66.058 |
 | <img src="Mappe/villaggio-amazzonico.webp" width="220"> | **VILLAGGIO AMAZZONICO** | solo Basket · 30×20 m | 99 | 35 | 33.864 |
 | <img src="Mappe/spiaggia-tropicale.webp" width="220"> | **SPIAGGIA TROPICALE** | solo Basket · 30×20 m | 93 | 36 | 21.218 |
