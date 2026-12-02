@@ -133,7 +133,7 @@ Tutti hanno lo **scatto**: 3 caselle in un lampo, si ricarica in 10 secondi (ico
 
 ## Boss
 
-Arrivano in Sopravvivenza e in Difendi la birra ogni 5 ondate, a rotazione (prima quelli mai visti). I boss a terra calcolano il percorso solo nei passaggi abbastanza larghi per loro e girano con dolcezza invece di scattare. Nuovi modelli (dai file in `Nuove Grafiche Boss/`): orso punk, elefante, tricheco col jetpack, caimano (ora viola), cobra alato, pesce pagliaccio con le gambe, velociraptor arcobaleno.
+Arrivano in Sopravvivenza e in Difendi la birra ogni 5 ondate, a rotazione (prima quelli mai visti). I boss a terra calcolano il percorso solo nei passaggi abbastanza larghi per loro e girano con dolcezza invece di scattare. Nuovi modelli (dai file in `Nuove Grafiche Boss/`): King Kong, orso punk, elefante, tricheco col jetpack, caimano (ora viola), cobra alato, pesce pagliaccio con le gambe, velociraptor arcobaleno.
 
 | Boss | Dall’ondata | Vita base |
 |---|---|---|
@@ -271,7 +271,7 @@ Controllati il codice e tutta la storia git: **non ci sono chiavi API né passwo
 - **Scatto** per tutti: 3 caselle, si ricarica in 10 s (Shift sinistro / Fine / H / Invio del tastierino, R1 sul pad, ⚡ sul telefono).
 - **Personaggi**: Viki +30 vita, Sjew +5, Sasso +30 con due asce speculari e la nuova speciale "trottola di collo" (3 s, si carica prima); il Cuoco corre più veloce durante la speciale; Uaims spara due piedi (dal cielo e frontale, -40% di danno ciascuno) e la speciale ne fa cadere 7; Piadelloski fa piovere 6 serpentelli arcobaleno velenosi; Luchino monta un posto di blocco che immobilizza per 5 s.
 - **Mappe**: nuove Valenzano e Mungivacca (solo Sopravvivenza) e Villaggio indiano, Japigia 45 e Parco giochi (solo Difendi la birra); tolte Chernobyl, Scampia, Tokyo e Valenzano (BA). Deathmatch e Re della collina da 2 a 8 giocatori su tutte le loro mappe. Goldbet, Daniele Piccolo e il McDonald's (vedi Mappe).
-- **Boss**: nuovi modelli per orso punk, elefante, tricheco, caimano (viola), cobra alato, pesce pagliaccio e velociraptor arcobaleno (stesse mosse di prima, meno draw call). King Kong resta com'era (manca il file di riferimento).
+- **Boss**: nuovi modelli per orso punk, elefante, tricheco, caimano (viola), cobra alato, pesce pagliaccio e velociraptor arcobaleno (stesse mosse di prima, meno draw call); poi anche King Kong (cappello, coda arricciata, masso in mano).
 - **Difendi la birra**: un bot per tipo a personaggio, un solo Lino Sassanelli, niente torretta con postazione, muretto lungo 2 caselle.
 - **Movimento più fluido**: il drago e gli altri alleati a terra accelerano e frenano con dolcezza, girano senza scatti, non fanno avanti-indietro al limite del raggio e aggirano i muri; i boss (e il Carciofo mostro, anche col fendente dell'ascia) girano con dolcezza; sui telefoni collegati la rotazione dei nemici è interpolata.
 - **HUD**: sotto la barra della vita non ci sono più l'arma e i comandi.
