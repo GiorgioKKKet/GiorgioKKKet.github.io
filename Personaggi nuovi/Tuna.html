@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tuna</title>
+<style>
+  :root{--bg:#e9ebf0;--line:#cfd4de;--ink:#1c2030;--panel:rgba(255,255,255,.88);--edge:#b6bdcc;--acc:#3949ab;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+  @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b1f2b;--line:#2b3144;--ink:#eef0ff;--panel:rgba(30,35,52,.9);--edge:#46506e;--acc:#8c9bff}}
+  :root[data-theme="dark"]{--bg:#1b1f2b;--line:#2b3144;--ink:#eef0ff;--panel:rgba(30,35,52,.9);--edge:#46506e;--acc:#8c9bff}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:ui-monospace,Menlo,Consolas,monospace;overflow:hidden}
+  canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  #top{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;padding:10px 14px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;pointer-events:none;font-size:12px}
+  #top b{font-size:16px;letter-spacing:2px}
+  #info{position:fixed;left:50%;transform:translateX(-50%);top:calc(46px + env(safe-area-inset-top,0px));background:var(--panel);border:2px solid var(--edge);padding:6px 12px;font-size:12px;text-align:center;max-width:92vw}
+  #bar{position:fixed;left:0;right:0;bottom:0;padding:10px 10px calc(10px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+  button{font:inherit;font-size:12px;color:var(--ink);background:var(--panel);border:2px solid var(--edge);padding:8px 12px;cursor:pointer}
+  button.on{border-color:var(--acc);color:var(--acc);font-weight:700}
+</style>
+</head>
+<body>
+<div id="top"><b>TUNA</b><span>trascina: ruota · pizzica/rotella: zoom</span></div>
+<div id="info"></div>
+<div id="bar"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ================= HELPER (stessi di yesuke.html) =================
+const V=.1;
+const rng=s=>()=>(s=s*16807%2147483647)/2147483647;
+const MC={},M=c=>MC[c]||(MC[c]=new THREE.MeshLambertMaterial({color:c}));
+const TM=cv=>{const t=new THREE.CanvasTexture(cv);t.magFilter=t.minFilter=THREE.NearestFilter;return new THREE.MeshLambertMaterial({map:t});};
+const cvs=(w,h,fn)=>{const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'));return c;};
+const R=(g,c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(x,y,w||1,h||1);};
+const box=(p,w,h,d,x,y,z,m)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w*V,h*V,d*V),m);o.position.set(x*V,y*V,z*V);o.castShadow=true;p.add(o);return o;};
+const F=(base,o)=>{o=o||{};return [o.r||base,o.l||base,o.t||base,o.b||base,o.f||base,o.k||base].map(x=>typeof x==='number'?M(x):x);};
+const pick=(r,a)=>a[r()*a.length|0];
+const DOWN=new THREE.Vector3(0,-1,0), AX=new THREE.Vector3(1,0,0);
+const qd=d=>new THREE.Quaternion().setFromUnitVectors(DOWN,new THREE.Vector3(d[0],d[1],d[2]).normalize());
+function arm(p,s,x,y,a){
+  const sh=new THREE.Group();sh.position.set(x*V,y*V,0);p.add(sh);
+  const base=qd([a.d1[0]*s,a.d1[1],a.d1[2]]);sh.quaternion.copy(base);
+  box(sh,a.w,a.l1,a.d,0,-a.l1/2,0,a.m1);
+  if(a.up)a.up(sh,s);
+  const el=new THREE.Group();el.position.y=-a.l1*V;sh.add(el);
+  el.quaternion.copy(base).invert().multiply(qd([a.d2[0]*s,a.d2[1],a.d2[2]]));
+  box(el,a.w*.95,a.l2,a.d*.95,0,-a.l2/2,0,a.m2||a.m1);
+  const hd=new THREE.Group();hd.position.y=-a.l2*V;el.add(hd);
+  if(a.hand)a.hand(hd,s);
+  return {sh,base,hold:!!a.hold,s};
+}
+function leg(p,s,gap,hy,a){const g=new THREE.Group();g.position.set(s*gap*V,hy*V,0);p.add(g);box(g,a.w,a.l,a.d,0,-a.l/2,0,a.m);if(a.ex)a.ex(g,s);return g;}
+function head(p,y,o){
+  const h=new THREE.Group();h.position.y=y*V;p.add(h);
+  box(h,o.w||8,8,o.d||8,0,4,0,F(o.skin,{f:o.front,r:o.sr||o.side,l:o.sl||o.side,t:o.top,k:o.back}));
+  box(h,o.neck||3,1.6,o.neck||3,0,-.6,0,M(o.skin));
+  return h;
+}
+function curls(h,seed,n,pal,c){const r=rng(seed);
+  for(let i=0;i<n;i++){let x,y,z,k=0;
+    do{x=(r()-.5)*2*c.rx;y=(r()-.5)*2*c.ry+c.cy;z=(r()-.5)*2*c.rz+c.cz;k++;}
+    while(k<60&&((x/c.rx)**2+((y-c.cy)/c.ry)**2+((z-c.cz)/c.rz)**2>1||y<c.ymin||(z>c.zf&&y<c.yf)));
+    const s=c.s[0]+r()*(c.s[1]-c.s[0]);box(h,s,s,s,x,y,z,M(pick(r,pal)));}}
+const hand=(hd,skin,w)=>box(hd,w||3.4,3,w||3.4,0,-1.5,0,M(skin));
+const FACE=(sk,fn)=>TM(cvs(16,16,g=>{R(g,sk,0,0,16,16);fn(g);}));
+const SIDE=(sk,hc,hn,bc)=>FACE(sk,g=>{R(g,hc,0,0,16,hn);if(bc)R(g,bc,0,10,16,6);R(g,'#cf9873',6,6,3,4);});
+function person(o){
+  const root=new THREE.Group(),b=new THREE.Group();root.add(b);
+  const hy=o.hip||16,th=o.th||14,tw=o.tw||11,td=o.td||6,aw=o.aw||4,ad=o.ad||4.4;
+  const legs=[-1,1].map(s=>leg(b,s,o.gap||2.5,hy,{w:o.lw||4.8,l:o.ll||hy,d:o.ld||5.6,m:o.lm,ex:o.lex}));
+  box(b,tw,th,td,0,hy+th/2,0,F(o.tc,{f:o.tf,k:o.tk,r:o.tr,l:o.tl}));
+  if(o.bd)o.bd(b,hy,th,tw,td);
+  const h=head(b,hy+th,{skin:o.skin,front:o.ff,side:o.fs,sr:o.fsr,sl:o.fsl,top:M(o.ht||o.skin),back:M(o.hb||o.skin),w:o.hw,d:o.hdp,neck:o.neck});
+  if(o.hdec)o.hdec(h);
+  const ax=tw/2+aw/2-.2,ay=hy+th-1.5;
+  const arms=[1,-1].map(s=>arm(b,s,s*ax,ay,Object.assign({w:aw,l1:6.5,l2:6.5,d:ad,m1:o.am1||M(o.skin),m2:o.am2,d1:[.08,-1,0],d2:[.05,-1,.15],hand:hd=>hand(hd,o.skin)},o.arm(s))));
+  return {root,body:b,legs,arms};
+}
+const sleeve=(c,aw,ad,len)=>sh=>box(sh,aw+.6,len||3.8,ad+.6,0,-(len||3.8)/2,0,M(c));
+
+// ================= TUNA =================
+function tuna(){
+  const skin=0xdcaa86,sk='#dcaa86',tee=0x1c1b2d,hc='#3b2416',HY=19,Y=v=>v-HY;
+  const hair=[0x2e1c11,0x3b2416,0x4a2e1b,0x5a3822,0x6a4429],hm=M(0x3b2416);
+  // maglietta nera a girocollo
+  const tf=TM(cvs(22,28,g=>{R(g,'#1c1b2d',0,0,22,28);R(g,'#26253b',4,12,7,1);R(g,'#26253b',12,17,6,1);R(g,'#26253b',6,21,9,1);R(g,'#14131f',0,27,22,1);
+    R(g,'#12111c',6,0,10,4);R(g,sk,8,0,6,1);R(g,sk,9,1,4,1);R(g,sk,10,2,2,1);}));
+  // jeans neri larghi
+  const jn=TM(cvs(8,22,g=>{R(g,'#18181f',0,0,8,22);R(g,'#20212a',2,5,4,9);R(g,'#2a2b36',1,9,6,1);R(g,'#2a2b36',2,11,4,1);R(g,'#101015',0,16,8,1);R(g,'#101015',0,19,8,1);R(g,'#0e0e12',0,0,8,1);}));
+  // ciabatte (slider) nere con piedi nudi
+  const lex=(g,s)=>{
+    const b=(w,h,d,x,y,z,m)=>box(g,w,h,d,x,Y(y),z,m),st=M(0x1b1b22),wh=M(0xf2f2f2);
+    b(6.6,.9,11.8,0,.45,2.6,M(0x0c0c0f));              // suola
+    b(6.2,.9,11.4,0,1.35,2.6,M(0x25252c));             // soletta
+    b(3.8,2.6,3.6,0,3.1,-.3,M(skin));                  // tallone e caviglia
+    b(5,1.5,5.8,0,2.55,3.7,M(skin));                   // piede nudo
+    [[1.3,1.7],[1,1.6],[.95,1.5],[.9,1.3],[.85,1.1]].reduce((e,[w,l])=>{const x=-s*(2.5-e-w/2);   // cinque dita con unghie
+      b(w,1.2,l,x,2.4,6.6+l/2,M(skin));b(w*.7,.15,l*.45,x,3.07,6.6+l*.65,M(0xf1d2c0));return e+w;},0);
+    b(5.6,.9,3.2,0,3.75,4.6,st);                       // fascia larga
+    [-1,1].forEach(q=>b(.9,2.4,3.2,q*2.65,3,4.6,st));
+    b(2.4,.12,.9,0,4.26,4.6,wh);b(.12,.7,1.9,s*3.12,3,4.6,wh);   // scritta bianca
+    b(7,2.6,7,0,4.5,.2,M(0x191920));                   // fondo dei jeans che cade sulla ciabatta
+  };
+  return person({skin,tc:tee,tf,hip:HY,th:14,tw:12.8,td:7,aw:5,ad:5.2,neck:4.4,hw:8.8,hdp:8.2,gap:3.6,lw:6.6,ll:HY-3.6,ld:6.6,lm:jn,lex,
+    ff:FACE(sk,g=>{
+      R(g,hc,0,0,16,3);R(g,hc,0,3,1,4);R(g,hc,15,3,1,4);R(g,hc,1,3,3,1);R(g,hc,6,3,2,1);R(g,hc,11,3,3,1);   // frangia riccia
+      R(g,'#2a1a10',3,4,4,1);R(g,'#2a1a10',9,4,4,1);R(g,'#c08c6c',3,5,4,1);R(g,'#c08c6c',9,5,4,1);
+      R(g,'#f3ede5',3,6,4,2);R(g,'#f3ede5',9,6,4,2);R(g,'#2a170e',4,6,2,2);R(g,'#2a170e',10,6,2,2);
+      R(g,'#c9906a',7,8,2,2);R(g,'#a8704f',7,10,2,1);R(g,'#e39a84',2,9,2,2);R(g,'#e39a84',12,9,2,2);
+      R(g,'#8f4f48',6,12,4,1);R(g,'#c27a6e',6,13,4,1);R(g,'#d29f7a',5,15,6,1);}),
+    fs:SIDE(sk,hc,4),ht:0x3b2416,hb:0x3b2416,
+    bd:(b,hy,th,tw,td)=>{box(b,tw+.8,2.6,td+.8,0,hy+1.3,0,M(tee));box(b,tw-2.4,5.6,1.6,0,hy+6,td/2+.4,M(tee));},   // maglia fuori dai pantaloni
+    hdec:h=>{
+      box(h,9.2,2.2,8.8,0,8.2,0,hm);box(h,9.4,5.4,1.4,0,5.3,-4.4,hm);
+      [-1,1].forEach(sx=>{box(h,1,3,6.6,sx*4.6,6.5,-.4,hm);box(h,.7,1.9,1.3,sx*4.7,3.9,-.2,M(skin));});   // basette e orecchie
+      curls(h,7,90,hair,{rx:5.4,ry:3.2,rz:5.2,cy:9.2,cz:-.2,ymin:7.2,zf:2.4,yf:8.8,s:[1.6,2.8]});         // volume riccio
+      curls(h,11,26,hair,{rx:5,ry:1.6,rz:4.2,cy:7,cz:-.6,ymin:5.8,zf:2.2,yf:7.6,s:[1.3,2]});
+      curls(h,23,16,hair,{rx:4.2,ry:.6,rz:.6,cy:8.1,cz:4.2,ymin:7.6,zf:99,yf:0,s:[1.3,2.1]});},
+    arm:s=>s===-1
+      ?{hold:1,d1:[.3,-1,.05],d2:[.18,-1,.25],up:sleeve(tee,5,5.2,4.8),hand:hd=>{hand(hd,skin,4.2);   // smartphone in mano
+         const p=new THREE.Group();p.position.set(-.4,-3.1,1.4);p.rotation.y=-.5;hd.add(p);box(p,3.1,.9,7,0,0,0,M(0xb4b8c4));box(p,2.7,1,6.6,0,0,0,M(0x0a0a10));}}
+      :{d1:[.3,-1,0],d2:[.1,-1,.35],up:sleeve(tee,5,5.2,4.8),hand:hd=>{box(hd,4.2,3.4,4.2,0,-1.7,.3,M(skin));box(hd,3.8,.8,.9,0,-2.9,2.5,M(0xc79470));box(hd,1.3,1.3,2.6,-1.6,-1.2,2,M(skin));}}   // pugno chiuso
+  });
+}
+
+// ================= FIORINO ROSSO (render della mossa speciale) =================
+function fiorino(){
+  const van=new THREE.Group(),red=M(0xc41e24),wh=M(0xf2f2f0),gl=M(0x2c3e4e),dk=M(0x16161a),ch=M(0xc8ccd4),pl=M(0xe8e8e8);
+  const b=(w,h,d,x,y,z,m,rx)=>{const o=box(van,w,h,d,x,y,z,m);if(rx)o.rotation.x=rx;return o;};
+  b(40,19,92,0,17.5,0,red);b(40,16,60,0,35,-16,red);                                              // scocca e cassone
+  [[14,39],[17,35.5],[20,31.7],[23,28]].forEach(([z,t])=>b(40,t-27,3,0,27+(t-27)/2,z+1.5,red));   // montante a gradini
+  b(36,19.2,1.2,0,35.6,20.2,gl,-.675);                                                            // parabrezza
+  b(41,5,3,0,11,46,dk);b(24,4,.6,0,19,46.1,dk);b(5,4,.7,0,19,46.6,ch);b(12,4.5,.4,0,11.5,47.9,pl);   // davanti
+  b(41,4,3,0,10,-46,dk);b(12,4.5,.4,0,11.5,-47.9,pl);b(32,9,.6,0,34,-46.2,gl);                   // dietro
+  [-14,14].forEach(x=>b(2,.8,58,x,43.4,-16,dk));                                                  // barre sul tetto
+  [-1,1].forEach(s=>{
+    b(.9,12,13,s*20.2,35,7.5,gl);b(.9,10,3,s*20.2,34,15.5,gl);b(.9,6.5,3,s*20.2,32.25,18.5,gl);   // vetri
+    b(.9,21,22,s*20.4,18.5,10,wh);b(.9,2.2,15,s*20.4,42,6.5,wh);b(.9,16,2,s*20.4,35,0,wh);        // portiere anteriori bianche
+    b(1.2,.9,4,s*21,24,3,dk);b(2.4,3,3,s*21.8,31,22,dk);                                          // maniglia e specchietto
+    b(7,4,.8,s*14,23,46.2,M(0xf4f0d0));b(3,2,.8,s*18.5,18.5,46.2,M(0xe08a20));b(4,8,.8,s*18.5,30,-46.2,M(0xa01010));
+    [-30,30].forEach(z=>{const w=new THREE.Mesh(new THREE.CylinderGeometry(8.5*V,8.5*V,4.4*V,16),dk);w.rotation.z=Math.PI/2;w.position.set(s*21.2*V,8.5*V,z*V);w.castShadow=true;van.add(w);
+      const h=new THREE.Mesh(new THREE.CylinderGeometry(4*V,4*V,4.8*V,12),ch);h.rotation.z=Math.PI/2;h.position.set(s*21.5*V,8.5*V,z*V);van.add(h);});
+  });
+  return van;
+}
+function banner(){
+  const f='bold 52px ui-monospace,Menlo,Consolas,monospace',t=new THREE.CanvasTexture(cvs(512,160,g=>{R(g,'#ffc400',0,0,512,160);R(g,'#1c2030',8,8,496,144);g.textAlign='center';
+    g.fillStyle='#fff';g.font=f;g.fillText('MOSSA SPECIALE',256,78);g.fillStyle='#ffc400';g.font='bold 32px ui-monospace,Menlo,Consolas,monospace';g.fillText('★ Tuna sul Fiorino ★',256,126);}));
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false}));s.scale.set(7,2.19,1);s.renderOrder=9;return s;
+}
+
+// ================= SCENA =================
+const INFO='Tuna — Alto e piazzato, riccioli castani folti e sguardo serio. Maglietta nera a girocollo, jeans neri larghi e le ciabatte nere con fascia larga e scritta bianca, a piedi nudi. Smartphone nella mano destra, pugno chiuso nell’altra.';
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));document.body.appendChild(renderer.domElement);
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(34,1,.1,200);
+scene.add(new THREE.HemisphereLight(0xffffff,0x9aa0b4,.85));
+const sun=new THREE.DirectionalLight(0xffffff,.75);sun.position.set(9,22,14);sun.castShadow=true;sun.shadow.mapSize.set(4096,4096);
+Object.assign(sun.shadow.camera,{left:-26,right:26,top:26,bottom:-26,near:1,far:70});scene.add(sun);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshLambertMaterial({color:0xffffff}));
+ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+function theme(){
+  const cs=getComputedStyle(document.documentElement),bg=cs.getPropertyValue('--bg').trim(),ln=cs.getPropertyValue('--line').trim();
+  scene.background=new THREE.Color(bg);
+  const t=new THREE.CanvasTexture(cvs(64,64,g=>{R(g,bg,0,0,64,64);R(g,ln,0,0,64,1);R(g,ln,0,0,1,64);}));
+  t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(200,200);t.anisotropy=8;ground.material.map=t;ground.material.needsUpdate=true;
+}
+theme();matchMedia('(prefers-color-scheme: dark)').addEventListener('change',theme);
+const T0=tuna();T0.yaw=0;scene.add(T0.root);
+// mossa speciale: Tuna in piedi sul tetto del Fiorino
+const VAN=fiorino(),SP=tuna(),BN=banner();
+VAN.position.set(7.5,0,0);VAN.rotation.y=-.4;scene.add(VAN);
+SP.root.position.set(0,43*V,-12*V);VAN.add(SP.root);
+SP.legs[0].rotation.z=-.08;SP.legs[1].rotation.z=.08;SP.arms[0].sh.quaternion.copy(qd([.7,.8,.3]));   // gambe larghe, pugno alzato
+const aura=new THREE.Mesh(new THREE.RingGeometry(6,6.8,48),new THREE.MeshBasicMaterial({color:0xffc400,transparent:true,opacity:.45,side:THREE.DoubleSide}));
+aura.rotation.x=-Math.PI/2;aura.position.set(7.5,.03,0);scene.add(aura);
+BN.position.set(7.5,11,0);scene.add(BN);
+
+// ================= CAMERA / UI =================
+const fit=w=>Math.min(60,Math.max(14,w/(.6115*cam.aspect)));
+const VIEWS=[
+  {n:'Insieme',gr:()=>Math.max(20,fit(12)),tx:4.7,ty:4.3,ph:.3,info:'Tuna e, accanto, il render della sua mossa speciale: sale sul tetto di un Fiorino rosso e ci resta in piedi.'},
+  {n:'Tuna',gr:()=>11,tx:null,ty:2.3,ph:.45,info:INFO},
+  {n:'Mossa speciale',gr:()=>fit(8),tx:7.5,ty:4.4,ph:.3,info:'MOSSA SPECIALE — Tuna in piedi sul tetto di un Fiorino rosso con le portiere anteriori bianche, pugno alzato.'},
+  {n:'Ciabatte',gr:()=>3.6,tx:null,ty:.5,ph:.3,info:INFO}];
+const O={th:0,ph:.3,r:20,tx:4.7,tz:0,ty:4.3,gr:20};
+let vi=0,walk=false,auto=true;
+const ptrs=new Map(),cv=renderer.domElement;
+cv.addEventListener('pointerdown',e=>{ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});cv.setPointerCapture(e.pointerId);});
+cv.addEventListener('pointermove',e=>{const p=ptrs.get(e.pointerId);if(!p)return;
+  if(ptrs.size===2){const o=[...ptrs.values()],d0=Math.hypot(o[0].x-o[1].x,o[0].y-o[1].y);p.x=e.clientX;p.y=e.clientY;
+    const d1=Math.hypot(o[0].x-o[1].x,o[0].y-o[1].y);if(d1>0)O.gr=Math.max(2.5,Math.min(60,O.gr*d0/d1));}
+  else{O.th-=(e.clientX-p.x)*.006;O.ph=Math.max(.05,Math.min(1.4,O.ph+(e.clientY-p.y)*.005));p.x=e.clientX;p.y=e.clientY;}});
+['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,e=>ptrs.delete(e.pointerId)));
+cv.addEventListener('wheel',e=>{O.gr=Math.max(2.5,Math.min(60,O.gr*(1+e.deltaY*.001)));e.preventDefault();},{passive:false});
+const keys={};addEventListener('keydown',e=>{keys[e.code]=1;if(e.code.startsWith('Arrow'))e.preventDefault();});addEventListener('keyup',e=>keys[e.code]=0);
+const bar=document.getElementById('bar'),info=document.getElementById('info');
+function ui(){
+  bar.innerHTML='';
+  const add=(t,on,fn)=>{const b=document.createElement('button');b.textContent=t;if(on)b.className='on';b.onclick=fn;bar.appendChild(b);};
+  VIEWS.forEach((v,i)=>add(v.n,vi===i,()=>sel(i)));
+  add('Gira: '+(auto?'sì':'no'),auto,()=>{auto=!auto;ui();});
+  add('Cammina (WASD/frecce): '+(walk?'sì':'no'),walk,()=>{walk=!walk;if(walk&&VIEWS[vi].tx!=null)sel(1);ui();});
+  info.textContent=VIEWS[vi].info;
+}
+function sel(i){vi=i;const v=VIEWS[i];O.gr=v.gr();O.ph=v.ph;ui();}
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}
+addEventListener('resize',resize);resize();sel(0);O.r=O.gr;
+
+function animate(c,t,moving){
+  const w=moving?Math.sin(t*10):0,amp=moving?.75:0;
+  c.legs[0].rotation.x=w*amp;c.legs[1].rotation.x=-w*amp;
+  c.arms.forEach(a=>{if(!a.hold)a.sh.quaternion.setFromAxisAngle(AX,-w*amp*.8*a.s).multiply(a.base);});
+  c.body.position.y=moving?Math.abs(Math.sin(t*10))*.05:Math.sin(t*2)*.01;
+}
+let last=performance.now(),T=0;
+function frame(ts){
+  const dt=Math.min(.05,(ts-last)/1000);last=ts;T+=dt;
+  const c=T0;let moving=false;
+  if(walk){
+    let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),r=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
+    if(f||r){const l=Math.hypot(f,r);f/=l;r/=l;
+      const dx=-Math.sin(O.th)*f+Math.cos(O.th)*r,dz=-Math.cos(O.th)*f-Math.sin(O.th)*r;
+      c.root.position.x=Math.max(-24,Math.min(24,c.root.position.x+dx*4*dt));c.root.position.z=Math.max(-24,Math.min(24,c.root.position.z+dz*4*dt));
+      let d=Math.atan2(dx,dz)-c.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));c.yaw+=d*Math.min(1,dt*12);moving=true;}
+  } else if(auto) c.yaw+=dt*.7;
+  c.root.rotation.y=c.yaw;animate(c,T,moving);
+  const k=Math.min(1,dt*5),V0=VIEWS[vi],gx=V0.tx==null?c.root.position.x:V0.tx,gz=V0.tx==null?c.root.position.z:0;
+  aura.scale.setScalar(1+Math.sin(T*3)*.06);aura.material.opacity=.35+Math.sin(T*3)*.15;SP.body.position.y=Math.sin(T*2.2)*.02;   // aura pulsante e respiro
+  O.tx+=(gx-O.tx)*k;O.tz+=(gz-O.tz)*k;O.ty+=(V0.ty-O.ty)*k;O.r+=(O.gr-O.r)*k;
+  cam.position.set(O.tx+O.r*Math.cos(O.ph)*Math.sin(O.th),O.ty+O.r*Math.sin(O.ph),O.tz+O.r*Math.cos(O.ph)*Math.cos(O.th));
+  cam.lookAt(O.tx,O.ty,O.tz);
+  renderer.render(scene,cam);requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
