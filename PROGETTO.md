@@ -277,6 +277,7 @@ Controllati il codice e tutta la storia git: **non ci sono chiavi API né passwo
 - **HUD**: sotto la barra della vita non ci sono più l'arma e i comandi.
 - **Avvisi** (Tonio, nuovo oggetto, boss...) in una striscia piccola sotto il banner invece della scritta enorme al centro; conto alla rovescia e fine partita restano grandi.
 - **Mungivacca**: macchine sul giro che si fermano al drive e furgone dei depravati che rapisce. Tolte le scritte dei posti da Mungivacca, Japigia 45 e Villaggio indiano. A Valenzano il bar si chiama Bar di Piccolo.
+- **Alieni viola** (Sopravvivenza e Difendi la birra): sotto il 20% di vita gli spuntano due gambe lunghe, lampeggiano di rosso e corrono verso il giocatore più vicino; dopo 2 secondi esplodono (45 di danno al centro, raggio 2,4). Se li uccidi prima non esplodono. Il bruto boss non lo fa.
 - **I bot non si sovrappongono più**: alieni, zombie e alleati si spingono fuori l'uno dall'altro (mai dentro i muri).
 
 ### Modifiche precedenti

@@ -7895,6 +7895,7 @@ function minionsUpdate(dt){
     if(m.slowT>0){ m.slowT-=dt; if(m.slowT<=0&&m.goo) m.goo.visible=false; }
     if(m.burnT>0){ m.burnT-=dt; m.bA=(m.bA||0)+dt; if(m.bA>=.5){ m.bA=0; fxAdd(m.x,m.z,.35,0xff6d00,.5,.3); minionHit(m,6,m.burnBy); if(m.dead) continue; } }
     if(m.fall>0) continue;
+    if(m.rage>0){ bruteRageTick(m,dt); continue; }   // alieno viola in furia: corre e poi esplode
     if(m.type==='X'&&typeof bossUpdate==='function'){ bossUpdate(m,dt); continue; }
     if(m.stunT>0){ m.stunT-=dt; m.mesh.position.set(m.x,.1,m.z); m.mesh.rotation.y+=dt*9; continue; }
     const [tq,bd]=minionTarget(m);
@@ -7964,7 +7965,26 @@ const minionR=m=>m.type==='X'?(m.bd?m.bd.r:.9):m.type==='b'?(m.boss?.55:.48):m.t
 // alieni in fiamme (frecce di Ida, teste di Giorgio): 6 danni ogni mezzo secondo
 function minionBurn(m,t,by){ m.burnT=Math.max(m.burnT||0,t); m.burnBy=by; }
 function minionPush(m,dx,dz,d){ const r=minionR(m); for(let k=0;k<8;k++){const nx=m.x+dx*d/8,nz=m.z+dz*d/8; if(!collides(nx,m.z,r))m.x=nx; if(!collides(m.x,nz,r))m.z=nz;} }
-function minionHit(m,d,by){if(NETON()||m.dead)return;if(by&&by.spF!==undefined&&!SPX&&!m.ally)spCharge(by,Math.min(d,Math.max(0,m.hp)));m.hp-=(m.type==='c'&&d<1e3?d*.35:m.type==='X'&&d>=1e3?300:d);if(m.hp<=0){m.dead=true;tdReward(m);if(m.type==='X')bossDown(m);if(by&&by.st)by.st.aliens=(by.st.aliens||0)+1;scene.remove(m.mesh);fxAdd(m.x,m.z,.9,0x76ff03,.5,.4);ringAdd(m.x,m.z,.9,0x76ff03);}}
+function minionHit(m,d,by){if(NETON()||m.dead)return;if(by&&by.spF!==undefined&&!SPX&&!m.ally)spCharge(by,Math.min(d,Math.max(0,m.hp)));m.hp-=(m.type==='c'&&d<1e3?d*.35:m.type==='X'&&d>=1e3?300:d);if(m.hp>0&&m.type==='b'&&!m.boss&&!m.ally&&!(m.rage>0)&&m.hp<m.hp0*.2&&COOP())bruteRageStart(m);if(m.hp<=0){m.dead=true;tdReward(m);if(m.type==='X')bossDown(m);if(by&&by.st)by.st.aliens=(by.st.aliens||0)+1;scene.remove(m.mesh);fxAdd(m.x,m.z,.9,0x76ff03,.5,.4);ringAdd(m.x,m.z,.9,0x76ff03);}}
+// ---- ALIENI VIOLA (bruti) in Sopravvivenza e Difendi la birra: sotto il 20% di vita spuntano due gambe lunghe,
+//      lampeggiano di rosso, corrono verso il giocatore piu' vicino per 2 secondi e poi esplodono ----
+const BRUTE_RAGE=2, BRUTE_LEG_G=cylGeo(.05,.035,.5,6), BRUTE_FOOT_G=new THREE.BoxGeometry(.13,.06,.2);
+function bruteRageFx(m){ if(m.rgFx) return; const g=new THREE.Group(), legs=[];
+  for(const s of[-1,1]){ const hip=new THREE.Group(); hip.position.set(s*.1,.32,0); g.add(hip);
+    const leg=new THREE.Mesh(BRUTE_LEG_G,MIN_SKIN.b); leg.position.y=-.25; hip.add(leg); const ft=new THREE.Mesh(BRUTE_FOOT_G,MIN_SKIN.b); ft.position.set(0,-.5,.05); hip.add(ft); legs.push(hip); }
+  const glow=new THREE.Mesh(sphU,new THREE.MeshBasicMaterial({color:0xff1744,transparent:true,opacity:.45,depthWrite:false,toneMapped:false})); glow.scale.set(.36,.42,.34); glow.position.y=.66; g.add(glow);
+  g.scale.y=.01; m.mesh.add(g); m.rgFx={g,legs,glow,t:0}; }
+function bruteRageAnim(m,dt){ const F=m.rgFx; if(!F) return; F.t+=dt; const grow=Math.min(1,F.t/.18);
+  F.g.scale.y=Math.max(.01,grow); const sw=Math.sin(F.t*26)*.9; F.legs[0].rotation.x=sw; F.legs[1].rotation.x=-sw;
+  m.mesh.position.y=.1+.5*grow*2.3*.5+Math.abs(Math.sin(F.t*26))*.06;   // il corpo sale sulle gambe nuove
+  const on=Math.sin(F.t*(14+F.t*10))>0; F.glow.visible=on; m.mesh.userData.ring.material.color.setHex(on?0xff1744:0xffffff); }
+function bruteRageStart(m){ m.rage=BRUTE_RAGE; m.dash=0; m.dodge=0; m.detT=0; m.stunT=0; bruteRageFx(m); ringAdd(m.x,m.z,1.4,0xff1744); SFX.play('roar'); }
+function bruteRageTick(m,dt){ m.rage-=dt;
+  let tq=null,bd=1e9; for(const q of players){ if(!q.active||q.dead||q.kidT>0) continue; const d=Math.hypot(q.x-m.x,q.z-m.z); if(d<bd){bd=d;tq=q;} }
+  if(tq&&bd>.5){ const ux=(tq.x-m.x)/bd, uz=(tq.z-m.z)/bd, sp=6.2*(m.slowT>0?.6:1), r=minionR(m)*.85;
+    [m.x,m.z]=slideMove(m.x,m.z,ux*sp*dt,uz*sp*dt,r); if(collides(m.x,m.z,r*.7)) botFree(m,r); m.mesh.rotation.y=Math.atan2(ux,uz); }
+  m.mesh.position.x=m.x; m.mesh.position.z=m.z; bruteRageAnim(m,dt);
+  if(m.rage<=0&&!m.dead){ m.dead=true; scene.remove(m.mesh); ringAdd(m.x,m.z,2.4,0xb388ff); envCause='💜 Alieno viola'; explode(m.x,m.z,null,2.4,45,0xb388ff); } }
 function minionBoom(m){if(NETON()||m.dead)return;m.dead=true;scene.remove(m.mesh);ringAdd(m.x,m.z,1.7,0x76ff03);envCause='👽 Alieni';explode(m.x,m.z,null,1.7,m.boom||32,0x76ff03);}
 function alienClear(){minions.forEach(m=>scene.remove(m.mesh));minions.length=0;alienSt.t=15;alienSt.warned=false;}
 const TP_CD=1;   // secondi di ricarica del teletrasporto
@@ -10124,7 +10144,7 @@ function netHostTick(raw){
   if(started){
     S.P=players.map(p=>p.active?[1,p.ci,r2(p.x),r2(p.z),r2(p.angle),Math.round(p.hp),p.maxHp,p.dead?1:0,p.lives,p.kills,p.weapon,r2(p.gs),p.team,
       (p.ssjT>0?1:0)|(p.rageTimer>0?2:0)|(p.slipT>0?4:0)|(p.slowT>0?8:0)|(p.invT>0?16:0)|(p.stunT>0?32:0)|(p.mvS>.3?64:0)|(p.altG&&!p.raptor?128:0)|(p.shieldOn?256:0)|(p.danceT>0?512:0)|(p.poseT>0?1024:0)|(p.dashCd>0?2048:0),r2(p.hitT||0),r2(p.tpCd||0),p.emoT>0?p.emo+1:0,Math.round(p.spF*100),p.spOn>0?1:0,p.nude?1:0,r2(p.spLift||0),Math.round(p.spHp||0)]:[0]);
-    S.M=minions.filter(m=>!m.dead).map(m=>[m.nid||(m.nid=++NET.idc),m.type==='X'?'X:'+m.boss:m.boss?'B':m.type,r2(m.x),r2(m.z),r2(m.type==='X'?m.ry:m.mesh.rotation.y),(m.slowT>0?1:0)|(m.near?2:0)|(m.mesh.visible?0:4),m.type==='X'?r2(m.jy||0):0,m.type==='X'?Math.round(100*m.hp/m.hp0):0,m.type==='X'?Math.round(Math.hypot(m.vx,m.vz)*10)/10:0]);
+    S.M=minions.filter(m=>!m.dead).map(m=>[m.nid||(m.nid=++NET.idc),m.type==='X'?'X:'+m.boss:m.boss?'B':m.type,r2(m.x),r2(m.z),r2(m.type==='X'?m.ry:m.mesh.rotation.y),(m.slowT>0?1:0)|(m.near?2:0)|(m.mesh.visible?0:4)|(m.rage>0?8:0),m.type==='X'?r2(m.jy||0):0,m.type==='X'?Math.round(100*m.hp/m.hp0):0,m.type==='X'?Math.round(Math.hypot(m.vx,m.vz)*10)/10:0]);
     S.I=items.map(it=>[it.nid||(it.nid=++NET.idc),it.w,r2(it.x),r2(it.z)]);
     if(SPALLY.length) S.A=allySnap(); if(TS.t>0) S.TS=[TS.p.id,r2(TS.t)]; if(SJ.t>0) S.SJ=[r2(SJ.t),SJ.p?SJ.p.id:-1];
     if(MODE==='koth'&&KOTH.mesh&&KOTH.mesh.parent) S.K=[r2(KOTH.x),r2(KOTH.z),KOTH.col||0xffd54f];
@@ -10305,7 +10325,7 @@ function clientSnap(S){
   for(const [id,type,x,z,ry,fl,jy,hp,sp] of S.M){ seen.add(id); let m=minions.find(o=>o.nid===id);
     if(!m){ m={nid:id,type,x,z,tx:x,tz:z,t:Math.random()*3,dead:false,mesh:makeMinion(type)}; if(type.startsWith('X:')){ m.bd=BOSSES[type.slice(2)]; m.hp0=100; } m.mesh.position.set(x,0,z); scene.add(m.mesh); minions.push(m); }
     if(m.bd){ m.jy=jy||0; m.hp=hp; m.spdNow=sp||0; m.mesh.visible=!(fl&4); }
-    m.tx=x; m.tz=z; m.tr=ry; if(m.ry===undefined) m.ry=ry; m.near=!!(fl&2); if(fl&1) minionSlow(m,.3); }
+    m.tx=x; m.tz=z; m.tr=ry; if(m.ry===undefined) m.ry=ry; m.near=!!(fl&2); if(fl&1) minionSlow(m,.3); if(fl&8) bruteRageFx(m); }
   for(let i=minions.length-1;i>=0;i--) if(!seen.has(minions[i].nid)){ scene.remove(minions[i].mesh); minions.splice(i,1); }
   // oggetti
   const si=new Set(S.I.map(a=>a[0]));
@@ -10352,6 +10372,7 @@ function netClientFrame(t,dt){
     if(m.bd){ m.aim=m.ry; bossPose(m,dt); continue; }
     m.mesh.position.set(m.x,m.type==='c'?.02:.1+Math.abs(Math.sin(m.t*(m.type==='b'?5:9)))*.12,m.z); if(m.ry!==undefined) m.mesh.rotation.y=m.ry;
     const U=m.mesh.userData; U.tip.scale.setScalar(Math.sin(m.t*(m.near?30:10))>0?.07:.04); if(m.type==='m'||m.type==='g'){ m.mesh.position.y=Math.abs(Math.sin(m.t*12))*.25; } else if(m.type==='c') U.legs.forEach((l,k)=>l.rotation.y=Math.sin(m.t*26+k*1.7)*.5); else U.ring.material.color.setHex(m.near?0xff1744:0x76ff03);
+    if(m.rgFx) bruteRageAnim(m,dt);
     if(m.slowT>0){ m.slowT-=dt; if(m.slowT<=0&&m.goo) m.goo.visible=false; } }
   updateProjectiles(dt); oilUpdate(dt); updateStrikes(dt); updateSharks(dt); updateBusEvent(dt);
   furrowUpdate(dt);   if(mapKey==='stone') rexUpdate(dt,false); else if(mapKey==='cock') cockClientUpdate(dt); else if(mapKey==='mola') molaUpdate(dt,false); else if(mapKey==='morioh') morUpdate(dt,false); else if(mapKey==='iper') cartUpdate(dt,false); else if(mapKey==='porto') dropUpdate(dt,false); else if(mapKey==='parch') pcarUpdate(dt,false);
