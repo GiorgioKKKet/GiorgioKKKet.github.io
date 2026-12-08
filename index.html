@@ -2052,7 +2052,7 @@ function vzScenery(grp,d){
     const win=new THREE.Mesh(PANEL_G,new THREE.MeshBasicMaterial({color:0xffc77a,toneMapped:false,transparent:true,opacity:.35})); win.scale.set(4.6,1.2,1); win.position.set(cx,1.15,z0+dp+.08); grp.add(win);
     bx(grp,0x3a2a30,1,1.9,.1,x0+.9,.95,z0+dp+.04,.7,'wood');
     const aw=bx(grp,0xff4fa8,6,.08,.8,cx+.5,2.1,z0+dp+.4,.6); aw.rotation.x=.3;
-    vzSign(grp,'BAR PICCOLO','#1a1226','#ff6fb8',cx,h+.95,z0+dp-.35,6.4,1.3,0,'Georgia,serif',.55);
+    vzSign(grp,'BAR DI PICCOLO','#1a1226','#ff6fb8',cx,h+.95,z0+dp-.35,6.4,1.3,0,'Georgia,serif',.55);
     [-2.6,2.6].forEach(o=>bx(grp,0x2a2030,.1,.9,.1,cx+o,h+.45,z0+dp-.6,.5));
     const pole=new THREE.Mesh(boxGeo,NP); pole.scale.set(.5,2.6,.2); pole.position.set(x0+w+.55,2.3,z0+dp-.2); grp.add(pole);
     vzGlow(grp,x0+w+.55,2.4,z0+dp,0xff4fa8,4.5); vzGlow(grp,cx,1.2,z0+dp+.8,0xffc77a,4.5); }
@@ -2100,7 +2100,7 @@ function vzScenery(grp,d){
   shadowize(grp);
 }
 MAPS.valzombie={name:'VALENZANO',
-  desc:"Valenzano invasa dagli zombie: il Palazzetto, lo stadio Tony Sport, le rovine della Casa di Sasso, il Bar Piccolo coi neon, il Canalone e il Goldbet. Sopravvivi alle ondate tra fuochi e lampioni.",
+  desc:"Valenzano invasa dagli zombie: il Palazzetto, lo stadio Tony Sport, le rovine della Casa di Sasso, il Bar di Piccolo coi neon, il Canalone e il Goldbet. Sopravvivi alle ondate tra fuochi e lampioni.",
   big:1, size:[VZ_W,VZ_H], only:'survival',
   data:vzData,
   spawns:[[1.5,20.5],[74.5,20.5],[18.5,4.5],[34,33.5],[61.5,8.5],[47.5,21.5],[42,13.5],[69.5,31.5]], teams:[[0,2],[1,3]],
@@ -2503,12 +2503,6 @@ function mungiPost(g,S){
   for(const z of[0,16]){g.fillStyle='#4a4a4f';g.beginPath();g.arc(X(46.5),Z(z),1.2*U,0,7);g.fill();g.strokeStyle='#8a8a90';g.lineWidth=.25*U;g.stroke()}
   // corsia del drive-thru sotto la pensilina gialla
   g.strokeStyle='rgba(242,194,27,.85)';g.lineWidth=.3*U;g.setLineDash([.9*U,.7*U]);g.strokeRect(X(-50.2),Z(-22.5),4.6*U,10*U);g.setLineDash([]);
-  // scritte a terra (le etichette del riferimento)
-  const txt=(t,x,z,sz,col,rot)=>{g.save();g.translate(X(x),Z(z));if(rot)g.rotate(rot);g.font=`900 ${sz*U}px sans-serif`;g.textAlign='center';g.textBaseline='middle';g.lineWidth=sz*U*.16;g.strokeStyle='rgba(20,22,28,.55)';g.strokeText(t,0,0);g.fillStyle=col;g.fillText(t,0,0);g.restore();};
-  txt('GRANDE PARCHEGGIO',-35,6,2.3,'rgba(240,238,228,.92)');
-  txt('IL GIRO',-8,31.1,2.6,'rgba(250,246,220,.95)');
-  txt('PARCHEGGIO',49.2,-11.4,1.75,'rgba(240,238,228,.92)');txt('DEI DEPRAVATI',49.2,-8.9,1.75,'rgba(240,238,228,.92)');
-  txt('DRIVE',-47.9,-21.2,1,'rgba(242,194,27,.95)');
 }
 // ---- texture e materiali (creati una volta sola) ----
 let MUNGI_M=null;
@@ -2555,7 +2549,7 @@ function mungiScenery(grp,d){
   { const cg=dyn(new THREE.Group()); grp.add(cg); const ms=[new THREE.MeshStandardMaterial({color:0xf2c21b,roughness:.6})];
     const ro=new THREE.Mesh(boxGeo,ms[0]); ro.scale.set(3.2,.25,7); ro.position.set(5,2.25,9.5); cg.add(ro);
     [6.5,12.5].forEach(z=>{const b=new THREE.Mesh(boxGeo,ms[0]);b.scale.set(3.2,.25,.3);b.position.set(5,2.0,z);cg.add(b);});
-    cg.position.set(0,0,0); fadeCrowns.push({g:cg,mats:ms,r:3.9,op:1,p:new THREE.Vector3(5,0,9.5)}); }
+    cg.position.set(0,0,0); fadeCrowns.push({g:cg,mats:ms,r:3.9,op:1,p:new THREE.Vector3(5,0,9.5),car:1}); }
   for(const [i,j] of MUNGI_CANOPY_POSTS) bx(grp,0xf2c21b,.3,2.2,.3,i+.5,1.1,j+.5,.6);
   bx(grp,0x3b3b3f,.15,.9,1.2,6.95,.9,10.6,.5); bx(grp,0x2a3d55,.05,.6,.9,6.85,1.0,10.6,.2);                   // menu del drive-thru
   // insegna a palo con la M (si vede da lontano)
@@ -2683,7 +2677,6 @@ function villPost(g,S){
   g.save(); g.scale(S,S);
   g.strokeStyle='rgba(255,226,122,.75)'; g.lineWidth=.3; g.beginPath(); g.arc(VILL_SHOP[0],VILL_SHOP[1],1.95,0,7); g.stroke();
   g.fillStyle='rgba(255,120,190,.22)'; g.beginPath(); g.ellipse(VILL_SHOP[0],VILL_SHOP[1]+2.1,1.1,.75,0,0,7); g.fill();
-  g.font='700 .62px monospace'; g.textAlign='center'; g.textBaseline='middle'; g.fillStyle='rgba(58,36,21,.75)'; g.fillText('AREA TORRE',23,22.35);
   g.restore();
 }
 let VILL_C=null;
@@ -2790,11 +2783,6 @@ function villaggioScenery(grp,d){
   for(let i=0,n=0;n<230&&i<4000;i++){ const x=-36+rnd()*72, z=-44+rnd()*88; if(!free(x,z)) continue; n++; const fl=rnd()<.18, h=.4+rnd()*.5;
     vx(x,h/2,z,.38,h,.38,fl?['#d9534f','#f0c23b','#f4f0e6','#7a5cc4'][(rnd()*4)|0]:['#6f9a3c','#86ad48','#5d8a34','#c5a84a'][(rnd()*4)|0],rnd()*3); }
   VX.fin(); CN.fin();
-  // ---- etichette come nella piantina ----
-  const tag=(t,x,y,z)=>{ const T=C.tag[t]||(C.tag[t]=C.mkTag(t)), [gx,gz]=villG(x,z), s=new THREE.Sprite(T.m); s.center.set(.5,0); s.scale.set(T.w*.02,T.h*.02,1); s.position.set(gx,y,gz); s.renderOrder=9; grp.add(dyn(s)); };
-  tag('TENDE',-11,3.2,-19); tag('TENDE',9,3.2,-18); tag('TENDE',-9.5,3.2,14.5); tag('TENDE',14,3.2,13);
-  { const [x,z]=villR(VILL_SHOP[0],VILL_SHOP[1]); tag('SEXY SHOP',x,4.9,z); }
-  tag('SEGNALE DI FUMO',-33.5,3.6,-41.5); tag('SEGNALE DI FUMO',33.5,3.6,41.5); tag('CAMPO DI MAIS',-17,2.2,-35); tag('LEGNAIA',28,2,-21); tag('ORTO',28,1.8,21); tag('SCHELETRO DI GNU',-23.5,2,30.8);
   // ---- fuochi che tremolano e segnali di fumo che salgono ----
   animFns.push(t=>{ const s=t*.001;
     for(const f of fires){ f.fl.forEach((m,i)=>m.scale.y=(i?.3:.4)*(1+.3*Math.sin(s*9+f.ph+i*1.7))); f.gl.scale.setScalar(f.s+Math.sin(s*7+f.ph)*.2); }
@@ -2901,12 +2889,6 @@ function japPost(g,S){
   g.beginPath(); g.moveTo(...P(27,-24)); g.quadraticCurveTo(...P(26,-17),...P(32,-18)); g.stroke();
   g.beginPath(); g.moveTo(...P(32,-12.5)); g.lineTo(...P(32,-15)); g.stroke(); g.lineCap='butt';
   disc(32,-18,3.1,'#cfb080'); disc(32,-18,2.5,'#b8ad98'); disc(32,-18,2,'#7fa8b8');
-  // scritte a terra: l'area della birra e le due vie
-  g.textAlign='center'; g.textBaseline='middle';
-  const txt=(t,x,z,sz,col,rot)=>{ g.save(); g.translate(X(x),Z(z)); if(rot) g.rotate(rot); g.font=`900 ${sz}px monospace`; g.lineWidth=sz*.22; g.strokeStyle='rgba(43,26,14,.75)'; g.strokeText(t,0,0); g.fillStyle=col; g.fillText(t,0,0); g.restore(); };
-  txt('AREA TORRE',TX,TZ+TR-1.6,13,'#f6e3c0');
-  txt('VIA APPULO GUGLIELMO',-4,-14,9,'#f2efe6',-Math.PI/2);
-  txt('VIA PIRA',20,41.1,9,'#f2efe6');
   g.restore();
 }
 // ---- scenario 3D ----
@@ -2968,8 +2950,7 @@ function japScenery(grp,d){
     const ring=new THREE.Mesh(new THREE.RingGeometry(1.2,1.5,32),new THREE.MeshBasicMaterial({color:0xffe27a,transparent:true,opacity:.9,toneMapped:false,side:THREE.DoubleSide,depthWrite:false}));
     const [sx,sz]=MAPS.japigia.poi.shop; ring.rotation.x=-Math.PI/2; ring.position.set(sx,.05,sz); grp.add(dyn(ring));
     const AY=SH+2.6, arrow=new THREE.Mesh(new THREE.ConeGeometry(.3,.6,4),new THREE.MeshBasicMaterial({color:0xffd23a,toneMapped:false})); arrow.rotation.x=Math.PI; arrow.position.set(mx,AY,mz); grp.add(dyn(arrow));
-    animFns.push(t=>{ const s=t*.001; ring.scale.setScalar(1+.06*Math.sin(s*3)); arrow.position.y=AY+Math.sin(s*3)*.2; arrow.rotation.y=s*2; gl.material.opacity=.3+.1*Math.sin(s*2.3); });
-    japTag(grp,'SEXY SHOP DA PMK',mx,SH+3.1,mz,1.15); }
+    animFns.push(t=>{ const s=t*.001; ring.scale.setScalar(1+.06*Math.sin(s*3)); arrow.position.y=AY+Math.sin(s*3)*.2; arrow.rotation.y=s*2; gl.material.opacity=.3+.1*Math.sin(s*2.3); }); }
   // ---- chiesa di San Luca: tetto a capanna in coppi, facciata a gradoni a ovest, campanile con cuspide ----
   { const x0=24,x1=28,z0=11,z1=13,h=2.0,cz_=12,rise=.95,ang=Math.atan2(rise,1);
     [-1,1].forEach(s=>{ const r=bx(grp,0xc9683a,4.25,.14,Math.hypot(1,rise)+.1,26,h+rise/2+.03,cz_+s*.5,.8,'roof'); r.rotation.x=s*ang; });
@@ -2980,16 +2961,14 @@ function japScenery(grp,d){
     bx(grp,0xd9cdb0,1.12,.14,1.12,23.5,4.85,11.5,.85);
     const cn=new THREE.Mesh(new THREE.ConeGeometry(.75,1.05,4),cm(0xc9683a,.8,'roof')); cn.position.set(23.5,5.45,11.5); cn.rotation.y=Math.PI/4; grp.add(cn);
     bx(grp,0xf4efe0,.06,.55,.06,23.5,6.2,11.5,.6); bx(grp,0xf4efe0,.3,.06,.06,23.5,6.3,11.5,.6);
-    bx(grp,0xf4efe0,.09,.6,.09,x0+.35,h+rise+.3,cz_,.6); bx(grp,0xf4efe0,.09,.09,.4,x0+.35,h+rise+.45,cz_,.6);
-    japTag(grp,'CHIESA DI SAN LUCA',26,6.9,cz_); }
+    bx(grp,0xf4efe0,.09,.6,.09,x0+.35,h+rise+.3,cz_,.6); bx(grp,0xf4efe0,.09,.09,.4,x0+.35,h+rise+.45,cz_,.6); }
   // ---- recinto: coronamento, pilastri ogni ~3 celle e pilastri dei cancelli con la punta rossa ----
   { const Wl=JAP_WALL, G_=JAP_GATE;
     const pil=(i,j,big)=>{ const x=i+.5,z=j+.5; if(big){ bx(grp,0xcdbf9c,1.05,1.75,1.05,x,.87,z,.9,'ashlar'); bx(grp,0xa99c7c,1.2,.12,1.2,x,1.8,z,.9); const c=new THREE.Mesh(new THREE.ConeGeometry(.55,.55,4),cm(0xc0392b,.7)); c.position.set(x,2.13,z); c.rotation.y=Math.PI/4; grp.add(c); }
       else { bx(grp,0xcfc4a6,1.02,1.25,1.02,x,.62,z,.9,'ashlar'); bx(grp,0xb5aa8e,1.12,.09,1.12,x,1.28,z,.9); } };
     for(let i=Wl.left;i<=Wl.right;i++){ for(const j of [Wl.top,Wl.bot]){ if(!d.grid[j][i]&&d.ch(i,j)==='w'){ bx(grp,0xb5aa8e,1,.1,1.12,i+.5,1,j+.5,.9); if((i-Wl.left)%3===1) pil(i,j,false); } } }
     for(let j=Wl.top;j<=Wl.bot;j++){ for(const i of [Wl.left,Wl.right]){ if(!d.grid[j][i]&&d.ch(i,j)==='w'){ bx(grp,0xb5aa8e,1.12,.1,1,i+.5,1,j+.5,.9); if((j-Wl.top)%3===1) pil(i,j,false); } } }
-    [[G_.N[0]-1,Wl.top],[G_.N[1],Wl.top],[G_.S[0]-1,Wl.bot],[G_.S[1],Wl.bot],[Wl.left,G_.W[0]-1],[Wl.left,G_.W[1]],[Wl.right,G_.E[0]-1],[Wl.right,G_.E[1]]].forEach(([i,j])=>pil(i,j,true));
-    japTag(grp,'INGRESSO NORD',20,2.4,1.2,.9); japTag(grp,'INGRESSO SUD',20,2.4,39.3,.9); japTag(grp,'INGRESSO OVEST',3,2.4,19.4,.9); japTag(grp,'INGRESSO EST',41,2.4,25.4,.9); }
+    [[G_.N[0]-1,Wl.top],[G_.N[1],Wl.top],[G_.S[0]-1,Wl.bot],[G_.S[1],Wl.bot],[Wl.left,G_.W[0]-1],[Wl.left,G_.W[1]],[Wl.right,G_.E[0]-1],[Wl.right,G_.E[1]]].forEach(([i,j])=>pil(i,j,true)); }
   // ---- piccoli elementi (ognuno sopra le sue celle solide) ----
   const fires=[];
   for(const [i,j,w,h,t] of JAP_SMALL){ const x=i+w/2,z=j+h/2;
@@ -3026,9 +3005,6 @@ function japScenery(grp,d){
   for(let k=0;k<70;k++){ const side=k%4, a=hash(k,21), b=hash(k,22); let x,z;
     if(side===0){ x=-1-a*12; z=-2+b*(H+4); } else if(side===1){ x=W+1+a*12; z=-2+b*(H+4); } else if(side===2){ x=-8+a*(W+16); z=-1.2-b*6; } else { x=-8+a*(W+16); z=H+1.2+b*6; }
     if((x>17&&x<22)||(z>16.5&&z<21&&x<0)||(z>21.5&&z<27&&x>W)) continue; japOlive(grp,x,z,1.1+hash(k,23)*.3); }
-  // etichette (come nel riferimento)
-  japTag(grp,'PARCO',cx(27),1.4,cz(-18)); japTag(grp,'CAMPETTO',cx(5.75),1.4,cz(-29.5)); japTag(grp,'CAMPI',cx(30),1.4,cz(-8)); japTag(grp,'ORTI',cx(15.5),1.4,cz(28.5));
-  japTag(grp,'CAMPO ARATO',cx(-34),1.4,cz(-33)); japTag(grp,'CAMPO INCOLTO',cx(-21),1.4,cz(-36)); japTag(grp,'CASOLARE',cx(22),1.6,cz(33)); japTag(grp,'PANDA ABBANDONATA',cx(-26.5),1.5,cz(36));
 }
 MAPS.japigia={name:'JAPIGIA 45',only:'tower',big:1,size:[44,40],
   desc:"Solo per Difendi la birra: il quartiere Japigia di Bari dentro il muro a secco, con le palazzine popolari, la chiesa di San Luca, il parco, gli orti e il Sexy Shop da PMK. Gli alieni entrano dai quattro ingressi: difendi la birra al centro della piazza.",
@@ -3582,6 +3558,7 @@ const SEAT_FONT={T:['###','.#.','.#.','.#.','.#.'],O:['###','#.#','#.#','#.#','#
 function crownFade(){
   animFns.push(()=>{for(const c of fadeCrowns){ if(!c.p){c.p=new THREE.Vector3();c.g.getWorldPosition(c.p);}
     let under=false; for(const p of players) if(p.active&&!p.dead&&(p.x-c.p.x)**2+(p.z-c.p.z)**2<(c.r+.3)**2){under=true;break;}
+    if(!under&&c.car) for(const q of MG.cars) if((q.x-c.p.x)**2+(q.z-c.p.z)**2<c.r*c.r){under=true;break;}   // Mungivacca: la macchina al drive si vede
     const tg=under?.3:1; if(Math.abs(c.op-tg)<.005) continue; c.op+=(tg-c.op)*.18; if(Math.abs(c.op-tg)<.01)c.op=tg;
     for(const m of c.mats){m.opacity=c.op;const tr=c.op<.99;if(m.transparent!==tr){m.transparent=tr;m.depthWrite=!tr;m.needsUpdate=true;}}}});
 }
@@ -3996,7 +3973,7 @@ class Player{
     this.bar.position.set(this.x,this.top*this.gs-(this.gs-1)*.3,this.z-.15); this.bar.scale.setScalar(this.gs>1.05?1.35:1);
     if(this.giantFx){ this.giantFx.visible=this.gs>1.05; if(this.giantFx.visible){const t=performance.now()*.001; this.giantFx.children.forEach((c,i)=>flickerFlame(c,t,i*1.9));} }
     const w=.86*Math.max(0,this.hp)/this.maxHp; this.fill.scale.set(Math.max(w,.001),.12,.14); this.fill.position.set(-(.86-w)/2,0,.02);
-    this.bar.visible=this.mesh.visible=this.active&&!this.dead; if(this.spHp>0) this.bar.visible=false;   // durante l'autobus si vede la barra dell'autobus
+    this.bar.visible=this.mesh.visible=this.active&&!this.dead&&!(this.kidT>0); if(this.spHp>0) this.bar.visible=false;   // kidT: rapito dai depravati (dentro il furgone)   // durante l'autobus si vede la barra dell'autobus
     if(this.invT>0&&this.mesh.visible) this.mesh.visible=Math.sin(performance.now()*.05)>-.3;   // lampeggia mentre e' invincibile
     if(this.aura){this.aura.visible=this.ssjT>0;this.aura.scale.setScalar(1+Math.sin(performance.now()*.012)*.08);}
     if(this.gooFx) this.gooFx.visible=this.slowT>0&&!this.dead;
@@ -6698,6 +6675,7 @@ function allyHurt(a,d,by){ if(a.dead) return; a.hp-=d; fxAdd(a.x,a.z,.5,0xffffff
 function allyDie(a,boom){ if(a.dead) return; a.dead=true; fxAdd(a.x,a.z,.9,boom?0xff9800:0x9e9e9e,.6,.4); if(boom) SFX.play('boom'); }
 function allyClear(keep){ for(let i=SPALLY.length-1;i>=0;i--){ const a=SPALLY[i]; if(keep&&a.kind==='helper') continue; scene.remove(a.m); SPALLY.splice(i,1); } }
 function allyUpdate(dt){ const host=!NETON();
+  if(host) botsUnoverlap(SPALLY.filter(a=>!a.dead&&a.K&&!a.K.fly&&!(a.drop>0)),a=>a.K.r||.3);   // anche gli alleati non si sovrappongono
   for(let i=SPALLY.length-1;i>=0;i--){ const a=SPALLY[i];
     if(a.dead||(host&&(a.life-=dt)<=0)||(host&&!a.owner.active)){ if(!a.dead&&host) allyDie(a); scene.remove(a.m); SPALLY.splice(i,1); continue; }
     a.t+=dt;
@@ -7038,7 +7016,7 @@ const SPECIALS={
 };
 SPECIALS['Il Divino']=SPECIALS['Il Divino e il Velociraptor'];
 // attiva la speciale (host)
-function spTry(p){ if(MODE==='basket'){ if(!NETON()&&!over) bkDunk(p); return; }
+function spTry(p){ if(p.kidT>0) return; if(MODE==='basket'){ if(!NETON()&&!over) bkDunk(p); return; }
   if(!NETON()&&p.spOn>0&&p.spDef&&p.spDef.again&&p.active&&!p.dead&&!over){ p.spDef.again(p); return; }   // seconda pressione (Tuna: salta giu' dal Fiorino)
   if(NETON()||!p.active||p.dead||over||p.spOn>0||p.spF<1||sjDancer(p)||(TS.t>0&&TS.p!==p)) return;
   const S=SPECIALS[CHARS[p.ci].n]; if(!S) return; p.spF=0; p.spOn=S.dur; p.spK=0; p.spDef=S; p.emoT=0;
@@ -7880,7 +7858,7 @@ function flowDir(x,z){
     if(a&&b&&(solid(i+a,j)||solid(i,j+b))) continue; const v=D[jj*W+ii]+(a&&b?.4:0); if(v<best){best=v;bi=ii;bj=jj;} }
   if(bi<0) return null; const dx=bi+.5-x, dz=bj+.5-z, l=Math.hypot(dx,dz)||1; return [dx/l,dz/l];
 }
-function minionTarget(m){ let tq=null,bd=1e9; for(const q of players){if(!q.active||q.dead)continue;const d=Math.hypot(q.x-m.x,q.z-m.z);if(d<bd){bd=d;tq=q;}}
+function minionTarget(m){ let tq=null,bd=1e9; for(const q of players){if(!q.active||q.dead||q.kidT>0)continue;const d=Math.hypot(q.x-m.x,q.z-m.z);if(d<bd){bd=d;tq=q;}}
   if(MODE==='tower'&&typeof tdTarget==='function'){ const t=tdTarget(m,bd); if(t){tq=t.o;bd=t.d;} } return [tq,bd]; }
 // ---- movimento dei bot (stile Brawl Stars) ----
 // collisione cerchio-caselle che SCIVOLA sui muri e sugli spigoli invece di bloccarsi
@@ -7971,7 +7949,17 @@ function minionsUpdate(dt){
     else if(m.type==='m'||m.type==='g'){ m.mesh.position.set(m.x,Math.abs(Math.sin(m.t*(m.type==='g'?7:12)))*.25,m.z); }
     else m.mesh.position.set(m.x,.1+Math.abs(Math.sin(m.t*(m.type==='b'?5:9)*(m.slowT>0?.5:1)))*.12,m.z);
   }
+  botsUnoverlap(minions.filter(m=>!m.dead&&!(m.fall>0)),minionR);
+  for(const m of minions) if(!m.dead&&m.mesh&&!(m.fall>0)&&m.type!=='X'){ m.mesh.position.x=m.x; m.mesh.position.z=m.z; }
 }
+// i bot non si sovrappongono: dopo il movimento chi si compenetra viene spinto fuori (il piu' grosso si sposta meno), mai dentro i muri
+function botsUnoverlap(L,R){
+  for(let it=0;it<2;it++) for(let a=0;a<L.length;a++){ const p=L[a], rp=R(p);
+    for(let b=a+1;b<L.length;b++){ const q=L[b], rq=R(q), dx=q.x-p.x, dz=q.z-p.z, need=(rp+rq)*.9, d2=dx*dx+dz*dz;
+      if(d2>=need*need) continue; let d=Math.sqrt(d2), ux, uz; if(d<1e-4){ const an=Math.random()*6.283; ux=Math.cos(an); uz=Math.sin(an); d=0; } else { ux=dx/d; uz=dz/d; }
+      const ov=need-d, wp=rq*rq/(rp*rp+rq*rq), wq=1-wp;
+      const px=p.x-ux*ov*wp, pz=p.z-uz*ov*wp, qx=q.x+ux*ov*wq, qz=q.z+uz*ov*wq;
+      if(!collides(px,pz,rp*.85)){ p.x=px; p.z=pz; } if(!collides(qx,qz,rq*.85)){ q.x=qx; q.z=qz; } } } }
 const minionR=m=>m.type==='X'?(m.bd?m.bd.r:.9):m.type==='b'?(m.boss?.55:.48):m.type==='c'?.45:m.type==='m'?.3:m.type==='g'?.45:m.type==='v'?.32:m.type==='p'?.32:.32;
 // alieni in fiamme (frecce di Ida, teste di Giorgio): 6 danni ogni mezzo secondo
 function minionBurn(m,t,by){ m.burnT=Math.max(m.burnT||0,t); m.burnBy=by; }
@@ -8155,7 +8143,7 @@ function mcdWorkerMesh(){ const g=new THREE.Group();   // dipendente del McDonal
   g.userData.cup=b; g.scale.setScalar(1.25); shadowize(g); return g; }
 const NPC={on:0,t:18,m:null,key:null};
 const NPC_K={
-  valzombie:{at:'bar',mk:baristaMesh,boost:1,msg:'☕ DANIELE PICCOLO esce dal Bar Piccolo col caffè: il primo che arriva recupera tutta la vita!',got:p=>`☕ Daniele Piccolo offre il caffè a ${CHARS[p.ci].n}: VITA PIENA e +5% di velocità!`},
+  valzombie:{at:'bar',mk:baristaMesh,boost:1,msg:'☕ DANIELE PICCOLO esce dal Bar di Piccolo col caffè: il primo che arriva recupera tutta la vita!',got:p=>`☕ Daniele Piccolo offre il caffè a ${CHARS[p.ci].n}: VITA PIENA e +5% di velocità!`},
   mungi:{at:'mcd',mk:mcdWorkerMesh,msg:'🍔 Un dipendente esce dal McDonald\'s con un hamburger: il primo che arriva recupera tutta la vita!',got:p=>`🍔 ${CHARS[p.ci].n} si mangia l'hamburger: VITA PIENA!`}};
 const npcPos=()=>{ const K=NPC_K[mapKey], M=MAPS[mapKey]; return K&&M&&M.poi&&M.poi[K.at]; };
 function npcShow(on){ const K=NPC_K[mapKey], pos=npcPos(); if(!K||!pos) return;
@@ -8251,9 +8239,93 @@ function betResolve(s){ const tot=s[0]+s[1], res=s[0]>s[1]?'1':s[0]<s[1]?'2':'X'
     o.f(p); (p.ups||(p.ups=[])).push([o.t,o.n]); fxAdd(p.x,p.z,1.3,0xffd600,.8,.5); ringAdd(p.x,p.z,1.7,0xffd600); popText(p.x,2.4,p.z,'SCHEDINA VINTA!','#ffd600',.9); SFX.play('win');
     feed(`🎰 ${pname(p)} vince la schedina: <b>${o.n}</b>`); say(`🎰 ${CHARS[p.ci].n} ha vinto la schedina: ${o.n}!`,2200); }
   BET.bets.clear(); hud(); }
+// ---- MUNGIVACCA: le macchine fanno il giro, si fermano al drive del McDonald's e se ne vanno;
+//      ogni tanto il furgone dei depravati si parcheggia a destra e rapisce chi gli passa vicino ----
+function mgPath(pts){ const P=pts.map(([x,z])=>[mungiX(x),mungiZ(z)]), S=[0];
+  for(let k=1;k<P.length;k++) S.push(S[k-1]+Math.hypot(P[k][0]-P[k-1][0],P[k][1]-P[k-1][1])); return {P,S,L:S[S.length-1]}; }
+function mgAt(path,s){ const {P,S}=path; s=Math.max(0,Math.min(path.L,s)); let k=1; while(k<S.length-1&&S[k]<s) k++;
+  const a=P[k-1], b=P[k], t=(s-S[k-1])/((S[k]-S[k-1])||1); return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,Math.atan2(b[0]-a[0],b[1]-a[1])]; }
+// percorsi nelle coordinate del riferimento (come MUNGI_RING); si entra e si esce dalla rotonda in alto a destra
+const MG_ROAD=(()=>{ const R=[], L=(x,z)=>R.push([x,z]), A=(cx,cz,r,a0,a1,n)=>{ for(let k=1;k<=n;k++){ const a=a0+(a1-a0)*k/n; R.push([cx+Math.cos(a)*r,cz+Math.sin(a)*r]); } };
+  L(57,-25.2); L(46,-25.4); L(39,-23.5); L(34.6,-20.6); L(33,-17); L(33,24); A(26,24,7,0,Math.PI/2,8); L(-35,31); A(-35,15,16,Math.PI/2,Math.PI,12);
+  L(-51,-4); L(-49.6,-9); L(-47.9,-12.6); L(-47.9,-18.6); const stop=R.length-1; L(-47.9,-22);              // corsia del drive sotto la pensilina
+  L(-47.6,-25.5); L(-44,-27.6); L(-37,-28); L(24,-28); A(24,-19,9,-Math.PI/2,0,8); L(35,-16.8); L(46,-16.5); L(57,-17);
+  const p=mgPath(R); p.stop=p.S[stop]; return p; })();
+const MG_VAN=(()=>{ const p=mgPath([[57,-25.2],[46,-25.4],[39,-23.5],[34.6,-20.6],[33,-17],[33,-2],[36,1.5],[41,2.7],[53.5,2.7],[61.5,2.7]]); p.park=p.S[8]; return p; })();
+const MG_COLS=[0x2d6a2f,0xb71c1c,0x1565c0,0xd8d8d0,0x424242,0xf9a825,0x6d4c41,0x8e24aa];
+const MG={cars:[],t:5,van:null,vt:25,rel:null};
+function mgVanMesh(){ const g=new THREE.Group(), wh=0xeceee8, gl=0x1d2630, dk=0x2a2a2a;
+  [[-1,1],[1,1],[-1,-1],[1,-1]].forEach(([a,b])=>carWheel(g,a*.5,b*.82,.21,.15));
+  bx(g,wh,1.12,1.02,1.85,0,.86,-.32,.5,undefined,.15);                                          // cassone
+  bx(g,wh,1.12,.82,.62,0,.73,.9,.5,undefined,.15); bx(g,wh,1.12,.36,.34,0,.47,1.35,.5,undefined,.15);   // cabina e muso
+  bx(g,gl,1.02,.4,.05,0,1.0,1.2,.15,undefined,.3).rotation.x=-.3; bx(g,gl,1.14,.32,.42,0,.98,.9,.15,undefined,.3);   // vetri della cabina
+  bx(g,dk,1.16,.15,.12,0,.32,1.52,.85); bx(g,dk,1.16,.15,.12,0,.32,-1.24,.85); bx(g,dk,1.15,.1,2.7,0,.33,.12,.85);
+  [-1,1].forEach(s=>{ const h=bx(g,0xffffff,.2,.12,.03,s*.4,.55,1.52); h.material=CAR_LAMP; bx(g,0xc62828,.12,.22,.03,s*.48,.7,-1.26,.4); });
+  bx(g,dk,.01,.9,.01,0,.86,-1.255,.8);                                                           // porte posteriori
+  for(const [x,y,z,w] of [[.565,.5,-.9,.25],[.565,.42,.3,.18],[-.565,.45,-.95,.22],[0,1.38,-.5,.3]]) bx(g,0x8d5a2b,x?.02:w,x?w*.6:.02,x?w:w,x,y,z,.95);   // ruggine
+  bx(g,0x0d0d0d,.02,.82,.74,-.555,.78,.06,.95);                                                  // dentro buio, dietro la porta scorrevole
+  const door=dyn(bx(g,0xe0e2da,.03,.84,.76,-.57,.78,.06,.5,undefined,.15)); g.userData.door=door;
+  const pl=new THREE.Mesh(boxGeo,carPlate('BA 666 XX',true)); pl.scale.set(.38,.09,.02); pl.position.set(0,.45,1.585); g.add(pl);
+  shadowize(g); mergeStatic(g,true); return g; }
+function mgPervMesh(){ const g=new THREE.Group();   // depravato: impermeabile beige, occhiali scuri, baffi
+  [-1,1].forEach(s=>bx(g,0x2b2b2b,.15,.45,.17,s*.09,.23,0,.8)); bx(g,0xb8a27a,.46,.66,.3,0,.72,0,.85); bx(g,0x8d7a58,.05,.62,.02,0,.7,.16,.8);
+  [-1,1].forEach(s=>bx(g,0xb8a27a,.12,.5,.14,s*.29,.76,.06,.85)); bx(g,0xe0b48c,.28,.28,.27,0,1.18,0,.7); bx(g,0x111111,.27,.07,.03,0,1.21,.14,.3);
+  bx(g,0x3b2a1a,.16,.04,.02,0,1.11,.14,.8); bx(g,0x3b2a1a,.3,.08,.29,0,1.34,0,.8); g.scale.setScalar(1.2); shadowize(g); return g; }
+function mgCarAdd(col){ const m=new THREE.Group(); buildPanda(m,MG_COLS[col%MG_COLS.length]); shadowize(m); mergeStatic(m,true); m.scale.setScalar(.01); scene.add(m);
+  MG.cars.push({m,s:0,v:3,served:false,stopT:0,hit:new Map()}); }
+function mgVanStart(){ if(MG.van) mgVanGone(); const m=mgVanMesh(), f=mgPervMesh(); f.visible=false; m.scale.setScalar(.01); scene.add(m,f);
+  MG.van={m,f,s:0,v:3,ph:1,t:0,pid:-1}; }
+function mgVanGone(){ const V=MG.van; if(!V) return; scene.remove(V.m,V.f); MG.van=null; }
+function mgKid(pid,on){ const p=players.find(q=>q.id===pid); if(p) p.kidT=on?1:0; return p; }
+function mgGrab(pid){ const V=MG.van; if(!V||V.ph>=3) return; const p=players.find(q=>q.id===pid); V.ph=3; V.t=0; V.pid=pid; V.took=0; V.gx=p?p.x:V.x; V.gz=p?p.z:V.z;
+  if(!NETON()){ netEv('mgv',2,pid); SFX.play('lose'); if(p){ say(`😈 I DEPRAVATI HANNO RAPITO ${CHARS[p.ci].n}!`,2200); feed(`😈 ${pname(p)} è stato caricato sul furgone dei depravati`); } } }
+function mgVanLeave(){ const V=MG.van; if(!V) return; V.ph=4; V.t=0; if(!NETON()) netEv('mgv',3); }
+function mgRelease(pid){ const p=mgKid(pid,false); if(!p||NETON()) return; netEv('mgv',4,pid);
+  const V=MG_VAN.P[MG_VAN.P.length-2], far=SPOTS.filter(([x,z])=>!collides(x,z,.45)&&Math.hypot(x-V[0],z-V[1])>24), c=far.length?far[Math.random()*far.length|0]:spawnSpot(p);
+  p.x=p.px=c[0]; p.z=p.pz=c[1]; p.stunT=.6; p.invT=0; envCause='😈 Depravati'; p.hurt(25,null); if(!p.dead) p.invT=1.5;
+  fxAdd(p.x,p.z,1.1,0xb8a27a,.6,.4); ringAdd(p.x,p.z,1.6,0xff4fd8); popText(p.x,2.2,p.z,'😵 SCARICATO!','#ff9ae4',.9);
+  say(`😈 I depravati hanno scaricato ${CHARS[p.ci].n} dall'altra parte della mappa`,2200); hud(); }
+function mgClear(){ for(const c of MG.cars) scene.remove(c.m); MG.cars.length=0; mgVanGone(); for(const p of players) p.kidT=0;
+  MG.rel=null; MG.t=4+Math.random()*4; MG.vt=22+Math.random()*15; }
+function mgUpdate(dt,ev,host=!NETON()){ if(mapKey!=='mungi') return; const R=MG_ROAD;
+  // ---- macchine ----
+  if(host&&ev&&!over){ MG.t-=dt; if(MG.t<=0&&MG.cars.length<3&&!MG.cars.some(c=>c.s<3.5)){ MG.t=7+Math.random()*8; const col=Math.random()*MG_COLS.length|0; netEv('mgc',col); mgCarAdd(col); } }
+  const order=[...MG.cars].sort((a,b)=>b.s-a.s); let ahead=1e9;
+  for(const c of order){ let lim=ahead-2.8; if(!c.served) lim=Math.min(lim,R.stop);
+    if(c.stopT>0){ c.stopT-=dt; c.v=0; }
+    else { const vmax=Math.min(4.6,Math.sqrt(Math.max(0,2*5*(lim-c.s)))); c.v=Math.min(vmax,c.v+dt*4); c.s+=c.v*dt;
+      if(!c.served&&c.s>=R.stop-.06){ c.served=true; c.stopT=3.2; c.v=0; if(host) popText(c.x||0,2,c.z||0,'🍔','#ffd54f',.7); } }
+    ahead=c.s; const [x,z,a]=mgAt(R,c.s); c.x=x; c.z=z; c.ang=c.ang===undefined?a:turnTo(c.ang,a,7,dt);
+    c.m.position.set(x,0,z); c.m.rotation.y=c.ang; c.m.scale.setScalar(.85*Math.max(.01,Math.min(1,c.s/1.2,(R.L-c.s)/1.2)));
+    if(host&&c.v>1.5){ const sa=Math.sin(c.ang), ca=Math.cos(c.ang), now=performance.now(), inBox=(q,r)=>{ const dx=q.x-x, dz=q.z-z; return Math.abs(dx*sa+dz*ca)<.95+r&&Math.abs(dx*ca-dz*sa)<.5+r; };
+      for(const p of players){ if(!p.active||p.dead||p.kidT>0||!inBox(p,p.hitR*.5)||now-(c.hit.get(p)||0)<1000) continue; c.hit.set(p,now);
+        envCause='🚗 Auto'; p.hurt(18,null); if(!p.dead){ knockback(p,x,z,1.3); p.stunT=Math.max(p.stunT,.25); } fxAdd(p.x,p.z,.8,0xffffff); SFX.play('horn'); }
+      for(const m of minions){ if(m.dead||m.ally||!inBox(m,.2)||now-(c.hit.get(m)||0)<1000) continue; c.hit.set(m,now); minionHit(m,50,null); if(!m.dead) minionPush(m,Math.sin(c.ang),Math.cos(c.ang),1); } } }
+  for(let i=MG.cars.length-1;i>=0;i--) if(MG.cars[i].s>=R.L-.01){ scene.remove(MG.cars[i].m); MG.cars.splice(i,1); }
+  // ---- furgone dei depravati ----
+  if(host&&ev&&!over&&!MG.van&&!MG.rel){ MG.vt-=dt; if(MG.vt<=0){ mgVanStart(); netEv('mgv',1); SFX.play('horn'); say('🚐 Il furgone dei depravati si parcheggia a destra: state alla larga!',2200); } }
+  const V=MG.van, P=MG_VAN;
+  if(V){ V.t+=dt;
+    if(V.ph===1){ const vmax=Math.min(4,Math.sqrt(Math.max(0,2*3*(P.park-V.s)))); V.v=Math.min(vmax,V.v+dt*3); V.s=Math.min(P.park,V.s+V.v*dt); if(V.s>=P.park-.03){ V.ph=2; V.t=0; } }
+    else if(V.ph===4){ V.v=Math.min(6,V.v+dt*4); V.s+=V.v*dt; }
+    const [x,z,a]=mgAt(P,V.s); V.x=x; V.z=z; V.ang=V.ang===undefined?a:turnTo(V.ang,a,6,dt);
+    V.m.position.set(x,0,z); V.m.rotation.y=V.ang; V.m.scale.setScalar(.9*Math.max(.01,Math.min(1,V.s/1.2,(P.L-V.s)/1.2)));
+    const sa=Math.sin(V.ang), ca=Math.cos(V.ang), dX=x-ca*.75, dZ=z+sa*.75;                       // davanti alla porta scorrevole (lato sinistro)
+    const D=V.m.userData.door, open=V.ph===3?Math.min(1,V.t*4,(1.1-V.t)*4):V.ph===2?Math.min(1,V.t*2)*.25:0; if(D) D.position.z=.06-Math.max(0,open)*.68;
+    if(V.ph===2&&host){ const p=V.t>1&&players.find(q=>q.active&&!q.dead&&!(q.kidT>0)&&!(q.invT>0)&&!q.spGhost&&Math.hypot(q.x-x,q.z-z)<2.4); if(p) mgGrab(p.id); else if(V.t>22) mgVanLeave(); }
+    if(V.ph===3){ const k=V.t<.4?V.t/.4:Math.max(0,1-(V.t-.45)/.45);                            // il depravato salta fuori, afferra e torna dentro
+      V.f.visible=V.t<.92; V.f.position.set(dX+(V.gx-dX)*k,0,dZ+(V.gz-dZ)*k); V.f.rotation.y=Math.atan2(V.gx-dX,V.gz-dZ)+(V.t>.45?Math.PI:0);
+      if(V.t>=.42&&V.pid>=0&&!V.took){ V.took=1; mgKid(V.pid,true); if(host){ const p=players.find(q=>q.id===V.pid); if(p){ fxAdd(p.x,p.z,.9,0xff4fd8,.6,.3); ringAdd(p.x,p.z,1.2,0xff4fd8); } } }
+      if(V.t>=1.15){ V.f.visible=false; if(host) mgVanLeave(); } }
+    if(V.pid>=0&&V.took&&host){ const p=players.find(q=>q.id===V.pid); if(p){ p.x=p.px=x; p.z=p.pz=z; p.stunT=Math.max(p.stunT,.3); p.invT=Math.max(p.invT,.3); } }
+    if(V.ph===4&&V.s>=P.L-.01){ if(host&&V.pid>=0&&V.took) MG.rel={pid:V.pid,t:1.6}; mgVanGone(); if(host) MG.vt=35+Math.random()*25; } }
+  if(MG.rel&&host){ const p=players.find(q=>q.id===MG.rel.pid); if(p){ p.stunT=Math.max(p.stunT,.3); p.invT=Math.max(p.invT,.3); } MG.rel.t-=dt; if(MG.rel.t<=0){ const id=MG.rel.pid; MG.rel=null; mgRelease(id); } } }
+function mgReset(){ npcClear(); mgClear(); }
+function mgHookUpdate(dt,ev){ npcUpdate(dt,ev); mgUpdate(dt,ev); }
+function mgNetEv(k,pid){ if(mapKey!=='mungi') return; if(k===1) mgVanStart(); else if(k===2) mgGrab(pid); else if(k===3) mgVanLeave(); else if(k===4) mgKid(pid,false); }
 function vzReset(){ npcClear(); betClear(); }
 function vzUpdate(dt,ev){ npcUpdate(dt,ev); betUpdate(dt,ev); }
-HOOKS.vz={reset:vzReset,clear:vzReset,update:vzUpdate}; HOOKS.mg={reset:npcClear,clear:npcClear,update:npcUpdate};
+HOOKS.vz={reset:vzReset,clear:vzReset,update:vzUpdate}; HOOKS.mg={reset:mgReset,clear:mgReset,update:mgHookUpdate};
 MAPS.valzombie.hook='vz'; if(MAPS.mungi) MAPS.mungi.hook='mg';
 
 // ================= NUMERI DEL DANNO =================
@@ -8687,7 +8759,7 @@ function hud(){
   hudEl.classList.toggle('many',players.filter(p=>p.active).length>4);
   if(h!==hudLast){hudLast=h;hudEl.innerHTML=h;   // ridisegna l'HUD solo se cambia
     const lk=[started,MOBILE,players.filter(p=>p.active).length,players.reduce((a,p)=>a+(p.active&&p.ups?p.ups.length:0),0),innerWidth].join('|');   // la posizione di banner e messaggi si ricalcola solo quando l'HUD cambia forma
-    if(lk!==hudLayK){ hudLayK=lk; requestAnimationFrame(()=>{ const hb=hudEl.offsetHeight; bannerEl.style.top=(started&&h?hb+4:64)+'px'; const fe=document.getElementById('feed'); if(fe) fe.style.top=MOBILE?'':(started&&h?hb+44:104)+'px'; }); } }
+    if(lk!==hudLayK){ hudLayK=lk; requestAnimationFrame(()=>{ const hb=hudEl.offsetHeight; bannerEl.style.top=(started&&h?hb+4:64)+'px'; const fe=document.getElementById('feed'); if(fe) fe.style.top=MOBILE?'':(started&&h?hb+44:104)+'px'; toastEl.style.top=MOBILE?'':(started&&h?hb+44:100)+'px'; }); } }
 }
 // sopravvivenza: nella casella del giocatore solo gli aumenti TOTALI di danno, velocita' e portata presi alla slot (i bonus si moltiplicano: +10% due volte = +21%)
 const UPK=[['Danno','#ff8a65','💥'],['Velocità','#4fc3f7','👟'],['Portata','#aed581','🎯']];   // sul telefono si vedono solo icona e percentuale
@@ -8909,7 +8981,7 @@ function tdClientSnap(D){
     for(const id in G) if(!seen.has(+id)){ scene.remove(G[id].m); delete G[id]; } }
   if(D.fl&&!TD.flood) beerFlood(); if(D.ch&&!TD.cheer) beerCheer();
 }
-function vzClientFrame(dt){ if(mapKey==='valzombie'||mapKey==='mungi'){ npcUpdate(dt,false); if(mapKey==='valzombie') betUpdate(dt,false); } }
+function vzClientFrame(dt){ if(mapKey==='valzombie'||mapKey==='mungi'){ npcUpdate(dt,false); if(mapKey==='valzombie') betUpdate(dt,false); else mgUpdate(dt,false,false); } }
 function tdClientFrame(dt){ if(!TD.core) return; tdUpdate(dt,false); }
 
 // ================= BOSS DI "DIFENDI LA TORRE": animali esotici antropomorfi vestiti eleganti =================
@@ -10184,6 +10256,8 @@ function clientEvent(e){
     case 'cpu': { const m=minions.find(o=>o.nid===e[1]); if(m) m.pump=e[2]; break; }
     case 'dash': SFX.play('whoosh'); break;
     case 'npc': npcShow(!!e[1]); break;
+    case 'mgc': if(mapKey==='mungi') mgCarAdd(e[1]); break;
+    case 'mgv': mgNetEv(e[1],e[2]); break;
     case 'bmk': BET.markOn=!!e[1]; break;
     case 'bms': betMatchStart(); break;
     case 'bsc': if(BET.match){ const B=BET.match; B.score=[e[1],e[2]]; B.act=e[3]; B.at=0; B.att=Math.random()<.5?0:1; if(e[3]>=5){ B.done=true; B.t=Math.max(B.t,30); } boardDraw(B.score,e[3]); } break;
