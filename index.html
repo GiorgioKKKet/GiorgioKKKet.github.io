@@ -7441,8 +7441,61 @@ Object.assign(PROJ,{
     end:b=>{ if(NETON()) return; fxAdd(b.x,b.z,1.2,0x7c4dff,.6,.4); SFX.play('zap'); if(b.owner) spArea(b.owner,b.x,b.z,1.2,20*(b.dk||1)); }},
 });
 // --- due nemici nuovi nelle ondate alte: cavernicoli e pinguini in monopattino elettrico (kamikaze), alti come gli alieni gialli ---
-function cavemanMesh(){ const g=new THREE.Group(), SK=0xd7a27a; [-1,1].forEach(s=>bx(g,SK,.1,.24,.1,s*.07,.12,0,.8)); bx(g,0x8d6e63,.28,.3,.2,0,.38,0,.95); bx(g,SK,.2,.2,.18,0,.66,0,.8); bx(g,0x3e2723,.24,.1,.2,0,.8,-.02,.9);
-  const c=cy(g,0x6d4c41,.05,.09,.5,.2,.5,.12,.9); c.rotation.x=-.6; const ring=new THREE.Mesh(MIN_RING,addMat(0x8d6e63,.6)); ring.rotation.x=-Math.PI/2; ring.position.y=.03; g.add(ring); const tip=new THREE.Object3D(); g.add(tip); Object.assign(g.userData,{tip,ring}); g.scale.setScalar(2.2); return dyn(g); }
+// cavernicolo rasta: dreadlocks arcobaleno con perline d'oro, osso tra i capelli, barbone, pelle di leopardo e clava chiodata.
+// Tutto cio' che e' fermo e' UN pezzo coi colori nei vertici; a parte solo le due gambe e il braccio con la clava (si muovono): ~2.000 triangoli, 5 draw call con l'anello
+let CAVE_TPL=null;
+function caveTemplate(){ if(CAVE_TPL) return CAVE_TPL;
+  const MC={}, mt=c=>MC[c]||(MC[c]=new THREE.MeshStandardMaterial({color:c})), SH=new THREE.SphereGeometry(1,7,5), SL=new THREE.SphereGeometry(1,5,3), OC=new THREE.OctahedronGeometry(1,0), CN=new THREE.ConeGeometry(1,1,4), CG={};
+  const cyg=(a,b,h)=>{const k=[a,b,h].join();return CG[k]||(CG[k]=new THREE.CylinderGeometry(a,b,h,5));};
+  const E=(p,c,rx,ry,rz,x,y,z,geo=SH)=>{const o=new THREE.Mesh(geo,mt(c));o.scale.set(rx,ry,rz);o.position.set(x,y,z);p.add(o);return o;};
+  const CY=(p,c,rt,rb,h,x,y,z)=>{const o=new THREE.Mesh(cyg(rt,rb,h),mt(c));o.position.set(x,y,z);p.add(o);return o;};
+  const CO=(p,c,r,h,x,y,z)=>{const o=new THREE.Mesh(CN,mt(c));o.scale.set(r,h,r);o.position.set(x,y,z);p.add(o);return o;};
+  const grp=(p,x,y,z)=>{const g=new THREE.Group();g.position.set(x,y,z);p.add(g);return g;};
+  const SKIN=0xd99a6c, SKIN2=0xc98558, FUR=0xd9822b, SPOT=0x4a2c17, BEARD=0x4e342e, WOOD=0x8d5a3b, WOOD2=0x6d4227, STONE=0xdcd6c6, BONE=0xf3ead5, GOLD=0xffc23d, SHOE=0x6d4c41;
+  const root=new THREE.Group(), b=grp(root,0,0,0); b.name='cvBody';
+  const legs=[-1,1].map((s,i)=>{ const l=grp(root,s*.075,.255,0); l.name='leg'+i; CY(l,SKIN,.045,.04,.2,0,-.1,0); E(l,SHOE,.058,.04,.085,0,-.215,.022); E(l,SHOE,.05,.025,.05,0,-.17,0,SL); return l; });
+  // busto e tunica di leopardo con la spallina e l'orlo a punte
+  E(b,SKIN,.15,.16,.115,0,.46,0); E(b,FUR,.165,.12,.13,0,.33,0); E(b,FUR,.045,.17,.03,.03,.47,.088).rotation.z=-.6;
+  for(let k=0;k<7;k++){ const a=k/7*6.283+.3; CO(b,FUR,.045,.08,Math.sin(a)*.14,.23,Math.cos(a)*.11).rotation.x=Math.PI; }
+  for(let k=0;k<7;k++){ const a=k*2.4+.5, dy=((k*37)%9-4)/4*.07, f=Math.sqrt(1-(dy/.12)**2)*.985; E(b,SPOT,.024,.02,.024,Math.sin(a)*.165*f,.33+dy,Math.cos(a)*.13*f,SL); }
+  CY(b,SKIN,.04,.036,.22,-.19,.45,.01).rotation.z=-.25; E(b,SKIN,.045,.045,.045,-.215,.33,.02,SL); CY(b,SKIN,.05,.055,.07,0,.6,0);
+  // testa: sopracciglione, nasone, occhi, barba e baffi, attaccatura dei capelli, osso di traverso
+  const h=grp(b,0,.69,0);
+  E(h,SKIN,.115,.11,.11,0,0,0); E(h,SKIN2,.1,.03,.05,0,.035,.075); E(h,0xe3a27c,.035,.032,.035,0,-.01,.11);
+  for(const s of[-1,1]){ E(h,0x111111,.016,.018,.012,s*.045,.015,.098,SL); E(h,0xffffff,.006,.006,.006,s*.048,.02,.108,SL); }
+  E(h,BEARD,.1,.085,.07,0,-.07,.045); E(h,BEARD,.06,.018,.03,0,-.035,.1); E(h,0x2a1d33,.118,.075,.115,0,.05,-.012);
+  const bone=CY(h,BONE,.011,.011,.17,0,.105,-.01); bone.rotation.z=Math.PI/2; bone.rotation.y=.35;
+  for(const s of[-1,1]) for(const t of[-1,1]) E(h,BONE,.015,.015,.015,s*.08*Math.cos(.35),.105+t*.01,-.01-s*.08*Math.sin(.35),SL);
+  // 13 dreadlocks arcobaleno (dal rosso al viola intorno alla testa), a fasce chiare e scure, perlina d'oro in punta
+  const N=13;
+  for(let i=0;i<N;i++){ const th=1.05+i/(N-1)*(6.283-2.1), sx=Math.sin(th), cz=Math.cos(th), back=Math.max(0,-cz), L=.15+back*.09+((i*7)%3)*.015;
+    const pts=[[sx*.03,.1,cz*.03-.01],[sx*.09,.1,cz*.085],[sx*.15,.055,cz*.13],[sx*.175,-.03,cz*.15],[sx*(.18+back*.02),-.06-L*.6,cz*(.155+back*.02)],[sx*(.19+back*.03),-.06-L,cz*(.165+back*.03)]].map(p=>new THREE.Vector3(...p));
+    const tg=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),6,.018,4,false), col=new THREE.Color().setHSL(i/(N-1)*.8,.95,.52).convertSRGBToLinear(), C=[];
+    for(let v=0;v<tg.attributes.position.count;v++){ const f=Math.floor(v/5)%2?.55:1; C.push(col.r*f,col.g*f,col.b*f); }
+    tg.setAttribute('color',new THREE.Float32BufferAttribute(C,3)); h.add(new THREE.Mesh(tg,mt(0xffffff)));
+    const tp=pts[pts.length-1]; E(h,GOLD,.022,.026,.022,tp.x,tp.y,tp.z,OC); }
+  // braccio destro con la clava (perno alla spalla): pomo grosso con cinque punte di pietra
+  const arm=grp(b,.165,.56,0); arm.name='cvArm';
+  CY(arm,SKIN,.042,.036,.22,.02,-.1,0).rotation.z=.15; E(arm,SKIN,.048,.048,.048,.035,-.21,0,SL);
+  const club=grp(arm,.035,-.21,0); club.rotation.x=Math.PI-.45;
+  CY(club,WOOD,.026,.02,.3,0,.12,0); E(club,WOOD2,.065,.085,.065,0,.3,0); E(club,STONE,.03,.03,.03,0,.39,0,SL);
+  for(let k=0;k<5;k++){ const a=k/5*6.283, sp=CO(club,STONE,.018,.055,Math.sin(a)*.06,.3+(k%2?.03:-.02),Math.cos(a)*.06); sp.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(Math.sin(a),k%2?.5:-.2,Math.cos(a)).normalize()); }
+  const VM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.7});
+  moleBake(b,[arm],VM); moleBake(arm,[],VM); legs.forEach(l=>moleBake(l,[],VM));
+  const prune=n=>{ for(const ch of [...n.children]){ if(ch===arm) continue; if(!ch.isMesh){ prune(ch); if(!ch.children.length) n.remove(ch); } } }; prune(b);
+  const ring=new THREE.Mesh(MIN_RING,addMat(0x8d6e63,.6)); ring.rotation.x=-Math.PI/2; ring.position.y=.03; ring.name='ring'; root.add(ring);
+  const tip=new THREE.Object3D(); tip.name='tip'; root.add(tip);
+  root.scale.setScalar(2.2); shadowize(root); CAVE_TPL=root; return root; }
+function cavemanMesh(){ const g=dyn(caveTemplate().clone()), U=g.userData; U.ring=g.getObjectByName('ring'); U.ring.material=U.ring.material.clone(); U.tip=g.getObjectByName('tip');
+  U.body=g.getObjectByName('cvBody'); U.arm=g.getObjectByName('cvArm'); U.legs=[g.getObjectByName('leg0'),g.getObjectByName('leg1')];
+  if(qLevel<2) g.traverse(o=>{if(o.isMesh)o.castShadow=false;}); return g; }
+// passo e colpo di clava (host e telefoni collegati): carica la clava sopra la testa quando e' vicino, la sbatte giu' quando colpisce
+function cavemanAnim(m,dt,moving,swing){ const U=m.mesh.userData; if(!U.arm) return;
+  const s=moving?Math.sin(m.t*9):0; U.legs[0].rotation.x=s*.6; U.legs[1].rotation.x=-s*.6;
+  if(swing&&!m.cvSw) ringAdd(m.x+Math.sin(m.mesh.rotation.y)*1.1,m.z+Math.cos(m.mesh.rotation.y)*1.1,.9,0xfff3d6);
+  m.cvSw=swing; const want=swing?-1.35:m.near?2.75:-.2-s*.25; m.cvA=m.cvA??-.2; m.cvA+=(want-m.cvA)*Math.min(1,dt*(swing?28:m.near?6:8));
+  U.arm.rotation.x=m.cvA; U.body.rotation.x=m.cvA<0?-m.cvA*.18+.06:-m.cvA*.06; U.body.rotation.z=s*.05;
+  m.mesh.position.y=moving?Math.abs(Math.cos(m.t*9))*.04:0; }
 function penguinMesh(){ const g=new THREE.Group(); ell(g,0x212121,.2,.3,.18,0,.55,0,.6); ell(g,0xfafafa,.14,.24,.08,0,.52,.1,.6); bx(g,0xffb300,.08,.04,.1,0,.74,.18,.5);
   bx(g,0x37474f,.16,.04,.6,0,.1,0,.4); cy(g,0x37474f,.02,.02,.7,0,.45,.27,.4); bx(g,0x37474f,.3,.03,.03,0,.8,.27,.4); [.25,-.25].forEach(z=>cy(g,0x111111,.07,.07,.05,0,.07,z,.8).rotation.z=Math.PI/2);
   const ring=new THREE.Mesh(MIN_RING,addMat(0x29b6f6,.6)); ring.rotation.x=-Math.PI/2; ring.position.y=.03; g.add(ring); const tip=new THREE.Object3D(); g.add(tip); Object.assign(g.userData,{tip,ring}); g.scale.setScalar(2.2); return dyn(g); }
@@ -7787,7 +7840,8 @@ function makeRoach(){
 const MIN_TPL={};
 function makeMinion(type='k'){
   if(type==='t') return moleMesh();   // talpa blu
-  if(type==='c'||type==='m'||type==='g'||type==='v'||type==='p'||type==='k'||type==='b'||type==='s'){
+  if(type==='v') return cavemanMesh();   // cavernicolo rasta
+  if(type==='c'||type==='m'||type==='g'||type==='p'||type==='k'||type==='b'||type==='s'){
     let t=MIN_TPL[type]; if(!t){ t=makeMinionRaw(type); const legs=t.userData.legs||[]; t.userData.tip.name='tip'; t.userData.ring.name='ring'; legs.forEach((l,k)=>l.name='leg'+k);
       t.userData.tip.userData.dyn=1; mergeStatic(t,true); t.userData={dyn:1,nl:legs.length}; MIN_TPL[type]=t; }
     const g=t.clone(), ring=g.getObjectByName('ring'); ring.material=ring.material.clone();
@@ -7952,6 +8006,7 @@ function minionsUpdate(dt){
     if(m.life<=0){ if(m.type==='c'){ m.dead=true; scene.remove(m.mesh); fxAdd(m.x,m.z,.6,0x6b3a18,.2,.3); } else minionBoom(m); continue; }
     if(m.type==='c'){ m.mesh.position.set(m.x,.02,m.z); const L=m.mesh.userData.legs; for(let k=0;k<L.length;k++) L[k].rotation.y=Math.sin(m.t*26+k*1.7)*.5; }
     else if(m.type==='m'||m.type==='g'){ m.mesh.position.set(m.x,Math.abs(Math.sin(m.t*(m.type==='g'?7:12)))*.25,m.z); }
+    else if(m.type==='v'){ m.mesh.position.set(m.x,0,m.z); cavemanAnim(m,dt,Math.hypot(m.vx||0,m.vz||0)>.3,m.atkT>.45); }
     else m.mesh.position.set(m.x,.1+Math.abs(Math.sin(m.t*(m.type==='b'?5:9)*(m.slowT>0?.5:1)))*.12,m.z);
   }
   botsUnoverlap(minions.filter(m=>!m.dead&&!(m.fall>0)&&!m.under),minionR);
@@ -8001,7 +8056,7 @@ const MOLE_MAX=4, MOLE_EXIT_R=1.1;
 function moleBake(root,skip,mtl){ root.updateMatrixWorld(true); const inv=new THREE.Matrix4().copy(root.matrixWorld).invert(), P=[], N=[], C=[], dead=[];
   root.traverse(o=>{ if(!o.isMesh) return; for(let q=o;q&&q!==root;q=q.parent) if(skip.includes(q)) return;
     const gg=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone(); gg.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv,o.matrixWorld));
-    const pa=gg.attributes.position, na=gg.attributes.normal, c=o.material.color; for(let i=0;i<pa.count;i++){ P.push(pa.getX(i),pa.getY(i),pa.getZ(i)); N.push(na.getX(i),na.getY(i),na.getZ(i)); C.push(c.r,c.g,c.b); }
+    const pa=gg.attributes.position, na=gg.attributes.normal, ca=gg.attributes.color, c=o.material.color; for(let i=0;i<pa.count;i++){ P.push(pa.getX(i),pa.getY(i),pa.getZ(i)); N.push(na.getX(i),na.getY(i),na.getZ(i)); if(ca) C.push(ca.getX(i)*c.r,ca.getY(i)*c.g,ca.getZ(i)*c.b); else C.push(c.r,c.g,c.b); }
     gg.dispose(); dead.push(o); });
   dead.forEach(o=>o.parent.remove(o));
   const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); geo.setAttribute('normal',new THREE.Float32BufferAttribute(N,3)); geo.setAttribute('color',new THREE.Float32BufferAttribute(C,3));
@@ -10235,7 +10290,7 @@ function netHostTick(raw){
   if(started){
     S.P=players.map(p=>p.active?[1,p.ci,r2(p.x),r2(p.z),r2(p.angle),Math.round(p.hp),p.maxHp,p.dead?1:0,p.lives,p.kills,p.weapon,r2(p.gs),p.team,
       (p.ssjT>0?1:0)|(p.rageTimer>0?2:0)|(p.slipT>0?4:0)|(p.slowT>0?8:0)|(p.invT>0?16:0)|(p.stunT>0?32:0)|(p.mvS>.3?64:0)|(p.altG&&!p.raptor?128:0)|(p.shieldOn?256:0)|(p.danceT>0?512:0)|(p.poseT>0?1024:0)|(p.dashCd>0?2048:0),r2(p.hitT||0),r2(p.tpCd||0),p.emoT>0?p.emo+1:0,Math.round(p.spF*100),p.spOn>0?1:0,p.nude?1:0,r2(p.spLift||0),Math.round(p.spHp||0)]:[0]);
-    S.M=minions.filter(m=>!m.dead).map(m=>[m.nid||(m.nid=++NET.idc),m.type==='X'?'X:'+m.boss:m.boss?'B':m.type,r2(m.x),r2(m.z),r2(m.type==='X'?m.ry:m.mesh.rotation.y),(m.slowT>0?1:0)|(m.near?2:0)|(m.mesh.visible?0:4)|(m.rage>0?8:0)|(m.under?16:0)|(m.ph==='dive'?32:0)|(m.popT>0?64:0),m.type==='X'?r2(m.jy||0):0,m.type==='X'?Math.round(100*m.hp/m.hp0):0,m.type==='X'?Math.round(Math.hypot(m.vx,m.vz)*10)/10:0]);
+    S.M=minions.filter(m=>!m.dead).map(m=>[m.nid||(m.nid=++NET.idc),m.type==='X'?'X:'+m.boss:m.boss?'B':m.type,r2(m.x),r2(m.z),r2(m.type==='X'?m.ry:m.mesh.rotation.y),(m.slowT>0?1:0)|(m.near?2:0)|(m.mesh.visible?0:4)|(m.rage>0?8:0)|(m.under?16:0)|(m.ph==='dive'?32:0)|(m.popT>0?64:0)|(m.type==='v'&&m.atkT>.45?128:0),m.type==='X'?r2(m.jy||0):0,m.type==='X'?Math.round(100*m.hp/m.hp0):0,m.type==='X'?Math.round(Math.hypot(m.vx,m.vz)*10)/10:0]);
     S.I=items.map(it=>[it.nid||(it.nid=++NET.idc),it.w,r2(it.x),r2(it.z)]);
     if(SPALLY.length) S.A=allySnap(); if(TS.t>0) S.TS=[TS.p.id,r2(TS.t)]; if(SJ.t>0) S.SJ=[r2(SJ.t),SJ.p?SJ.p.id:-1];
     if(MODE==='koth'&&KOTH.mesh&&KOTH.mesh.parent) S.K=[r2(KOTH.x),r2(KOTH.z),KOTH.col||0xffd54f];
@@ -10466,6 +10521,7 @@ function netClientFrame(t,dt){
     const U=m.mesh.userData; U.tip.scale.setScalar(Math.sin(m.t*(m.near?30:10))>0?.07:.04); if(m.type==='m'||m.type==='g'){ m.mesh.position.y=Math.abs(Math.sin(m.t*12))*.25; } else if(m.type==='c') U.legs.forEach((l,k)=>l.rotation.y=Math.sin(m.t*26+k*1.7)*.5); else U.ring.material.color.setHex(m.near?0xff1744:0x76ff03);
     if(m.rgFx) bruteRageAnim(m,dt);
     if(m.type==='t') moleVis(m,dt,!!(m.fl&16)&&!(m.fl&32),!!(m.fl&32),!!(m.fl&64));
+    if(m.type==='v'){ m.mesh.position.y=0; cavemanAnim(m,dt,m.tx!==undefined&&Math.hypot(m.tx-m.x,m.tz-m.z)>.03,!!(m.fl&128)); }
     if(m.slowT>0){ m.slowT-=dt; if(m.slowT<=0&&m.goo) m.goo.visible=false; } }
   updateProjectiles(dt); oilUpdate(dt); updateStrikes(dt); updateSharks(dt); updateBusEvent(dt);
   furrowUpdate(dt);   if(mapKey==='stone') rexUpdate(dt,false); else if(mapKey==='cock') cockClientUpdate(dt); else if(mapKey==='mola') molaUpdate(dt,false); else if(mapKey==='morioh') morUpdate(dt,false); else if(mapKey==='iper') cartUpdate(dt,false); else if(mapKey==='porto') dropUpdate(dt,false); else if(mapKey==='parch') pcarUpdate(dt,false);
