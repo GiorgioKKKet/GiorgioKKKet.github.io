@@ -24,6 +24,9 @@
   .p .ups{display:flex;flex-wrap:wrap;gap:3px;margin-top:4px} .p .ups em{font-style:normal} .p .ups span{font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px;background:rgba(0,0,0,.45);border:1px solid;white-space:nowrap}
   #hud.many{gap:5px;padding-top:4px} #hud.many .p{padding:4px 8px;font-size:12px;min-width:120px;border-width:2px} #hud.many .p .pn{font-size:12px} #hud.many .p .pi{font-size:11px} #hud.many .p small{font-size:9px} #hud.many .p .hpb{height:7px;margin:3px 0 2px}
   #msg{position:fixed;top:38%;left:0;right:0;text-align:center;font-size:clamp(24px,6vw,56px);font-weight:900;text-shadow:3px 3px 0 #1c2438;pointer-events:none}
+  /* avvisi di evento (Tonio, oggetti, boss...): piccola striscia in alto invece della scritta enorme al centro */
+  #toast{position:fixed;top:calc(100px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);max-width:min(560px,60vw);width:max-content;box-sizing:border-box;padding:4px 12px;background:rgba(20,28,48,.62);border-radius:6px;font-size:14px;font-weight:700;line-height:1.3;text-align:center;text-shadow:1px 1px 0 #1c2438;pointer-events:none}
+  #toast:empty{display:none}
   #menu{position:fixed;inset:0;z-index:5;background:radial-gradient(ellipse at 50% 30%,rgba(40,52,88,.97),rgba(14,18,32,.98));display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:12px;padding:16px;overflow:auto;text-align:center}
   #menu>:first-child{margin-top:auto} #menu>:last-child{margin-bottom:auto}   /* centrato, ma scorrevole se il contenuto e' piu' alto della finestra */
   #menu h1{margin:0;font-size:clamp(22px,5vw,44px);letter-spacing:3px}
@@ -137,6 +140,7 @@
   body.mobile #banner{top:calc(30px + env(safe-area-inset-top,0px));left:auto;right:calc(62px + env(safe-area-inset-right,0px));transform:none;font-size:11px;padding:2px 8px;border-width:1px;background:rgba(20,28,48,.6)}
   body.mobile #feed{top:calc(52px + env(safe-area-inset-top,0px));right:calc(62px + env(safe-area-inset-right,0px));font-size:10px;gap:2px}
   body.mobile #feed .fe{padding:2px 6px;background:rgba(20,28,48,.55)} body.mobile #feed .fe:nth-child(n+3){display:none}
+  body.mobile #toast{top:calc(56px + env(safe-area-inset-top,0px));max-width:55vw;font-size:10px;padding:2px 8px}
   body.mobile #msg{top:22%;font-size:clamp(16px,4.2vw,30px);text-shadow:2px 2px 0 #1c2438}
   body.mobile .stick{width:104px;height:104px;margin:-52px 0 0 -52px;opacity:.28;border-width:1.5px} body.mobile .stick.on{opacity:.85}
   body.mobile .stick i{width:44px;height:44px;margin:-22px} body.mobile .stick em{display:none}
@@ -157,7 +161,7 @@
 <body>
 <div id="vig"></div>
 <div id="hud"></div>
-<div id="msg"></div>
+<div id="msg"></div><div id="toast"></div>
 <div id="banner"></div>
 <div id="feed"></div>
 <div id="pause"><b>PAUSA</b><span class="pk">Esc, P o Start per riprendere · R per tornare al menu</span><div class="pbtn"><button class="btn" id="pResume">▶ Riprendi</button><button class="btn" id="pMenu">⌂ Menu</button><button class="btn" id="pNet">🚪 Chiudi la stanza</button></div></div>
@@ -8538,7 +8542,7 @@ function backToMenu(){
   for(const p of players){ if(p.swing){p.mesh.remove(p.swing.m);p.swing=null;}
     Object.assign(p,{active:false,dead:false,tyreOut:false,burstQ:0,cd:0,shoes:3,invT:0,slowT:0,slipT:0,rageTimer:0,ssjT:0,burnT:0,poisT:0,stunT:0,gs:1,team:-1,kills:0,hitT:0,dmgAcc:0,dmgW:0}); p.sync(); }
   DMGN.forEach(s=>s&&(s.visible=false)); POPT.forEach(s=>s&&(s.visible=false)); shakeA=0; SPK.clear();
-  clearTimeout(msgT); msgEl.textContent=''; msgEl.style.color=''; bannerEl.textContent=''; feedEl.innerHTML='';
+  clearTimeout(msgT); clearTimeout(toastT); msgEl.textContent=''; toastEl.textContent=''; msgEl.style.color=''; bannerEl.textContent=''; feedEl.innerHTML='';
   teamMode=false; MODE='ffa'; Object.assign(menu,{mode:null,map:null,n:0,combo:null,teams:null,rnd:false,pick:[],rndPicks:[],lastRnd:null,mapRnd:false,sub:null});
   menuEl.style.display='flex'; showMenu(); hud();
 }
@@ -8589,9 +8593,11 @@ function takeItem(p,it){
 }
 
 // ================= MESSAGGI, ELENCO UCCISIONI, FINE PARTITA =================
-const msgEl=document.getElementById('msg'), bannerEl=document.getElementById('banner'), feedEl=document.getElementById('feed'), pauseEl=document.getElementById('pause');
+const msgEl=document.getElementById('msg'), toastEl=document.getElementById('toast'), bannerEl=document.getElementById('banner'), feedEl=document.getElementById('feed'), pauseEl=document.getElementById('pause');
 let msgT=0, over=false, overT=0, endMsg='', envCause='';
-function say(s,ms){if(NETON()&&!NET.allow)return;if(over&&ms)return;msgEl.textContent=s; clearTimeout(msgT); if(ms) msgT=setTimeout(()=>msgEl.textContent='',ms);}
+// gli avvisi vanno nella striscia piccola in alto (#toast); conto alla rovescia e fine partita restano grandi al centro (#msg)
+let toastT=0;
+function say(s,ms){if(NETON()&&!NET.allow)return;if(over&&ms)return;toastEl.textContent=s; clearTimeout(toastT); if(ms) toastT=setTimeout(()=>toastEl.textContent='',ms);}
 const pcolOf=p=>PCOL[p.id]||0xf4f7ff;
 const pname=p=>`<b style="color:${css(pcolOf(p))}">P${p.id+1} ${CHARS[p.ci].n}</b>`;
 function feed(html){
@@ -10037,7 +10043,7 @@ function hostConn(conn){ if(!NET.host){ try{conn.close();}catch(_){} return; }
   const bye=()=>{ const c=NET.conns.get(conn.peer); if(!c) return; NET.rin[c.slot]=null; NET.conns.delete(conn.peer); netPanelUpd(); };
   conn.on('close',bye); conn.on('error',bye);
 }
-function netDom(){ return {h:hudEl.innerHTML,b:bannerEl.innerHTML,bd:bannerEl.style.display,bc:bannerEl.className,f:feedEl.innerHTML,m:msgEl.textContent,mc:msgEl.style.color,p:pauseEl.style.display}; }
+function netDom(){ return {h:hudEl.innerHTML,b:bannerEl.innerHTML,bd:bannerEl.style.display,bc:bannerEl.className,f:feedEl.innerHTML,m:msgEl.textContent,t:toastEl.textContent,mc:msgEl.style.color,p:pauseEl.style.display}; }
 function netHostTick(raw){
   NET.acc+=raw; if(NET.acc<.05) return; NET.acc=0;
   const ev=NET.ev; NET.ev=[]; netPanelUpd();
@@ -10137,12 +10143,12 @@ function clientEnter(S){
 }
 function clientLeave(){
   NET.view=false; clientWorldClear(); for(const p of players){p.active=false;p.mesh.visible=p.bar.visible=false;}
-  document.body.classList.remove('mobile','netc'); touchReset(); setView(); bannerEl.style.display='none'; feedEl.innerHTML=''; msgEl.textContent=''; pauseEl.style.display='none';
+  document.body.classList.remove('mobile','netc'); touchReset(); setView(); bannerEl.style.display='none'; feedEl.innerHTML=''; msgEl.textContent=''; toastEl.textContent=''; pauseEl.style.display='none';
   hudEl.innerHTML=''; hudLast=''; menu.sub='net'; menuEl.style.display='flex'; showMenu();
 }
 function clientDomApply(k,v){
   if(k==='h') hudEl.innerHTML=v; else if(k==='b') bannerEl.innerHTML=v; else if(k==='bd') bannerEl.style.display=v; else if(k==='bc') bannerEl.className=v;
-  else if(k==='f') feedEl.innerHTML=v; else if(k==='m') msgEl.textContent=v; else if(k==='mc') msgEl.style.color=v; else if(k==='p') pauseEl.style.display=v;
+  else if(k==='f') feedEl.innerHTML=v; else if(k==='m') msgEl.textContent=v; else if(k==='t') toastEl.textContent=v; else if(k==='mc') msgEl.style.color=v; else if(k==='p') pauseEl.style.display=v;
 }
 function clientEvent(e){
   const P=i=>i>=0?players[i]:null;
