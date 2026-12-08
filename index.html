@@ -5886,7 +5886,7 @@ document.getElementById('tPause').addEventListener('click',()=>{ if(NETON()&&NET
 const AIM_LEN={Corta:2.4,Media:4.6,Lunga:8};
 let aimMesh=null;
 function autoAim(p){ let best=null,bd=1e9;
-  for(const m of minions) if(!m.dead){const d=(m.x-p.x)**2+(m.z-p.z)**2; if(d<bd){bd=d;best=m;}}
+  for(const m of minions) if(!m.dead&&!m.under){const d=(m.x-p.x)**2+(m.z-p.z)**2; if(d<bd){bd=d;best=m;}}
   for(const q of players) if(q!==p&&q.active&&!q.dead&&!COOP()&&!(teamMode&&q.team===p.team)){const d=(q.x-p.x)**2+(q.z-p.z)**2; if(d<bd){bd=d;best=q;}}
   if(best&&bd<14*14) p.angle=Math.atan2(best.x-p.x,best.z-p.z); }
 // stessa mira (joystick destro / tocco veloce) per i telefoni collegati all'host
@@ -6160,7 +6160,7 @@ function updateProjectiles(dt,only){
         b.x=px;b.z=pz;dead=true;break;}
       if(s.lob) continue;   // palombella: in volo non tocca nessuno
       if(minions.length&&(!b.alien||s.slow)) for(const m of minions){
-        if(m.dead||b.hit.has(m)||m.ally) continue;
+        if(m.dead||b.hit.has(m)||m.ally||m.under) continue;
         if((m.x-b.x)**2+(m.z-b.z)**2<(b.r+minionR(m))**2){
           if(s.slow) minionSlow(m,s.slow);
           else if(s.poison&&m.type==='c') minionHit(m,1e4,b.owner);   // super blatta: il veleno per blatte la secca al primo colpo
@@ -6319,7 +6319,7 @@ const strikes=[];
 // nemico piu' vicino (giocatore avversario o alieno) entro maxD: serve al piedone di Uaims
 function nearestFoe(p,maxD){let best=null,bd=maxD;
   for(const q of players){if(q===p||!q.active||q.dead||(teamMode&&q.team===p.team)||COOP())continue;const d=Math.hypot(q.x-p.x,q.z-p.z);if(d<bd){bd=d;best=q;}}
-  for(const m of minions){if(m.dead)continue;const d=Math.hypot(m.x-p.x,m.z-p.z);if(d<bd){bd=d;best=m;}}
+  for(const m of minions){if(m.dead||m.under)continue;const d=Math.hypot(m.x-p.x,m.z-p.z);if(d<bd){bd=d;best=m;}}
   return best;}
 const STRIKE_MARK=new THREE.MeshBasicMaterial({color:0xff1744,transparent:true,opacity:.55,side:THREE.DoubleSide,depthWrite:false});
 function strike(p){
@@ -6636,7 +6636,7 @@ function spCharge(by,d){ if(!by||by.spF===undefined||by.spOn>0||!(d>0)) return; 
   if(was<1&&by.spF>=1){ ringAdd(by.x,by.z,1.4,0xffd54f); SFX.play('charge'); feed(`★ ${pname(by)}: speciale pronta!`); } }
 // --- bersagli: nemici di p (giocatori avversari, alieni, alleati evocati dagli altri) ---
 function spFoe(p,q){ return q!==p&&q.active&&!q.dead&&!COOP()&&!(teamMode&&q.team===p.team)&&!(q.spInv>0); }
-function spTargets(p){ const L=[]; for(const q of players) if(spFoe(p,q)) L.push(q); for(const m of minions) if(!m.dead&&!m.ally) L.push(m); for(const a of SPALLY) if(!a.dead&&a.owner!==p&&!(teamMode&&a.owner.team===p.team)&&!COOP()) L.push(a); return L; }
+function spTargets(p){ const L=[]; for(const q of players) if(spFoe(p,q)) L.push(q); for(const m of minions) if(!m.dead&&!m.ally&&!m.under) L.push(m); for(const a of SPALLY) if(!a.dead&&a.owner!==p&&!(teamMode&&a.owner.team===p.team)&&!COOP()) L.push(a); return L; }
 function tR(t){ return t.hitR!==undefined?t.hitR*.6:t.isAlly?.4:(typeof minionR==='function'?minionR(t):.4); }
 function spHit(p,t,dmg,o={}){ if(NETON()) return; SPX=1;
   try{ if(t.hurt){ t.hurt(Math.round(dmg),p); if(!t.dead){ if(o.pois&&!(CHARS[t.ci]&&CHARS[t.ci].noPoison)){ t.poisT=Math.max(t.poisT||0,o.pois); t.poisBy=p; } if(o.burn) t.ignite(p,o.burn); if(o.bleed){ t.bleedT=Math.max(t.bleedT||0,o.bleed); t.bleedBy=p; } if(o.stun) t.stunT=Math.max(t.stunT||0,o.stun); if(o.slow) t.slowT=Math.max(t.slowT||0,o.slow); if(o.push) knockback(t,o.px??p.x,o.pz??p.z,o.push); } }
@@ -6804,8 +6804,9 @@ function blockMesh(){ const g=new THREE.Group();   // sbarra bianca e rossa, due
   [-1,1].forEach(s=>{ const c=copMesh(); c.position.set(s*1.55,0,.35); c.rotation.y=-s*.5; g.add(c); });
   const l1=new THREE.Mesh(sphM,new THREE.MeshBasicMaterial({color:0x2962ff,toneMapped:false})), l2=new THREE.Mesh(sphM,new THREE.MeshBasicMaterial({color:0xff1744,toneMapped:false}));
   l1.scale.setScalar(.12); l2.scale.setScalar(.12); l1.position.set(-1.2,.98,0); l2.position.set(1.2,.98,0); l1.userData.keep=l2.userData.keep=1; g.add(l1,l2); g.userData.l=[l1,l2]; shadowize(g); return g; }
-function globalClear(full=true){ slotClear(); if(mapKey!=='cock') cockClear(); for(const b of BOLTS) scene.remove(b.m); BOLTS.length=0; TS.t=0; if(TS.p) tsVis(false); TS.p=null; SJ.t=0; SJ.p=null; OILMAP.t=0; if(OILMAP.m) scene.remove(OILMAP.m); for(const T of TRAPS){ T.t=0; if(T.m) scene.remove(T.m); T.m=null; T.in.clear(); } allyClear(!full); fireClear(); }
+function globalClear(full=true){ slotClear(); if(mapKey!=='cock') cockClear(); for(const b of BOLTS) scene.remove(b.m); BOLTS.length=0; TS.t=0; if(TS.p) tsVis(false); TS.p=null; SJ.t=0; SJ.p=null; OILMAP.t=0; if(OILMAP.m) scene.remove(OILMAP.m); for(const T of TRAPS){ T.t=0; if(T.m) scene.remove(T.m); T.m=null; T.in.clear(); } allyClear(!full); fireClear(); moleWarnClear(); }
 function globalUpdate(dt){
+  moleWarnUpdate(dt);
   if(TS.t>0){ TS.t-=dt; if(TS.t<=0){ tsVis(false); TS.p=null; SFX.play('tick'); } }
   if(SJ.t>0){ SJ.t-=dt; if(SJ.t<=0) SJ.p=null; if(COOP()&&!NETON()) for(const m of minions) if(!m.dead&&!m.ally) m.slowT=Math.max(m.slowT||0,.2);
     if(Math.random()<dt*6) for(const p of players) if(p.active&&!p.dead&&sjDancer(p)) popText(p.x+(Math.random()-.5),2+Math.random(),p.z,'♪','#fff59d',.6); }
@@ -7336,7 +7337,7 @@ function stDie(o){ if(o.dead) return; o.dead=true; scene.remove(o.m); for(const 
   if(o.mount){ const p=o.mount; p.onTur=null; p.spLift=0; p.stunT=Math.max(p.stunT||0,.8); o.mount=null; }
   fxAdd(o.x,o.z,1.2,0x8d6e63,.6,.4); SPK.burst(o.x,.6,o.z,14,0xa1887f,4,4); SFX.play('crash'); feed(`💥 ${o.K.n} distrutta`); }
 function stClear(){ for(const o of TD_ST){ scene.remove(o.m); if(!o.dead) for(const [a,b] of o.cells||[[o.i,o.j]]) if(obs[b]) obs[b][a]=false; } TD_ST.length=0; STC.clear(); }
-function stEnemy(x,z,R){ let b=null,bd=R; for(const m of minions){ if(m.dead||m.fall>0||m.ally) continue; const d=Math.hypot(m.x-x,m.z-z); if(d<bd){bd=d;b=m;} } return b; }
+function stEnemy(x,z,R){ let b=null,bd=R; for(const m of minions){ if(m.dead||m.fall>0||m.ally||m.under) continue; const d=Math.hypot(m.x-x,m.z-z); if(d<bd){bd=d;b=m;} } return b; }
 const stOwner=()=>players.find(p=>p.active)||players[0];
 function stUpdate(dt){ const k=1+.25*(TD.up.sdmg||0), host=!NETON();
   for(let n=TD_ST.length-1;n>=0;n--){ const o=TD_ST[n]; if(o.dead){ TD_ST.splice(n,1); continue; } const U=o.m.userData; if(U.bar){ tdBarSet(U.bar,o.hp/o.max); }
@@ -7785,6 +7786,7 @@ function makeRoach(){
 // ottimizzazione: ogni tipo di nemico si costruisce una volta sola, si fonde in 3-4 mesh e poi si clona (le geometrie sono condivise)
 const MIN_TPL={};
 function makeMinion(type='k'){
+  if(type==='t') return moleMesh();   // talpa blu
   if(type==='c'||type==='m'||type==='g'||type==='v'||type==='p'||type==='k'||type==='b'||type==='s'){
     let t=MIN_TPL[type]; if(!t){ t=makeMinionRaw(type); const legs=t.userData.legs||[]; t.userData.tip.name='tip'; t.userData.ring.name='ring'; legs.forEach((l,k)=>l.name='leg'+k);
       t.userData.tip.userData.dyn=1; mergeStatic(t,true); t.userData={dyn:1,nl:legs.length}; MIN_TPL[type]=t; }
@@ -7814,8 +7816,9 @@ function makeMinionRaw(type='k'){
 // tipi: k kamikaze (insegue ed esplode) · b bruto (grosso e lento, picchia) · s sputatore (sta a distanza e sputa acido)
 function spawnMinion(x,z,type='k',wave=0){
   const sv=COOP(), m={x,z,type,t:Math.random()*3,dead:false,side:Math.random()<.5?1:-1,atkT:1+Math.random(),mesh:makeMinion(type),dashT:2+Math.random()*3,canDash:Math.random()<(type==='b'?.45:.3),dodger:Math.random()<.35,
-    hp:type==='b'?120+wave*12:type==='s'?35+wave*4:type==='c'?120+wave*6:type==='m'?30+wave*2:type==='g'?90+wave*5:type==='v'?40+wave*3:type==='p'?30+wave*2:25+wave*3, spd:type==='b'?1.9:type==='s'?2.2:type==='c'?3.6:type==='m'?3.9:type==='g'?3:type==='v'?3.5:type==='p'?5.2:Math.min(3.4,2.5+wave*.07), life:sv?1e9:type==='c'?35:14, boom:30+wave*1.5};
+    hp:type==='t'?80+wave*4:type==='b'?120+wave*12:type==='s'?35+wave*4:type==='c'?120+wave*6:type==='m'?30+wave*2:type==='g'?90+wave*5:type==='v'?40+wave*3:type==='p'?30+wave*2:25+wave*3, spd:type==='t'?2.4:type==='b'?1.9:type==='s'?2.2:type==='c'?3.6:type==='m'?3.9:type==='g'?3:type==='v'?3.5:type==='p'?5.2:Math.min(3.4,2.5+wave*.07), life:sv?1e9:type==='c'?35:14, boom:30+wave*1.5};
   m.hp0=m.hp; m.mesh.position.set(x,0,z);scene.add(m.mesh);minions.push(m);
+  if(type==='t'){ m.ph='under'; m.pt=6; m.under=true; }   // la talpa arriva gia' sottoterra
   if(type==='c'){fxAdd(x,z,.7,0x6b3a18,.2,.3);ringAdd(x,z,1,0xff6d00);} else {fxAdd(x,z,type==='b'?1.6:.8,0x18ffff);ringAdd(x,z,1.2,0x76ff03);}
   return m;
 }
@@ -7897,7 +7900,8 @@ function minionsUpdate(dt){
     if(m.fall>0) continue;
     if(m.rage>0){ bruteRageTick(m,dt); continue; }   // alieno viola in furia: corre e poi esplode
     if(m.type==='X'&&typeof bossUpdate==='function'){ bossUpdate(m,dt); continue; }
-    if(m.stunT>0){ m.stunT-=dt; m.mesh.position.set(m.x,.1,m.z); m.mesh.rotation.y+=dt*9; continue; }
+    if(m.stunT>0&&!m.under){ m.stunT-=dt; m.mesh.position.set(m.x,.1,m.z); m.mesh.rotation.y+=dt*9; continue; }
+    if(m.type==='t'){ moleTick(m,dt); continue; }   // talpa blu
     const [tq,bd]=minionTarget(m);
     if(tq){
       const ux=(tq.x-m.x)/(bd||1),uz=(tq.z-m.z)/(bd||1), rad=minionR(m)*.85, hr=tq.hitR||.5;
@@ -7950,7 +7954,7 @@ function minionsUpdate(dt){
     else if(m.type==='m'||m.type==='g'){ m.mesh.position.set(m.x,Math.abs(Math.sin(m.t*(m.type==='g'?7:12)))*.25,m.z); }
     else m.mesh.position.set(m.x,.1+Math.abs(Math.sin(m.t*(m.type==='b'?5:9)*(m.slowT>0?.5:1)))*.12,m.z);
   }
-  botsUnoverlap(minions.filter(m=>!m.dead&&!(m.fall>0)),minionR);
+  botsUnoverlap(minions.filter(m=>!m.dead&&!(m.fall>0)&&!m.under),minionR);
   for(const m of minions) if(!m.dead&&m.mesh&&!(m.fall>0)&&m.type!=='X'){ m.mesh.position.x=m.x; m.mesh.position.z=m.z; }
 }
 // i bot non si sovrappongono: dopo il movimento chi si compenetra viene spinto fuori (il piu' grosso si sposta meno), mai dentro i muri
@@ -7961,18 +7965,23 @@ function botsUnoverlap(L,R){
       const ov=need-d, wp=rq*rq/(rp*rp+rq*rq), wq=1-wp;
       const px=p.x-ux*ov*wp, pz=p.z-uz*ov*wp, qx=q.x+ux*ov*wq, qz=q.z+uz*ov*wq;
       if(!collides(px,pz,rp*.85)){ p.x=px; p.z=pz; } if(!collides(qx,qz,rq*.85)){ q.x=qx; q.z=qz; } } } }
-const minionR=m=>m.type==='X'?(m.bd?m.bd.r:.9):m.type==='b'?(m.boss?.55:.48):m.type==='c'?.45:m.type==='m'?.3:m.type==='g'?.45:m.type==='v'?.32:m.type==='p'?.32:.32;
+const minionR=m=>m.type==='t'?.42:m.type==='X'?(m.bd?m.bd.r:.9):m.type==='b'?(m.boss?.55:.48):m.type==='c'?.45:m.type==='m'?.3:m.type==='g'?.45:m.type==='v'?.32:m.type==='p'?.32:.32;
 // alieni in fiamme (frecce di Ida, teste di Giorgio): 6 danni ogni mezzo secondo
 function minionBurn(m,t,by){ m.burnT=Math.max(m.burnT||0,t); m.burnBy=by; }
-function minionPush(m,dx,dz,d){ const r=minionR(m); for(let k=0;k<8;k++){const nx=m.x+dx*d/8,nz=m.z+dz*d/8; if(!collides(nx,m.z,r))m.x=nx; if(!collides(m.x,nz,r))m.z=nz;} }
-function minionHit(m,d,by){if(NETON()||m.dead)return;if(by&&by.spF!==undefined&&!SPX&&!m.ally)spCharge(by,Math.min(d,Math.max(0,m.hp)));m.hp-=(m.type==='c'&&d<1e3?d*.35:m.type==='X'&&d>=1e3?300:d);if(m.hp>0&&m.type==='b'&&!m.boss&&!m.ally&&!(m.rage>0)&&m.hp<m.hp0*.2&&COOP())bruteRageStart(m);if(m.hp<=0){m.dead=true;tdReward(m);if(m.type==='X')bossDown(m);if(by&&by.st)by.st.aliens=(by.st.aliens||0)+1;scene.remove(m.mesh);fxAdd(m.x,m.z,.9,0x76ff03,.5,.4);ringAdd(m.x,m.z,.9,0x76ff03);}}
+function minionPush(m,dx,dz,d){ if(m.under) return; const r=minionR(m); for(let k=0;k<8;k++){const nx=m.x+dx*d/8,nz=m.z+dz*d/8; if(!collides(nx,m.z,r))m.x=nx; if(!collides(m.x,nz,r))m.z=nz;} }
+function minionHit(m,d,by){if(NETON()||m.dead||m.under)return;if(by&&by.spF!==undefined&&!SPX&&!m.ally)spCharge(by,Math.min(d,Math.max(0,m.hp)));m.hp-=(m.type==='c'&&d<1e3?d*.35:m.type==='X'&&d>=1e3?300:d);if(m.hp>0&&m.type==='b'&&!m.boss&&!m.ally&&!(m.rage>0)&&m.hp<m.hp0*.2&&COOP())bruteRageStart(m);if(m.hp<=0){m.dead=true;tdReward(m);if(m.type==='X')bossDown(m);if(by&&by.st)by.st.aliens=(by.st.aliens||0)+1;scene.remove(m.mesh);fxAdd(m.x,m.z,.9,0x76ff03,.5,.4);ringAdd(m.x,m.z,.9,0x76ff03);}}
 // ---- ALIENI VIOLA (bruti) in Sopravvivenza e Difendi la birra: sotto il 20% di vita spuntano due gambe lunghe,
 //      lampeggiano di rosso, corrono verso il giocatore piu' vicino per 2 secondi e poi esplodono ----
-const BRUTE_RAGE=2, BRUTE_LEG_G=cylGeo(.05,.035,.5,6), BRUTE_FOOT_G=new THREE.BoxGeometry(.13,.06,.2);
+const BRUTE_RAGE=2;
+// gamba + piede in un'unica geometria (un pezzo per gamba), alone a bassa risoluzione con un solo materiale per tutti: pochissimo peso
+const BRUTE_LEG_G=(()=>{ const a=new THREE.CylinderGeometry(.05,.035,.5,6).toNonIndexed(), f=new THREE.BoxGeometry(.13,.06,.2).toNonIndexed(); a.translate(0,-.25,0); f.translate(0,-.5,.05);
+  const P=[...a.attributes.position.array,...f.attributes.position.array], N=[...a.attributes.normal.array,...f.attributes.normal.array], g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3)); return g; })();
+const BRUTE_GLOW_M=new THREE.MeshBasicMaterial({color:0xff1744,transparent:true,opacity:.45,depthWrite:false,toneMapped:false});
 function bruteRageFx(m){ if(m.rgFx) return; const g=new THREE.Group(), legs=[];
   for(const s of[-1,1]){ const hip=new THREE.Group(); hip.position.set(s*.1,.32,0); g.add(hip);
-    const leg=new THREE.Mesh(BRUTE_LEG_G,MIN_SKIN.b); leg.position.y=-.25; hip.add(leg); const ft=new THREE.Mesh(BRUTE_FOOT_G,MIN_SKIN.b); ft.position.set(0,-.5,.05); hip.add(ft); legs.push(hip); }
-  const glow=new THREE.Mesh(sphU,new THREE.MeshBasicMaterial({color:0xff1744,transparent:true,opacity:.45,depthWrite:false,toneMapped:false})); glow.scale.set(.36,.42,.34); glow.position.y=.66; g.add(glow);
+    hip.add(new THREE.Mesh(BRUTE_LEG_G,MIN_SKIN.b)); legs.push(hip); }
+  const glow=new THREE.Mesh(sphL,BRUTE_GLOW_M); glow.scale.set(.36,.42,.34); glow.position.y=.66; g.add(glow);
   g.scale.y=.01; m.mesh.add(g); m.rgFx={g,legs,glow,t:0}; }
 function bruteRageAnim(m,dt){ const F=m.rgFx; if(!F) return; F.t+=dt; const grow=Math.min(1,F.t/.18);
   F.g.scale.y=Math.max(.01,grow); const sw=Math.sin(F.t*26)*.9; F.legs[0].rotation.x=sw; F.legs[1].rotation.x=-sw;
@@ -7985,6 +7994,87 @@ function bruteRageTick(m,dt){ m.rage-=dt;
     [m.x,m.z]=slideMove(m.x,m.z,ux*sp*dt,uz*sp*dt,r); if(collides(m.x,m.z,r*.7)) botFree(m,r); m.mesh.rotation.y=Math.atan2(ux,uz); }
   m.mesh.position.x=m.x; m.mesh.position.z=m.z; bruteRageAnim(m,dt);
   if(m.rage<=0&&!m.dead){ m.dead=true; scene.remove(m.mesh); ringAdd(m.x,m.z,2.4,0xb388ff); envCause='💜 Alieno viola'; explode(m.x,m.z,null,2.4,45,0xb388ff); } }
+// ---- TALPA BLU (Sopravvivenza, dall'ondata 16): scava sottoterra (si vede solo il cumulo, non si puo' colpire), si avvicina,
+//      segnala con un cerchio rosso dove uscira' e sbuca fuori accanto al giocatore; poi graffia per 4 s e si rituffa ----
+// modello leggero: corpo fuso in un solo pezzo coi colori nei vertici + due zampe + lampada (4 draw call), cumulo di terra in un pezzo
+const MOLE_MAX=4, MOLE_EXIT_R=1.1;
+function moleBake(root,skip,mtl){ root.updateMatrixWorld(true); const inv=new THREE.Matrix4().copy(root.matrixWorld).invert(), P=[], N=[], C=[], dead=[];
+  root.traverse(o=>{ if(!o.isMesh) return; for(let q=o;q&&q!==root;q=q.parent) if(skip.includes(q)) return;
+    const gg=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone(); gg.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv,o.matrixWorld));
+    const pa=gg.attributes.position, na=gg.attributes.normal, c=o.material.color; for(let i=0;i<pa.count;i++){ P.push(pa.getX(i),pa.getY(i),pa.getZ(i)); N.push(na.getX(i),na.getY(i),na.getZ(i)); C.push(c.r,c.g,c.b); }
+    gg.dispose(); dead.push(o); });
+  dead.forEach(o=>o.parent.remove(o));
+  const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); geo.setAttribute('normal',new THREE.Float32BufferAttribute(N,3)); geo.setAttribute('color',new THREE.Float32BufferAttribute(C,3));
+  const m=new THREE.Mesh(geo,mtl); root.add(m); return m; }
+let MOLE_TPL=null;
+const MOLE_LAMP_M=new THREE.MeshStandardMaterial({color:0xff1744,emissive:0xff1744,emissiveIntensity:.9,roughness:.3});
+function moleTemplate(){ if(MOLE_TPL) return MOLE_TPL;
+  const MC={}, mt=c=>MC[c]||(MC[c]=new THREE.MeshStandardMaterial({color:c})), S=new THREE.SphereGeometry(1,10,7), CG={}, cyg=(a,b,h,s)=>{const k=[a,b,h,s].join();return CG[k]||(CG[k]=new THREE.CylinderGeometry(a,b,h,s));};
+  const E=(p,c,rx,ry,rz,x,y,z)=>{const o=new THREE.Mesh(S,mt(c));o.scale.set(rx,ry,rz);o.position.set(x,y,z);p.add(o);return o;};
+  const CY=(p,c,rt,rb,h,x,y,z,seg=6)=>{const o=new THREE.Mesh(cyg(rt,rb,h,seg),mt(c));o.position.set(x,y,z);p.add(o);return o;};
+  const grp=(p,x,y,z)=>{const g=new THREE.Group();g.position.set(x,y,z);p.add(g);return g;};
+  const BLUE=0x2f6fe0, DARK=0x1f4fae, BELLY=0x9cc2ff, PINK=0xf3a6bf, CLAW=0xf1ead6, HAT=0xf2c21b;
+  const root=new THREE.Group(), body=grp(root,0,0,0); body.name='mole';
+  E(body,BLUE,.42,.4,.5,0,.46,-.04); E(body,DARK,.36,.2,.42,0,.7,-.1); E(body,BELLY,.3,.3,.3,0,.4,.2);
+  for(const [x,y,z] of [[-.2,.78,-.22],[.18,.8,-.3],[0,.84,-.02],[-.08,.66,-.44],[.22,.62,-.42]]) E(body,DARK,.09,.07,.09,x,y,z);
+  const h=grp(body,0,.6,.32); E(h,BLUE,.27,.24,.26,0,0,0); E(h,BLUE,.14,.12,.2,0,-.05,.2); E(h,PINK,.07,.065,.05,0,-.05,.38);
+  for(let k=0;k<8;k++){ const st=grp(h,0,-.05,.4); st.rotation.z=k/8*6.283; CY(st,PINK,.017,.009,.08,0,.075,.02,4).rotation.x=.5; }   // naso a stella
+  for(const s of[-1,1]){ E(h,0x07070a,.032,.032,.02,s*.11,.06,.22); E(h,0xffffff,.01,.01,.01,s*.115,.07,.237); }
+  E(h,HAT,.29,.17,.28,0,.12,-.02); CY(h,HAT,.31,.31,.025,0,.1,0,12); CY(h,0x333333,.06,.065,.07,0,.15,.25).rotation.x=Math.PI/2;   // caschetto da minatore
+  const lamp=new THREE.Mesh(S,MOLE_LAMP_M); lamp.scale.set(.045,.045,.02); lamp.position.set(0,.75,.61); lamp.name='lamp'; body.add(lamp);
+  const paws=[-1,1].map(s=>{ const p=grp(body,s*.38,.34,.2); p.rotation.set(0,s*-.5,s*-.55); p.name='paw'+(s<0?'L':'R');
+    CY(p,BLUE,.08,.09,.2,0,.08,0); E(p,PINK,.17,.05,.16,0,-.04,.06);
+    for(let k=0;k<5;k++) CY(p,CLAW,.012,.026,.13,(k-2)*.065,-.045,.22+(2-Math.abs(k-2))*.015).rotation.x=Math.PI/2+.25; return p; });
+  for(const s of[-1,1]) E(body,PINK,.09,.05,.13,s*.22,.05,-.28); CY(body,PINK,.025,.035,.18,0,.32,-.56).rotation.x=-1.1;
+  const VM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.55});
+  moleBake(body,[...paws,lamp],VM); paws.forEach(p=>moleBake(p,[],VM));
+  for(const ch of [...body.children]) if(!ch.isMesh&&!paws.includes(ch)) body.remove(ch);
+  // cumulo di terra (quando e' sottoterra)
+  const mound=grp(root,0,0,0); mound.name='mound'; E(mound,0x6b4a2a,.42,.22,.5,0,0,0); [0x7d5a36,0x5a3d22,0x6b4a2a].forEach((c,k)=>{ E(mound,c,.1,.08,.1,Math.cos(k*2.1)*.38,.05,Math.sin(k*2.1)*.42); E(mound,c,.08,.07,.08,Math.cos(k*2.1+1)*.3,.05,Math.sin(k*2.1+1)*.36); });
+  moleBake(mound,[],VM); mound.visible=false;
+  const ring=new THREE.Mesh(MIN_RING,addMat(0x76ff03,.6)); ring.rotation.x=-Math.PI/2; ring.position.y=.03; ring.name='ring'; root.add(ring);
+  const tip=new THREE.Object3D(); tip.name='tip'; root.add(tip);
+  root.scale.setScalar(1.15); shadowize(root); MOLE_TPL=root; return root; }
+function moleMesh(){ const g=dyn(moleTemplate().clone()), U=g.userData; U.ring=g.getObjectByName('ring'); U.ring.material=U.ring.material.clone(); U.tip=g.getObjectByName('tip');
+  U.mole=g.getObjectByName('mole'); U.mound=g.getObjectByName('mound'); U.paws=[g.getObjectByName('pawL'),g.getObjectByName('pawR')];
+  if(qLevel<2) g.traverse(o=>{if(o.isMesh)o.castShadow=false;}); return g; }
+// cerchio rosso d'avviso dove uscira' la talpa (anche sui telefoni collegati, con l'evento 'tw')
+const MOLE_WARNS=[], MOLE_WARN_G=new THREE.RingGeometry(MOLE_EXIT_R*.78,MOLE_EXIT_R,32), MOLE_FILL_G=new THREE.CircleGeometry(MOLE_EXIT_R*.78,32);
+const MOLE_WARN_M=new THREE.MeshBasicMaterial({color:0xff1744,transparent:true,opacity:.8,depthWrite:false,side:THREE.DoubleSide,toneMapped:false}), MOLE_FILL_M=new THREE.MeshBasicMaterial({color:0xff1744,transparent:true,opacity:.2,depthWrite:false,toneMapped:false});
+function moleWarnAdd(x,z,t=1){ if(!NETON()) netEv('tw',r2(x),r2(z)); const g=new THREE.Group(), a=new THREE.Mesh(MOLE_WARN_G,MOLE_WARN_M), b=new THREE.Mesh(MOLE_FILL_G,MOLE_FILL_M);
+  a.rotation.x=b.rotation.x=-Math.PI/2; a.position.y=.05; b.position.y=.045; a.renderOrder=b.renderOrder=3; g.add(a,b); g.position.set(x,0,z); scene.add(g); MOLE_WARNS.push({g,t}); }
+function moleWarnUpdate(dt){ if(!MOLE_WARNS.length) return; const s=performance.now()*.001; MOLE_WARN_M.opacity=.45+.4*Math.abs(Math.sin(s*9));
+  for(let i=MOLE_WARNS.length-1;i>=0;i--){ const W_=MOLE_WARNS[i]; W_.t-=dt; W_.g.scale.setScalar(1+.07*Math.sin(s*16)); if(W_.t<=0){ scene.remove(W_.g); MOLE_WARNS.splice(i,1); } } }
+function moleWarnClear(){ for(const W_ of MOLE_WARNS) scene.remove(W_.g); MOLE_WARNS.length=0; }
+// aspetto secondo la fase (host e client): sotto = cumulo, tuffo = affonda, uscita = salta fuori, sopra = zampe che scavano/graffiano
+function moleVis(m,dt,under,dive,pop){ const U=m.mesh.userData; if(!U.mole) return; const t=m.t||0;
+  U.mole.visible=!under; U.mound.visible=under; U.ring.visible=!under&&!dive;
+  m.vDive=dive?Math.min(1,(m.vDive||0)+dt/.5):0; m.vPop=pop?Math.min(1,(m.vPop||0)+dt/.4):0;
+  if(under){ m.mesh.position.y=Math.abs(Math.sin(t*18))*.04; U.mound.scale.set(1,1+Math.sin(t*22)*.1,1); return; }
+  let y=0, tilt=0; const sw=m.swT>0?Math.sin((1-m.swT/.3)*Math.PI):0;
+  if(dive){ y=-m.vDive*1.2; tilt=m.vDive*.9; } else if(pop){ y=-1+Math.min(1,m.vPop*2)+Math.sin(m.vPop*Math.PI)*.5; tilt=-.5*(1-m.vPop); } else y=Math.abs(Math.sin(t*6))*.04;
+  m.mesh.position.y=y; U.mole.rotation.x=tilt+sw*.18;
+  const pa=dive?Math.sin(t*30)*.8:pop?-1.2*(1-m.vPop):sw?-1.1*sw:Math.sin(t*7)*.25; U.paws[0].rotation.x=pa; U.paws[1].rotation.x=dive?-pa:sw?0:-pa;
+  MOLE_LAMP_M.emissiveIntensity=Math.sin(performance.now()*.014)>0?1.4:.3; }
+function moleNearest(m){ let tq=null,bd=1e9; for(const q of players){ if(!q.active||q.dead||q.kidT>0) continue; const d=Math.hypot(q.x-m.x,q.z-m.z); if(d<bd){bd=d;tq=q;} } return [tq,bd]; }
+function moleExitSpot(q){ for(let k=0;k<24;k++){ const a=Math.random()*6.283, r=.8+Math.random()*.6, x=q.x+Math.sin(a)*r, z=q.z+Math.cos(a)*r; if(x>.6&&z>.6&&x<W-.6&&z<H-.6&&!collides(x,z,.45)) return [x,z]; }
+  return collides(q.x,q.z,.45)?null:[q.x,q.z]; }
+function moleTick(m,dt){ m.t+=dt; m.atkT-=dt; if(m.swT>0) m.swT-=dt; if(m.popT>0) m.popT-=dt; const [tq,bd]=moleNearest(m);
+  if(m.ph==='under'){ m.under=true;
+    if(tq){ const ux=(tq.x-m.x)/(bd||1), uz=(tq.z-m.z)/(bd||1), st=Math.min(bd,4.5*dt); m.x=Math.max(.5,Math.min(W-.5,m.x+ux*st)); m.z=Math.max(.5,Math.min(H-.5,m.z+uz*st)); m.mesh.rotation.y=Math.atan2(ux,uz); m.pt-=dt;
+      if(bd<2.2||m.pt<=0){ const e=moleExitSpot(tq); if(e){ m.ph='warn'; m.wt=1; m.wx=e[0]; m.wz=e[1]; moleWarnAdd(e[0],e[1],1); } else m.pt=.5; } } }
+  else if(m.ph==='warn'){ m.wt-=dt; const k=Math.min(1,dt*5); m.x+=(m.wx-m.x)*k; m.z+=(m.wz-m.z)*k;
+    if(m.wt<=0){ m.x=m.wx; m.z=m.wz; m.under=false; m.ph='up'; m.pt=4; m.popT=.4; m.atkT=.7; fxAdd(m.x,m.z,MOLE_EXIT_R,0x7d5a36,.3,.45); SFX.play('hit'); shake(.12);
+      for(const q of players){ if(!q.active||q.dead||Math.hypot(q.x-m.x,q.z-m.z)>MOLE_EXIT_R+q.hitR*.3) continue; envCause='🦫 Talpa blu'; q.hurt(25,null); if(!q.dead) knockback(q,m.x,m.z,1.2); } } }
+  else if(m.ph==='dive'){ m.dv-=dt; if(m.dv<=0){ m.ph='under'; m.pt=6; } }
+  else { // in superficie: si avvicina lenta e graffia; dopo 4 s si rituffa
+    m.pt-=dt;
+    if(tq&&m.popT<=0){ const hr=tq.hitR||.5, ux=(tq.x-m.x)/(bd||1), uz=(tq.z-m.z)/(bd||1);
+      if(bd>.5+hr){ const sp=m.spd*(m.slowT>0?.5:1), r=minionR(m)*.85; [m.x,m.z]=slideMove(m.x,m.z,ux*sp*dt,uz*sp*dt,r); if(collides(m.x,m.z,r*.7)) botFree(m,r); }
+      m.mesh.rotation.y=turnTo(m.mesh.rotation.y,Math.atan2(ux,uz),10,dt);
+      if(bd<.65+hr&&m.atkT<=0){ m.atkT=1; m.swT=.3; envCause='🦫 Talpa blu'; tq.hurt(14,null); SFX.play('punch'); } }
+    if(m.pt<=0&&!(m.stunT>0)){ m.ph='dive'; m.dv=.5; m.under=true; fxAdd(m.x,m.z,.7,0x7d5a36,.3,.35); } }
+  m.mesh.position.x=m.x; m.mesh.position.z=m.z; moleVis(m,dt,m.ph==='under'||m.ph==='warn',m.ph==='dive',m.popT>0); }
 function minionBoom(m){if(NETON()||m.dead)return;m.dead=true;scene.remove(m.mesh);ringAdd(m.x,m.z,1.7,0x76ff03);envCause='👽 Alieni';explode(m.x,m.z,null,1.7,m.boom||32,0x76ff03);}
 function alienClear(){minions.forEach(m=>scene.remove(m.mesh));minions.length=0;alienSt.t=15;alienSt.warned=false;}
 const TP_CD=1;   // secondi di ricarica del teletrasporto
@@ -8320,7 +8410,7 @@ function mgUpdate(dt,ev,host=!NETON()){ if(mapKey!=='mungi') return; const R=MG_
     if(host&&c.v>1.5){ const sa=Math.sin(c.ang), ca=Math.cos(c.ang), now=performance.now(), inBox=(q,r)=>{ const dx=q.x-x, dz=q.z-z; return Math.abs(dx*sa+dz*ca)<.95+r&&Math.abs(dx*ca-dz*sa)<.5+r; };
       for(const p of players){ if(!p.active||p.dead||p.kidT>0||!inBox(p,p.hitR*.5)||now-(c.hit.get(p)||0)<1000) continue; c.hit.set(p,now);
         envCause='🚗 Auto'; p.hurt(18,null); if(!p.dead){ knockback(p,x,z,1.3); p.stunT=Math.max(p.stunT,.25); } fxAdd(p.x,p.z,.8,0xffffff); SFX.play('horn'); }
-      for(const m of minions){ if(m.dead||m.ally||!inBox(m,.2)||now-(c.hit.get(m)||0)<1000) continue; c.hit.set(m,now); minionHit(m,50,null); if(!m.dead) minionPush(m,Math.sin(c.ang),Math.cos(c.ang),1); } } }
+      for(const m of minions){ if(m.dead||m.ally||m.under||!inBox(m,.2)||now-(c.hit.get(m)||0)<1000) continue; c.hit.set(m,now); minionHit(m,50,null); if(!m.dead) minionPush(m,Math.sin(c.ang),Math.cos(c.ang),1); } } }
   for(let i=MG.cars.length-1;i>=0;i--) if(MG.cars[i].s>=R.L-.01){ scene.remove(MG.cars[i].m); MG.cars.splice(i,1); }
   // ---- furgone dei depravati ----
   if(host&&ev&&!over&&!MG.van&&!MG.rel){ MG.vt-=dt; if(MG.vt<=0){ mgVanStart(); netEv('mgv',1); SFX.play('horn'); say('🚐 Il furgone dei depravati si parcheggia a destra: state alla larga!',2200); } }
@@ -8863,6 +8953,7 @@ function waveQueue(w,np,extra){
   if(MODE==='tower'&&w>=12) for(let k=0;k<Math.min(6,w-10);k++) q.push('v');   // cavernicoli
   if(MODE==='tower'&&w>=18) for(let k=0;k<Math.min(4,(w-16)>>1);k++) q.push('p');   // pinguini in monopattino   // a Mola arrivano anche le super blatte
   if(extra==='bruti') for(let k=0;k<q.length;k+=2) q[k]='b';
+  if(MODE==='survival'&&w>=16&&!bossW) for(let k=0;k<Math.min(MOLE_MAX,1+((w-16)>>2));k++) q.push('t');   // talpe blu: 1 dalla 16, 2 dalla 20, 3 dalla 24, al massimo 4
   q.sort(()=>Math.random()-.5); if(bossW) q.push('X'); return q;
 }
 const SURV_BACK=5;   // ondate da aspettare per rientrare in automatico dopo essere stati eliminati
@@ -8881,7 +8972,7 @@ function spawnWaveMinion(x,z,type,w,mod){
   const m=spawnMinion(x,z,type==='B'?'b':type,w);
   if(type==='B'){ m.boss=true; m.hp=400+w*45; m.spd=1.6; m.mesh.scale.setScalar(3.4); m.boom=60; ringAdd(x,z,3,0xd500f9); shake(.3); SFX.play('roar'); say('💀 ARRIVA IL BOSS!',1600); }
   if(mod==='VELOCE') m.spd*=1.35;
-  if(mod==='PIOGGIA DI ALIENI'){ m.mesh.position.y=8; m.fall=.6; fxAdd(x,z,.8,0xd500f9,.1,.6); }
+  if(mod==='PIOGGIA DI ALIENI'&&type!=='t'){ m.mesh.position.y=8; m.fall=.6; fxAdd(x,z,.8,0xd500f9,.1,.6); }
   return m;
 }
 // a meta' partita si cambia mappa: stessi giocatori, nuovo campo di battaglia
@@ -10144,7 +10235,7 @@ function netHostTick(raw){
   if(started){
     S.P=players.map(p=>p.active?[1,p.ci,r2(p.x),r2(p.z),r2(p.angle),Math.round(p.hp),p.maxHp,p.dead?1:0,p.lives,p.kills,p.weapon,r2(p.gs),p.team,
       (p.ssjT>0?1:0)|(p.rageTimer>0?2:0)|(p.slipT>0?4:0)|(p.slowT>0?8:0)|(p.invT>0?16:0)|(p.stunT>0?32:0)|(p.mvS>.3?64:0)|(p.altG&&!p.raptor?128:0)|(p.shieldOn?256:0)|(p.danceT>0?512:0)|(p.poseT>0?1024:0)|(p.dashCd>0?2048:0),r2(p.hitT||0),r2(p.tpCd||0),p.emoT>0?p.emo+1:0,Math.round(p.spF*100),p.spOn>0?1:0,p.nude?1:0,r2(p.spLift||0),Math.round(p.spHp||0)]:[0]);
-    S.M=minions.filter(m=>!m.dead).map(m=>[m.nid||(m.nid=++NET.idc),m.type==='X'?'X:'+m.boss:m.boss?'B':m.type,r2(m.x),r2(m.z),r2(m.type==='X'?m.ry:m.mesh.rotation.y),(m.slowT>0?1:0)|(m.near?2:0)|(m.mesh.visible?0:4)|(m.rage>0?8:0),m.type==='X'?r2(m.jy||0):0,m.type==='X'?Math.round(100*m.hp/m.hp0):0,m.type==='X'?Math.round(Math.hypot(m.vx,m.vz)*10)/10:0]);
+    S.M=minions.filter(m=>!m.dead).map(m=>[m.nid||(m.nid=++NET.idc),m.type==='X'?'X:'+m.boss:m.boss?'B':m.type,r2(m.x),r2(m.z),r2(m.type==='X'?m.ry:m.mesh.rotation.y),(m.slowT>0?1:0)|(m.near?2:0)|(m.mesh.visible?0:4)|(m.rage>0?8:0)|(m.under?16:0)|(m.ph==='dive'?32:0)|(m.popT>0?64:0),m.type==='X'?r2(m.jy||0):0,m.type==='X'?Math.round(100*m.hp/m.hp0):0,m.type==='X'?Math.round(Math.hypot(m.vx,m.vz)*10)/10:0]);
     S.I=items.map(it=>[it.nid||(it.nid=++NET.idc),it.w,r2(it.x),r2(it.z)]);
     if(SPALLY.length) S.A=allySnap(); if(TS.t>0) S.TS=[TS.p.id,r2(TS.t)]; if(SJ.t>0) S.SJ=[r2(SJ.t),SJ.p?SJ.p.id:-1];
     if(MODE==='koth'&&KOTH.mesh&&KOTH.mesh.parent) S.K=[r2(KOTH.x),r2(KOTH.z),KOTH.col||0xffd54f];
@@ -10276,6 +10367,7 @@ function clientEvent(e){
     case 'cpu': { const m=minions.find(o=>o.nid===e[1]); if(m) m.pump=e[2]; break; }
     case 'dash': SFX.play('whoosh'); break;
     case 'npc': npcShow(!!e[1]); break;
+    case 'tw': moleWarnAdd(e[1],e[2]); break;
     case 'mgc': if(mapKey==='mungi') mgCarAdd(e[1]); break;
     case 'mgv': mgNetEv(e[1],e[2]); break;
     case 'bmk': BET.markOn=!!e[1]; break;
@@ -10325,7 +10417,7 @@ function clientSnap(S){
   for(const [id,type,x,z,ry,fl,jy,hp,sp] of S.M){ seen.add(id); let m=minions.find(o=>o.nid===id);
     if(!m){ m={nid:id,type,x,z,tx:x,tz:z,t:Math.random()*3,dead:false,mesh:makeMinion(type)}; if(type.startsWith('X:')){ m.bd=BOSSES[type.slice(2)]; m.hp0=100; } m.mesh.position.set(x,0,z); scene.add(m.mesh); minions.push(m); }
     if(m.bd){ m.jy=jy||0; m.hp=hp; m.spdNow=sp||0; m.mesh.visible=!(fl&4); }
-    m.tx=x; m.tz=z; m.tr=ry; if(m.ry===undefined) m.ry=ry; m.near=!!(fl&2); if(fl&1) minionSlow(m,.3); if(fl&8) bruteRageFx(m); }
+    m.tx=x; m.tz=z; m.tr=ry; if(m.ry===undefined) m.ry=ry; m.near=!!(fl&2); if(fl&1) minionSlow(m,.3); if(fl&8) bruteRageFx(m); m.fl=fl; }
   for(let i=minions.length-1;i>=0;i--) if(!seen.has(minions[i].nid)){ scene.remove(minions[i].mesh); minions.splice(i,1); }
   // oggetti
   const si=new Set(S.I.map(a=>a[0]));
@@ -10373,6 +10465,7 @@ function netClientFrame(t,dt){
     m.mesh.position.set(m.x,m.type==='c'?.02:.1+Math.abs(Math.sin(m.t*(m.type==='b'?5:9)))*.12,m.z); if(m.ry!==undefined) m.mesh.rotation.y=m.ry;
     const U=m.mesh.userData; U.tip.scale.setScalar(Math.sin(m.t*(m.near?30:10))>0?.07:.04); if(m.type==='m'||m.type==='g'){ m.mesh.position.y=Math.abs(Math.sin(m.t*12))*.25; } else if(m.type==='c') U.legs.forEach((l,k)=>l.rotation.y=Math.sin(m.t*26+k*1.7)*.5); else U.ring.material.color.setHex(m.near?0xff1744:0x76ff03);
     if(m.rgFx) bruteRageAnim(m,dt);
+    if(m.type==='t') moleVis(m,dt,!!(m.fl&16)&&!(m.fl&32),!!(m.fl&32),!!(m.fl&64));
     if(m.slowT>0){ m.slowT-=dt; if(m.slowT<=0&&m.goo) m.goo.visible=false; } }
   updateProjectiles(dt); oilUpdate(dt); updateStrikes(dt); updateSharks(dt); updateBusEvent(dt);
   furrowUpdate(dt);   if(mapKey==='stone') rexUpdate(dt,false); else if(mapKey==='cock') cockClientUpdate(dt); else if(mapKey==='mola') molaUpdate(dt,false); else if(mapKey==='morioh') morUpdate(dt,false); else if(mapKey==='iper') cartUpdate(dt,false); else if(mapKey==='porto') dropUpdate(dt,false); else if(mapKey==='parch') pcarUpdate(dt,false);
