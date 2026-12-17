@@ -5,7 +5,7 @@ Gioco d’azione in 3D nel browser, da 1 a 8 giocatori sullo stesso schermo (tas
 ## Indice
 - [Come si avvia](#come-si-avvia)
 - [Struttura del progetto](#struttura-del-progetto)
-- [Mappa del codice (index.html)](#mappa-del-codice-indexhtml)
+- [Mappa del codice (src/game.js)](#mappa-del-codice-srcgamejs)
 - [Modalità](#modalità)
 - [Comandi](#comandi)
 - [Personaggi](#personaggi)
@@ -21,14 +21,19 @@ Gioco d’azione in 3D nel browser, da 1 a 8 giocatori sullo stesso schermo (tas
 ## Come si avvia
 
 - **Online:** basta aprire https://giorgiokkket.github.io/ (GitHub Pages pubblica la cartella così com’è).
-- **In locale:** non c’è niente da compilare. Si apre `index.html` nel browser, oppure si avvia un piccolo server nella cartella (`python3 -m http.server`) e si va su `http://localhost:8000` (serve per il manifest dell’app e per la rete).
-- **Librerie:** three.js r128 dal CDN di cdnjs; PeerJS 1.5.4 (jsDelivr, con unpkg come riserva) solo per il gioco in rete. Audio, texture e modelli sono tutti generati dal codice: non ci sono file di immagini o suoni.
+- **In locale:** non c’è niente da compilare. Si avvia un piccolo server nella cartella (`python3 -m http.server`) e si va su `http://localhost:8000`. Aprire `index.html` con un doppio clic non funziona più: il gioco è un modulo JavaScript e i browser non caricano i moduli da `file://`.
+- **Librerie:** three.js r187, incluso nel repository (`vendor/three`), con WebGPU e ripiego automatico su WebGL2; caratteri Lilita One e Nunito (`vendor/font`, licenza OFL); PeerJS 1.5.4 (jsDelivr, con unpkg come riserva) solo per il gioco in rete. Audio, texture e modelli sono tutti generati dal codice: non ci sono file di immagini o suoni.
 
 ## Struttura del progetto
 
 | File | Cosa contiene |
 |---|---|
-| `index.html` | Tutto il gioco: stile, HTML e circa 8000 righe di JavaScript |
+| `index.html` | HTML, stile di base e import map (dice al browser dove trovare three.js) |
+| `src/game.js` | Tutto il gioco, circa 10.000 righe |
+| `src/grafica.js` | L'aspetto del gioco, scritto in TSL (il linguaggio degli shader di three.js): personaggi cartoon, acqua, erba, bagliore, passaggi finali |
+| `src/stile.css` | Lo stile dell'interfaccia: caratteri, pulsanti, schede, HUD |
+| `vendor/` | three.js r187, i suoi effetti (bagliore, occlusione) e i caratteri |
+| `test/` | Test automatici in Chrome senza finestra (istruzioni in `test/README.md`) |
 | `manifest.webmanifest`, `icons/` | Icone e manifest per installare il gioco come app |
 | `cloudflare-worker/turn-worker.js` | Worker Cloudflare facoltativo che genera credenziali TURN temporanee (le chiavi stanno nel pannello di Cloudflare, non nel codice) |
 | `Grafiche/` | Render di personaggi, boss, acquistabili di Difendi la birra, nemici e mappe, con draw call e triangoli di ciascuno (indice in `Grafiche/README.md`) |
@@ -38,7 +43,7 @@ Gioco d’azione in 3D nel browser, da 1 a 8 giocatori sullo stesso schermo (tas
 | `ANALISI_THREEJS.txt` | Pro, contro e fattibilità del passaggio da three.js r128 all'ultima versione |
 | `MappeNuove/`, `Nuove Grafiche Boss/`, `Personaggi nuovi/` | File di riferimento da cui sono stati presi mappe, boss e personaggi |
 
-## Mappa del codice (index.html)
+## Mappa del codice (src/game.js)
 
 Il JavaScript è diviso in sezioni con intestazioni `// ===== NOME =====`, nell’ordine:
 
@@ -256,7 +261,15 @@ Ogni giocatore la può usare una volta ogni 3 ondate. Dopo il risultato il gioco
 
 ## Grafica e prestazioni
 
-- Qualità adattiva: se gli fps scendono sotto 42 prima cala la risoluzione, poi si spengono le ombre; il tasto G cambia livello a mano.
+- Qualità adattiva: se gli fps scendono sotto 42 prima cala la risoluzione, poi si passa al livello più basso; il tasto G cambia livello a mano.
+
+| Livello | Cosa si vede |
+|---|---|
+| BASSA | Personaggi cartoon, acqua animata, ombre a disco |
+| MEDIA | In più contorno nero, ombre vere, bagliore, riflessi, erba, polline e lucciole, ombre delle nuvole |
+| ALTA | In più ombra negli angoli (GTAO), risoluzione piena, erba più fitta |
+
+- Le ombre hanno una misura fissa, scelta all'avvio: cambiarla in partita distrugge una texture che WebGPU sta ancora usando.
 - Le mesh statiche di mappe e personaggi vengono fuse (`mergeStatic`): da 20 a 300 draw call per mappa.
 - La logica di gioco costa circa 0,3 ms a frame (misurata in Sopravvivenza a Mola con 4 giocatori).
 
