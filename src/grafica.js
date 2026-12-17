@@ -181,23 +181,25 @@ export function mapReady(key, group, W, H) {
 // ================= PASSAGGI FINALI =================
 const uGray = uniform(0), VIKI = new THREE.Layers(); VIKI.set(1);
 const pipes = {};
+// schermi oltre i 4 milioni di pixel (4K, retina): i pixel sono cosi' piccoli che l'antialiasing non serve, e il costo crescerebbe con loro
+const FITTO = screen.width * screen.height * devicePixelRatio ** 2 > 4e6;
 // vignettatura, saturazione e ombre di nuvole (il punto a terra si ricava dallo schermo: la telecamera e' ortografica)
 const grade = Fn(([c]) => { const l = c.rgb.dot(vec3(.2126, .7152, .0722)), d = screenUV.sub(.5);
   const g = vec2(d.x.mul(uView.z).add(uView.x), d.y.mul(uView.w).add(uView.y)), n = texture(NOISE, g.mul(.0105).add(vec2(time.mul(.0035), time.mul(.0018)))).g;
   return mix(vec3(l), c.rgb, 1.1).max(0).mul(smoothstep(.5, .66, n).mul(uCloud).oneMinus()).mul(d.dot(d).mul(.5).oneMinus()); });
 function pipe(kind) {
-  if (pipes[kind]) return pipes[kind]; const P = new THREE.RenderPipeline(renderer), sp = pass(scene, cam);
-  // BASSA: solo la scena. Il renderer passa comunque da un'immagine intermedia, quindi non costa di piu' del disegno diretto
+  if (pipes[kind]) return pipes[kind]; const P = new THREE.RenderPipeline(renderer), sp = pass(scene, cam, FITTO ? { samples: 0 } : {});
+  // BASSA: solo la scena. Passa comunque di qui, se no su WebGPU i materiali che dichiarano il bagliore non si compilano
   if (kind === 'bassa') P.outputNode = sp.getTextureNode();
   else if (kind === 'fermo') { // tempo fermo: tutto in grigio e sopra, a colori, solo chi l'ha fermato (layer 1)
     const c = sp.getTextureNode(), vp = pass(scene, cam).setLayers(VIKI), v = vp.getTextureNode(), on = step(vp.getTextureNode('depth').r, .99999), l = c.rgb.dot(vec3(.2126, .7152, .0722));
     P.outputNode = vec4(mix(mix(grade(c), vec3(l.mul(.92).add(.015)), uGray), v.rgb, on), 1);
   } else {
-    sp.setMRT(mrt({ output, emissive: vec4(emissive, output.a) })); const c = sp.getTextureNode(), b = bloom(sp.getTextureNode('emissive'), .75, .55);
-    if (kind === 'alta') { const pre = pass(scene, cam, { samples: 0 }); pre.transparent = false; pre.setMRT(mrt({ output: directionToColor(normalView) }));   // solo gli oggetti pieni: scritte e barre non fanno ombra
+    sp.setMRT(mrt({ output, emissive: vec4(emissive, output.a) })); const c = sp.getTextureNode(), b = bloom(sp.getTextureNode('emissive'), .75, .55); b.setResolutionScale(.25);
+    if (kind === 'alta') { const pre = pass(scene, cam, { samples: 0 }); pre.transparent = false; pre.setResolutionScale(.5); pre.setMRT(mrt({ output: directionToColor(normalView) }));   // solo gli oggetti pieni: scritte e barre non fanno ombra
       const nt = pre.getTextureNode(), g = ao(pre.getTextureNode('depth'), sample(at => colorToDirection(nt.sample(at))), cam);
-      g.resolutionScale = .5; g.radius.value = .7; g.scale.value = 1.25; g.samples.value = 8;
-      sp.contextNode = builtinAOContext(rtt(boxBlur(g.getTextureNode(), { size: 2 }), null, null, { type: THREE.HalfFloatType }).sample(screenUV).r); }
+      g.resolutionScale = FITTO ? .25 : .5; g.radius.value = .7; g.scale.value = 1.25; g.samples.value = 8;
+      sp.contextNode = builtinAOContext(rtt(boxBlur(g.getTextureNode(), { size: 2 }), null, null, { type: THREE.HalfFloatType, resolutionScale: FITTO ? .25 : .5 }).sample(screenUV).r); }
     P.outputNode = vec4(grade(c).add(b.rgb), 1);
   }
   return pipes[kind] = P;
@@ -210,7 +212,8 @@ export function draw(gray = 0) {
 export function feet(players) { for (let i = 0; i < 8; i++) { const p = players[i], on = p && p.active && !p.dead; FEET.array[i].set(on ? p.x : 0, on ? 0 : -99, on ? p.z : 0); } }
 let env = null;
 export function setQuality(q) {
-  quality = q; OUTLINE.visible = q >= 1; grassQuality(); if (air) air.visible = q >= 1;
+  quality = q; document.getElementById('vig').style.display = q >= 1 ? 'none' : '';   // in MEDIA e ALTA la vignettatura la fa grade()
+  OUTLINE.visible = q >= 1; grassQuality(); if (air) air.visible = q >= 1;
   if (q >= 1 && !env) { const g = new THREE.PMREMGenerator(renderer); env = g.fromScene(new RoomEnvironment(), .04).texture; g.dispose(); }
   scene.environment = q >= 1 ? env : null; scene.environmentIntensity = .22;
 }

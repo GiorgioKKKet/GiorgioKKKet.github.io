@@ -23,7 +23,7 @@ h1,h2,h3,#msg,#banner,#bigtx,#help b,#pause b,.btn,.card b,.p .pn,.p .cn,.resh b
 #menu::before{content:'';position:fixed;inset:-40%;z-index:-1;pointer-events:none;opacity:.07;background:repeating-conic-gradient(from 0deg at 50% 38%,#fff 0 7deg,transparent 7deg 20deg);animation:raggi 90s linear infinite}
 @keyframes raggi{to{transform:rotate(360deg)}}
 #menu>:nth-child(1){margin-top:auto}
-#menu h1{font-size:clamp(30px,6.2vw,70px);letter-spacing:1.5px;color:var(--gold);text-shadow:0 3px 0 #c25b0b,0 6px 0 #8a3a05,0 12px 18px rgba(0,0,0,.45)}
+#menu h1{font-size:clamp(26px,min(6.2vw,9vh),70px);letter-spacing:1.5px;color:var(--gold);text-shadow:0 3px 0 #c25b0b,0 6px 0 #8a3a05,0 12px 18px rgba(0,0,0,.45)}
 #menu h2{font-size:clamp(17px,2.2vw,25px);text-shadow:0 3px 0 rgba(0,0,0,.4)}
 #menu .row,#menu .grid{gap:14px}
 #menu .card.mode{position:relative;width:330px;min-height:112px;padding:14px 16px 16px 84px;overflow:hidden;border-radius:17px}
@@ -49,5 +49,6 @@ h1,h2,h3,#msg,#banner,#bigtx,#help b,#pause b,.btn,.card b,.p .pn,.p .cn,.resh b
 
 @media (max-height:520px){ #menu{gap:9px!important} #menu .card.mode{width:250px;min-height:0;padding:9px 10px 11px 56px} #menu .card.mode::before{width:38px;height:38px;margin-top:-20px;left:9px;font-size:22px;border-radius:10px} #menu .card.mode b{font-size:15px} #menu .card.mode span{font-size:10px;-webkit-line-clamp:3} .card b{font-size:14px} .card.map{width:215px} }
 body.mobile.netc #hud{padding-left:calc(146px + env(safe-area-inset-left,0px))}   /* a sinistra c'e' "Esci dalla stanza" */
+@media (hover:none){ #menu .card.mode span{-webkit-line-clamp:unset!important} }   /* col dito non c'e' il passaggio del mouse: descrizione sempre intera */
 body.mobile #hud .p{box-shadow:none;border-radius:9px} body.mobile #hud .p .cn{font-size:12px} body.mobile #hud .p .hpb{height:6px} body.mobile #banner,body.mobile #toast{font-size:11px;box-shadow:none;padding:2px 9px}
 @media (prefers-reduced-motion:reduce){ #menu::before{animation:none} .btn,.card{transition:none} }

@@ -42,7 +42,7 @@ export async function page(port, url, { w = 1280, h = 800, dpr = 1, touch = fals
     if (x) throw new Error(x.exception?.description || x.text); return r.result?.result?.value; };
   const shot = async f => { const r = await send('Page.captureScreenshot', { format: 'png' }); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, Buffer.from(r.result.data, 'base64')); };
   for (const m of ['Runtime.enable', 'Page.enable', 'Log.enable']) await send(m);
-  await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: dpr, mobile: touch });
+  await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, screenWidth: w, screenHeight: h, deviceScaleFactor: dpr, mobile: touch });
   if (touch) await send('Emulation.setTouchEmulationEnabled', { enabled: true });
   await send('Page.navigate', { url });
   for (let k = 0; ; k++) { const r = await send('Runtime.evaluate', { expression: 'typeof window.__ev' }); if (r.result?.result?.value === 'function') break;
