@@ -1,0 +1,21 @@
+[
+{"name": "menu", "pre": "menu.mode=null;menu.sub=null;showMenu();1", "secs": 1, "shot": "menu"},
+{"name": "comandi", "pre": "menu.sub='ctrl';showMenu();1", "secs": 0.5, "shot": "comandi"},
+{"name": "impostazioni", "pre": "menu.sub='set';showMenu();1", "secs": 0.5, "shot": "impostazioni"},
+{"name": "scelta mappa", "pre": "menu.sub=null;menu.mode='ffa';menu.map=null;showMenu();1", "secs": 1, "shot": "scelta_mappa"},
+{"name": "scelta personaggio", "pre": "menu.map='park';menu.n=2;menu.pick=[];showMenu();1", "secs": 2, "shot": "scelta_personaggio"},
+{"name": "tempo fermo", "mode": "ffa", "map": "park", "n": 2, "pick": [8, 6], "secs": 1.2, "ferma": true, "pre": "itemTimer=99;players[0].spF=1;spTry(players[0]);", "expect": "TS.t>0", "shot": "tempo_fermo"},
+{"name": "tempo fermo finisce", "pre": "1", "secs": 4, "expect": "!(TS.t>0)"},
+{"name": "combattimento", "mode": "ffa", "map": "alien", "n": 8, "pick": [2, 16, 17, 4, 10, 13, 14, 9], "secs": 4, "fire": true, "pre": "players.forEach(p=>p.active&&(p.maxHp=p.hp=3000));", "shot": "combattimento"},
+{"name": "squadre", "mode": "team", "map": "cock", "n": 4, "teams": [0, 0, 1, 1], "pick": [3, 5, 21, 25], "secs": 3, "fire": true, "shot": "squadre"},
+{"name": "collina", "mode": "koth", "map": "stone", "n": 4, "pick": [0, 7, 11, 22], "secs": 3, "fire": true, "shot": "collina"},
+{"name": "ondata", "mode": "survival", "map": "mungi", "n": 2, "pick": [0, 5], "secs": 6, "fire": true, "pre": "SURV.wave=8;SURV.brk=.1;players.forEach(p=>p.active&&(p.maxHp=p.hp=3000));", "shot": "ondata"},
+{"name": "birra", "mode": "tower", "map": "japigia", "n": 2, "pick": [0, 5], "secs": 6, "fire": true, "pre": "TD.wave=13;TD.goal=30;TD.brk=.1;", "shot": "birra"},
+{"name": "negozio", "pre": "down.clear();TD.coins=900;shopOpen(players[0]);1", "secs": 1.5, "shot": "negozio", "post": "document.querySelectorAll('#shopov img').length+' foto, vuote '+[...document.querySelectorAll('#shopov img')].filter(i=>!i.naturalWidth).length"},
+{"name": "slot", "mode": "survival", "map": "mungi", "n": 1, "pick": [0], "secs": 3.2, "ferma": true, "pre": "SURV.wave=3;SURV.brk=99;slotShow(players[0],0);1", "shot": "slot"},
+{"name": "telefono", "mode": "mobile", "map": "park", "n": 1, "pick": [19], "secs": 3, "shot": "telefono"},
+{"name": "canestro", "mode": "basket", "map": "beach", "n": 2, "teams": [0, 1], "pick": [19, 0], "secs": 2, "shot": "basket"},
+{"name": "cambio qualita in partita", "mode": "ffa", "map": "park", "n": 2, "pick": [0, 1], "secs": 1, "pre": "setQuality(0);", "shot": "qualita_0"},
+{"name": "media", "pre": "setQuality(1);1", "secs": 1, "shot": "qualita_1"},
+{"name": "alta", "pre": "setQuality(2);1", "secs": 1, "shot": "qualita_2"}
+]

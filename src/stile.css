@@ -1,0 +1,53 @@
+/* Bilocale Deathmatch — stile dell'interfaccia. Si carica dopo lo stile dentro index.html e lo rifinisce:
+   caratteri da gioco (inclusi in vendor/font), pannelli e pulsanti in rilievo, un colore per ogni modalita'. */
+@font-face{font-family:'Lilita One';src:url(../vendor/font/lilita-one.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Nunito;src:url(../vendor/font/nunito.woff2) format('woff2');font-weight:200 1000;font-display:swap}
+:root{--ink:#140c24;--gold:#ffd23f;--hi:#5b62ea;--lo:#3238a6;--pan:linear-gradient(180deg,rgba(52,46,120,.95),rgba(26,20,66,.95));--big:'Lilita One',Nunito,system-ui,sans-serif}
+html,body{font-family:Nunito,system-ui,sans-serif;font-weight:700}
+h1,h2,h3,#msg,#banner,#bigtx,#help b,#pause b,.btn,.card b,.p .pn,.p .cn,.resh b,#bkscore,.smtop,.ctop,.sres b,.netcode,#netPanel b,.qm{font-family:var(--big);font-weight:400}
+
+/* pulsanti e schede: si sollevano col mouse, si schiacciano al clic */
+.btn,.card{background:linear-gradient(180deg,var(--hi),var(--lo));border:3px solid var(--ink);border-radius:13px;text-shadow:0 2px 0 rgba(0,0,0,.35);
+  box-shadow:0 5px 0 var(--ink),inset 0 2px 0 rgba(255,255,255,.35),inset 0 -5px 0 rgba(0,0,0,.14);transition:transform .09s,box-shadow .09s,filter .09s}
+.btn:hover,.card:hover:not(:disabled){background:linear-gradient(180deg,var(--hi),var(--lo));filter:brightness(1.13);transform:translateY(-2px);box-shadow:0 7px 0 var(--ink),inset 0 2px 0 rgba(255,255,255,.4),inset 0 -5px 0 rgba(0,0,0,.14)}
+.btn:active,.card:active:not(:disabled){transform:translateY(4px);box-shadow:0 1px 0 var(--ink),inset 0 2px 0 rgba(255,255,255,.2)}
+.btn{letter-spacing:.4px} .btn.on,.chip.on{--hi:#ffc637;--lo:#ee8c17;border-color:var(--ink)}
+.card span{font-size:12px;font-weight:700;opacity:.95;line-height:1.35} .card b{font-size:17px;letter-spacing:.4px;line-height:1.1} .card small{font-size:11px;font-weight:800;color:#ffe27a;line-height:1.35}
+.card canvas.mini{background:radial-gradient(ellipse at 50% 78%,#8f9bff 0,#4a50c4 45%,#262a78 100%);border-radius:9px;border:2px solid rgba(0,0,0,.35);box-sizing:border-box}
+.card.map{width:290px} .card.map canvas{border-radius:9px;border:2px solid rgba(0,0,0,.4)}
+.card.rnd{--hi:#b45cf0;--lo:#6f2bb5;border-style:solid} .card:disabled{filter:grayscale(.9)}
+.padf{outline-offset:4px}
+
+/* menu */
+#menu{background:radial-gradient(ellipse at 50% -12%,#7c55f5 0,#40299f 42%,#180f44 100%);gap:16px}
+#menu::before{content:'';position:fixed;inset:-40%;z-index:-1;pointer-events:none;opacity:.07;background:repeating-conic-gradient(from 0deg at 50% 38%,#fff 0 7deg,transparent 7deg 20deg);animation:raggi 90s linear infinite}
+@keyframes raggi{to{transform:rotate(360deg)}}
+#menu>:nth-child(1){margin-top:auto}
+#menu h1{font-size:clamp(30px,6.2vw,70px);letter-spacing:1.5px;color:var(--gold);text-shadow:0 3px 0 #c25b0b,0 6px 0 #8a3a05,0 12px 18px rgba(0,0,0,.45)}
+#menu h2{font-size:clamp(17px,2.2vw,25px);text-shadow:0 3px 0 rgba(0,0,0,.4)}
+#menu .row,#menu .grid{gap:14px}
+#menu .card.mode{position:relative;width:330px;min-height:112px;padding:14px 16px 16px 84px;overflow:hidden;border-radius:17px}
+#menu .card.mode::before{content:var(--ic,'🎮');position:absolute;left:12px;top:50%;width:58px;height:58px;margin-top:-30px;display:grid;place-items:center;font-size:33px;line-height:1;border-radius:15px;background:rgba(0,0,0,.2);box-shadow:inset 0 3px 0 rgba(0,0,0,.18)}
+#menu .card.mode b{font-size:20px} #menu .card.mode span{font-size:12px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden} #menu .card.mode:is(:hover,.padf,:focus-visible) span{-webkit-line-clamp:unset}
+[data-mode=ffa]{--hi:#ff6a55;--lo:#d42a3c;--ic:'⚔️'} [data-mode=team]{--hi:#3fa9ff;--lo:#1763d6;--ic:'🛡️'} [data-mode=koth]{--hi:#ffc637;--lo:#ee8c17;--ic:'👑'}
+[data-mode=survival]{--hi:#6fd64a;--lo:#26953a;--ic:'👽'} [data-mode=mobile]{--hi:#49cf9a;--lo:#12866b;--ic:'📱'} [data-mode=tower]{--hi:#ffa53d;--lo:#c9571a;--ic:'🍺'} [data-mode=mobiletower]{--hi:#e79355;--lo:#a1492a;--ic:'📱'} [data-mode=basket]{--hi:#ff7fc0;--lo:#c62f86;--ic:'🏀'}
+.sub{font-size:13px;font-weight:700} .ctl,.res{background:var(--pan);border:3px solid var(--ink);border-radius:15px;box-shadow:0 5px 0 rgba(10,5,24,.55)} .ctl h3{color:var(--gold);font-size:19px}
+
+/* in partita */
+.p{border-radius:13px;box-shadow:0 4px 0 rgba(10,5,24,.55),inset 0 2px 0 rgba(255,255,255,.2)} .p .pn{border-radius:7px;padding:1px 7px} .p .cn{letter-spacing:.3px;font-size:16px;text-shadow:0 2px 0 rgba(0,0,0,.5)}
+.p .hpb{height:11px;border-radius:6px;box-shadow:inset 0 0 0 2px rgba(10,5,24,.7)} .p .pi,.p small{font-weight:800}
+#hud.many .p .cn{font-size:13px}
+#banner,.fe,#toast{background:var(--pan);border:2px solid var(--ink);border-radius:12px;box-shadow:0 3px 0 rgba(10,5,24,.5)} #banner{letter-spacing:.3px;font-size:16px;padding:5px 16px} .fe{font-weight:800}
+#help{background:linear-gradient(180deg,rgba(40,32,96,.94),rgba(18,12,48,.96));border-top:3px solid var(--ink);font-weight:700} #help b{letter-spacing:1px;font-size:18px}
+#msg{font-weight:400;-webkit-text-stroke:.16em var(--ink);paint-order:stroke fill;text-shadow:0 .09em 0 var(--ink);letter-spacing:1px}
+#pause{background:radial-gradient(ellipse at 50% 42%,rgba(72,48,180,.6),rgba(12,6,32,.86))} #pause b{color:var(--gold);letter-spacing:3px;text-shadow:0 3px 0 #c25b0b,0 7px 0 #8a3a05}
+#title h1{font-family:var(--big);font-weight:400} #netPanel{background:var(--pan);border:3px solid var(--ink);border-radius:13px} .netcode{border-radius:12px;border-color:var(--ink)} .chip{font-weight:800;background:linear-gradient(180deg,#5b62ea,#3238a6);border-color:var(--ink)} .chip.on{background:linear-gradient(180deg,#ffc637,#ee8c17)}
+#bkscore{border:3px solid var(--ink);border-radius:13px}
+
+/* negozio, slot e scommesse tengono i loro colori */
+#shopov .btn{--hi:#d6308f;--lo:#8a0050} #shopov .tab.on{background:#fff;text-shadow:none} #shopov .it{--hi:#6a1250;--lo:#34032a} #shopov #backTop{--hi:#ff5c5c;--lo:#c40f1f} #betov .bq{--hi:#2f7d4a;--lo:#174a2a} #betov h3{font-family:inherit;font-weight:800}
+
+@media (max-height:520px){ #menu{gap:9px!important} #menu .card.mode{width:250px;min-height:0;padding:9px 10px 11px 56px} #menu .card.mode::before{width:38px;height:38px;margin-top:-20px;left:9px;font-size:22px;border-radius:10px} #menu .card.mode b{font-size:15px} #menu .card.mode span{font-size:10px;-webkit-line-clamp:3} .card b{font-size:14px} .card.map{width:215px} }
+body.mobile.netc #hud{padding-left:calc(146px + env(safe-area-inset-left,0px))}   /* a sinistra c'e' "Esci dalla stanza" */
+body.mobile #hud .p{box-shadow:none;border-radius:9px} body.mobile #hud .p .cn{font-size:12px} body.mobile #hud .p .hpb{height:6px} body.mobile #banner,body.mobile #toast{font-size:11px;box-shadow:none;padding:2px 9px}
+@media (prefers-reduced-motion:reduce){ #menu::before{animation:none} .btn,.card{transition:none} }

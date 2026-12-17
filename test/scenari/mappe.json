@@ -1,0 +1,22 @@
+[
+{"mode": "ffa", "map": "bilocale", "n": 4, "pick": [0, 1, 2, 24], "teams": [0, 1, 0, 1], "secs": 1.5, "pre": "SURV.brk=99;TD.brk=99;itemTimer=99;", "shot": "mappa_bilocale"},
+{"mode": "ffa", "map": "stone", "n": 4, "pick": [0, 1, 2, 24], "teams": [0, 1, 0, 1], "secs": 1.5, "pre": "SURV.brk=99;TD.brk=99;itemTimer=99;", "shot": "mappa_stone"},
+{"mode": "ffa", "map": "alien", "n": 4, "pick": [0, 1, 2, 24], "teams": [0, 1, 0, 1], "secs": 1.5, "pre": "SURV.brk=99;TD.brk=99;itemTimer=99;", "shot": "mappa_alien"},
+{"mode": "ffa", "map": "ship", "n": 4, "pick": [0, 1, 2, 24], "teams": [0, 1, 0, 1], "secs": 1.5, "pre": "SURV.brk=99;TD.brk=99;itemTimer=99;", "shot": "mappa_ship"},
+{"mode": "ffa", "map": "park", "n": 4, "pick": [0, 1, 2, 24], "teams": [0, 1, 0, 1], "secs": 1.5, "pre": "SURV.brk=99;TD.brk=99;itemTimer=99;", "shot": "mappa_park"},
+{"mode": "ffa", "map": "cock", "n": 4, "pick": [0, 1, 2, 24], "teams": [0, 1, 0, 1], "secs": 1.5, "pre": "SURV.brk=99;TD.brk=99;itemTimer=99;", "shot": "mappa_cock"},
+{"mode": "ffa", "map": "villa", "n": 4, "pick": [0, 1, 2, 24], "teams": [0, 1, 0, 1], "secs": 1.5, "pre": "SURV.brk=99;TD.brk=99;itemTimer=99;", "shot": "mappa_villa"},
+{"mode": "ffa", "map": "iper", "n": 4, "pick": [0, 1, 2, 24], "teams": [0, 1, 0, 1], "secs": 1.5, "pre": "SURV.brk=99;TD.brk=99;itemTimer=99;", "shot": "mappa_iper"},
+{"mode": "ffa", "map": "porto", "n": 4, "pick": [0, 1, 2, 24], "teams": [0, 1, 0, 1], "secs": 1.5, "pre": "SURV.brk=99;TD.brk=99;itemTimer=99;", "shot": "mappa_porto"},
+{"mode": "ffa", "map": "parch", "n": 4, "pick": [0, 1, 2, 24], "teams": [0, 1, 0, 1], "secs": 1.5, "pre": "SURV.brk=99;TD.brk=99;itemTimer=99;", "shot": "mappa_parch"},
+{"mode": "ffa", "map": "mola", "n": 4, "pick": [0, 1, 2, 24], "teams": [0, 1, 0, 1], "secs": 1.5, "pre": "SURV.brk=99;TD.brk=99;itemTimer=99;", "shot": "mappa_mola"},
+{"mode": "survival", "map": "morioh", "n": 4, "pick": [0, 1, 2, 24], "teams": [0, 1, 0, 1], "secs": 1.5, "pre": "SURV.brk=99;TD.brk=99;itemTimer=99;", "shot": "mappa_morioh"},
+{"mode": "basket", "map": "amaz", "n": 4, "pick": [0, 1, 2, 24], "teams": [0, 1, 0, 1], "secs": 1.5, "pre": "SURV.brk=99;TD.brk=99;itemTimer=99;", "shot": "mappa_amaz"},
+{"mode": "basket", "map": "beach", "n": 4, "pick": [0, 1, 2, 24], "teams": [0, 1, 0, 1], "secs": 1.5, "pre": "SURV.brk=99;TD.brk=99;itemTimer=99;", "shot": "mappa_beach"},
+{"mode": "basket", "map": "tony", "n": 4, "pick": [0, 1, 2, 24], "teams": [0, 1, 0, 1], "secs": 1.5, "pre": "SURV.brk=99;TD.brk=99;itemTimer=99;", "shot": "mappa_tony"},
+{"mode": "survival", "map": "valzombie", "n": 4, "pick": [0, 1, 2, 24], "teams": [0, 1, 0, 1], "secs": 1.5, "pre": "SURV.brk=99;TD.brk=99;itemTimer=99;", "shot": "mappa_valzombie"},
+{"mode": "tower", "map": "parcogiochi", "n": 4, "pick": [0, 1, 2, 24], "teams": [0, 1, 0, 1], "secs": 1.5, "pre": "SURV.brk=99;TD.brk=99;itemTimer=99;", "shot": "mappa_parcogiochi"},
+{"mode": "survival", "map": "mungi", "n": 4, "pick": [0, 1, 2, 24], "teams": [0, 1, 0, 1], "secs": 1.5, "pre": "SURV.brk=99;TD.brk=99;itemTimer=99;", "shot": "mappa_mungi"},
+{"mode": "tower", "map": "villaggio", "n": 4, "pick": [0, 1, 2, 24], "teams": [0, 1, 0, 1], "secs": 1.5, "pre": "SURV.brk=99;TD.brk=99;itemTimer=99;", "shot": "mappa_villaggio"},
+{"mode": "tower", "map": "japigia", "n": 4, "pick": [0, 1, 2, 24], "teams": [0, 1, 0, 1], "secs": 1.5, "pre": "SURV.brk=99;TD.brk=99;itemTimer=99;", "shot": "mappa_japigia"}
+]

@@ -1,47 +1,29 @@
 // Render di personaggi, boss, acquistabili di "Difendi la birra" e mappe, con draw call e triangoli di ciascuno.
 // Uso (dalla cartella del progetto):  node strumenti/render-grafiche.mjs
 // Serve Google Chrome installato (percorso diverso: variabile CHROME). Scrive le immagini in Grafiche/ e l'indice Grafiche/README.md.
-import http from 'http'; import fs from 'fs'; import path from 'path'; import os from 'os'; import { spawn } from 'child_process'; import { fileURLToPath } from 'url';
-const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'), OUT=path.join(ROOT,'Grafiche');
-const CHROME=process.env.CHROME||['C:/Program Files/Google/Chrome/Application/chrome.exe','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome','/usr/bin/google-chrome'].find(p=>fs.existsSync(p));
-const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+import fs from 'fs'; import path from 'path';
+import { serve, chrome, page, sleep, ROOT } from '../test/browser.mjs';
+const OUT=path.join(ROOT,'Grafiche');
 const slug=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'').toLowerCase();
 
-// server statico della cartella del gioco
-const MIME={'.html':'text/html','.js':'text/javascript','.png':'image/png','.webmanifest':'application/manifest+json'};
-const srv=http.createServer((q,r)=>{ const f=path.join(ROOT,decodeURIComponent(q.url.split('?')[0])==='/'?'index.html':decodeURIComponent(q.url.split('?')[0]));
-  if(!f.startsWith(ROOT)||!fs.existsSync(f)||fs.statSync(f).isDirectory()){ r.writeHead(404); return r.end(); } r.writeHead(200,{'Content-Type':MIME[path.extname(f)]||'application/octet-stream'}); fs.createReadStream(f).pipe(r); });
-await new Promise(r=>srv.listen(0,'127.0.0.1',r)); const PORT=srv.address().port;
-const prof=fs.mkdtempSync(path.join(os.tmpdir(),'bdm-render-')), DBG=9300+Math.floor(Math.random()*500);
-const ch=spawn(CHROME,['--headless=new',`--remote-debugging-port=${DBG}`,`--user-data-dir=${prof}`,'--use-angle=swiftshader','--enable-unsafe-swiftshader','--hide-scrollbars','about:blank'],{stdio:'ignore'});
-let tabs; for(let i=0;i<60;i++){ try{ tabs=await (await fetch(`http://127.0.0.1:${DBG}/json`)).json(); break; }catch(e){ await sleep(250); } }
-const ws=new WebSocket(tabs.find(x=>x.type==='page').webSocketDebuggerUrl); await new Promise(r=>ws.onopen=r);
-let id=0; const pend=new Map(), errs=[];
-ws.onmessage=e=>{ const m=JSON.parse(e.data); if(m.id&&pend.has(m.id)){ pend.get(m.id)(m); pend.delete(m.id); } if(m.method==='Runtime.exceptionThrown') errs.push(m.params.exceptionDetails.exception?.description); };
-const send=(method,params={})=>new Promise(r=>{ const i=++id; pend.set(i,r); ws.send(JSON.stringify({id:i,method,params})); });
-const ev=async ex=>{ const r=await send('Runtime.evaluate',{expression:ex,returnByValue:true,awaitPromise:true}); if(r.result.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description); return r.result.result.value; };
-const done=()=>{ try{ws.close();}catch(_){} ch.kill(); srv.close(); try{fs.rmSync(prof,{recursive:true,force:true});}catch(_){} };
+const srv=await serve(), ch=await chrome(), pg=await page(ch.port,`http://127.0.0.1:${srv.address().port}/`,{w:1600,h:1000}), {ev,send,errors:errs}=pg;
 
 try{
-await send('Runtime.enable'); await send('Page.enable');
-await send('Emulation.setDeviceMetricsOverride',{width:1600,height:1000,deviceScaleFactor:1,mobile:false});
-await send('Page.navigate',{url:`http://127.0.0.1:${PORT}/index.html`}); await sleep(6000);
-
 // ---------- modelli: renderer a parte, sfondo sfumato e didascalia con le misure ----------
-await ev(`(()=>{ if(typeof titleOn!=='undefined'&&titleOn) titleClose();
-  const S=1024, r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true}); r.setPixelRatio(1); r.setSize(S,S,false);
-  r.outputEncoding=THREE.sRGBEncoding; r.toneMapping=THREE.ACESFilmicToneMapping; r.toneMappingExposure=1.1; r.setClearColor(0,0);
-  r.shadowMap.enabled=true; r.shadowMap.type=THREE.PCFSoftShadowMap;
-  const sc=new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xffffff,0x6a6f88,.95));
-  const key=new THREE.DirectionalLight(0xffffff,1.15); key.position.set(3,6,5); key.castShadow=true; key.shadow.mapSize.set(2048,2048); key.shadow.bias=-.0005; key.shadow.normalBias=.02; sc.add(key,key.target);
-  const rim=new THREE.DirectionalLight(0xcfe3ff,.45); rim.position.set(-4,3,-4); sc.add(rim);
+await ev(`(async()=>{ if(titleOn) titleClose(); qAuto=false; setQuality(2);
+  const S=1024, r=new THREE.WebGPURenderer({antialias:true,alpha:true,forceWebGL:true}); await r.init(); r.setPixelRatio(1); r.setSize(S,S,false);
+  r.toneMapping=THREE.ACESFilmicToneMapping; r.toneMappingExposure=1.1; r.setClearColor(0,0);
+  r.shadowMap.enabled=true; r.shadowMap.type=THREE.PCFShadowMap;
+  const sc=new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xffffff,0x6a6f88,.95*LUX));
+  const key=new THREE.DirectionalLight(0xffffff,1.15*LUX); key.position.set(3,6,5); key.castShadow=true; key.shadow.mapSize.set(2048,2048); key.shadow.bias=-.0005; key.shadow.normalBias=.02; sc.add(key,key.target);
+  const rim=new THREE.DirectionalLight(0xcfe3ff,.45*LUX); rim.position.set(-4,3,-4); sc.add(rim);
   const floor=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.ShadowMaterial({opacity:.28})); floor.rotation.x=-Math.PI/2; floor.receiveShadow=true; sc.add(floor);
   const cam=new THREE.PerspectiveCamera(26,1,.05,500);
-  // misure del modello cosi' come sta in partita: mesh visibili = draw call (passata colore); quelle che fanno ombra si ridisegnano nella mappa delle ombre
-  const stat=g=>{ let dc=0,sh=0,tri=0; g.updateMatrixWorld(true); g.traverseVisible(o=>{ if(!(o.isMesh||o.isSprite||o.isLine||o.isPoints)) return; dc++; if(o.isMesh&&o.castShadow) sh++;
+  // misure del modello cosi' come sta in partita: mesh visibili = draw call (passata colore, senza il contorno); quelle che fanno ombra si ridisegnano nella mappa delle ombre
+  const stat=g=>{ let dc=0,sh=0,tri=0; g.updateMatrixWorld(true); g.traverseVisible(o=>{ if(o.userData.outl||!(o.isMesh||o.isSprite||o.isLine||o.isPoints)) return; dc++; if(o.isMesh&&o.castShadow) sh++;
     const gg=o.geometry; if(o.isMesh&&gg){ const n=(gg.index?gg.index.count:gg.attributes.position.count)/3; tri+=n*(o.isInstancedMesh?o.count:1); } }); return {dc,sh,tri:Math.round(tri)}; };
   window.__R={S,r,sc,cam,key,floor,stat,
-    shot(o,title,sub){ const s=stat(o); sc.add(o); o.updateMatrixWorld(true);
+    shot(o,title,sub){ const s=stat(o); GFX.stylize(o); sc.add(o); o.updateMatrixWorld(true);
       // ingombro: per le InstancedMesh conta ogni istanza (il bounding box della geometria e' quello di un solo cubetto)
       const bb=new THREE.Box3(), im=new THREE.Matrix4(); o.traverseVisible(c=>{ if(!(c.isMesh&&c.geometry)) return; c.geometry.computeBoundingBox(); const g0=c.geometry.boundingBox;
         if(c.isInstancedMesh){ for(let i=0;i<c.count;i++){ c.getMatrixAt(i,im); im.premultiply(c.matrixWorld); const b=g0.clone().applyMatrix4(im); if(isFinite(b.min.x)) bb.union(b); } }
@@ -96,12 +78,11 @@ await ev(`(()=>{ qAuto=false; setQuality(2); for(const id of ['menu','help','hud
 const maps=await ev(`Object.entries(MAPS).map(([k,m])=>[k,m.name,m.basketOnly?'solo Basket':m.coopOnly?'solo cooperative':m.big?'gigante':'normale'])`);
 for(const [k,n,tipo] of maps){
   const s=await ev(`(()=>{ const M=MAPS['${k}']; if(M.basketOnly) bkMapSize('${k}',2); buildMap('${k}'); if(M.basketOnly){ bkStart(); } setView();
-    renderer.shadowMap.needsUpdate=true; renderScene();
-    const se=renderer.shadowMap.enabled; renderer.shadowMap.enabled=false; renderer.info.autoReset=false; renderer.info.reset(); renderScene();
-    const calls=renderer.info.render.calls, tri=renderer.info.render.triangles; renderer.shadowMap.enabled=se; renderer.info.autoReset=true;
+    setQuality(0); renderer.info.autoReset=false; renderer.info.reset(); renderScene();
+    const calls=renderer.info.render.drawCalls, tri=renderer.info.render.triangles; renderer.info.autoReset=true; setQuality(2);
     let sh=0; scene.traverseVisible(o=>{ if(o.isMesh&&o.castShadow) sh++; });
     document.getElementById('rlab').innerHTML='<span style="color:#ffd54f;font-size:30px;font-weight:900">'+M.name+'</span><span>'+calls+' draw call (+'+sh+' ombre) · '+tri.toLocaleString('it-IT')+' triangoli · '+W+'×'+H+' m</span>';
-    renderer.shadowMap.needsUpdate=true; return {calls,sh,tri,W,H}; })()`);
+    sunL.shadow.needsUpdate=true; return {calls,sh,tri,W,H}; })()`);
   await sleep(700);
   const shot=await send('Page.captureScreenshot',{format:'webp',quality:90});
   const f=path.join(OUT,'Mappe',slug(n)+'.webp'); fs.writeFileSync(f,Buffer.from(shot.result.data,'base64'));
@@ -121,6 +102,7 @@ Render dei modelli del gioco, con le misure di quanto pesano. Generati da \`stru
 **Come leggere le misure**
 - **Draw call**: quante volte la scheda video disegna il modello a ogni frame (dopo l'unione delle mesh statiche fatta dal gioco). È la misura che conta di più per le prestazioni.
 - **+ ombre**: draw call in più per la mappa delle ombre (solo con qualità MEDIA o ALTA).
+- Le draw call sono quelle della qualità BASSA. In MEDIA e ALTA personaggi, boss e nemici hanno anche il contorno nero, che ridisegna ogni mesh una seconda volta; in ALTA c'è in più la passata per l'ombra negli angoli.
 - **Triangoli**: quanti poligoni ha il modello. Pesano molto meno delle draw call.
 - Riferimento: una partita di Sopravvivenza a Mola con 4 giocatori fa circa 130 draw call e 12.400 triangoli a frame. Limiti consigliati: personaggio fino a ~25-30 draw call e ~10.000 triangoli, boss fino a ~40 draw call e ~15.000 triangoli.
 - Per le **mappe** le misure sono quelle dell'intera scena vuota (senza giocatori), vista come in partita.
@@ -151,4 +133,4 @@ fs.writeFileSync(path.join(OUT,'README.md'),md);
 console.log(`\nFatto: ${res.Personaggi.length} personaggi, ${res.Boss.length} boss, ${res.Acquistabili.length} acquistabili, ${res.Mappe.length} mappe.`);
 if(errs.length) console.log('Errori nella pagina:\n'+errs.slice(0,10).join('\n'));
 }catch(e){ console.error('ERRORE:',e.message); process.exitCode=1; }
-finally{ done(); }
+finally{ await ch.close(); srv.close(); process.exit(); }

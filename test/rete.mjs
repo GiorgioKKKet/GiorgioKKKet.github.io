@@ -1,0 +1,26 @@
+// Partita in rete: una pagina fa da host (PC), l'altra da telefono. Il collegamento PeerJS e' sostituito da un BroadcastChannel,
+// quindi il test non usa internet: controlla i messaggi del gioco, non l'aggancio PeerJS.   node test/rete.mjs [cartella]
+import path from 'node:path';
+import { serve, chrome, page, sleep, ROOT } from './browser.mjs';
+const OUT = process.argv[2] || path.join(ROOT, 'test/out'), srv = await serve(), c = await chrome(), url = `http://127.0.0.1:${srv.address().port}/`;
+const host = await page(c.port, url), tel = await page(c.port, url, { w: 844, h: 390, dpr: 2, touch: true });
+for (const p of [host, tel]) await p.send('Emulation.setFocusEmulationEnabled', { enabled: true });
+const CONN = (io, oi) => `window.__c=(()=>{ const out=new BroadcastChannel('${io}'), inn=new BroadcastChannel('${oi}'), h={}; const c={peer:'prova',open:true,on(e,f){(h[e]??=[]).push(f)},send(d){out.postMessage(JSON.parse(JSON.stringify(d)))},close(){},go(e,d){(h[e]||[]).forEach(f=>f(d))}}; inn.onmessage=m=>c.go('data',m.data); return c; })();`;
+let bad = 0; const ok = (n, v, x = '') => { if (!v) bad++; console.log(v ? 'ok  ' : 'FAIL', n, x); };
+const until = async (p, e, ms = 8000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await p.ev(e)) return true; await sleep(60); } return false; };
+await tel.ev(`titleClose();${CONN('t2h', 'h2t')}NET.conn=__c;NET.client=true;__c.on('data',clientData);1`);
+await host.ev(`titleClose();NET_ROLE='host';NET.host=true;NET.ev=[];NET.code='TEST';${CONN('h2t', 't2h')}hostConn(__c);__c.go('open');1`);
+ok('il telefono riceve il posto', await until(tel, 'NET.slot===1'));
+for (const [mode, map, n, pre] of [['ffa', 'mola', 2, ''], ['ffa', 'ship', 8, ''], ['survival', 'mungi', 2, 'SURV.wave=9;SURV.brk=.1;'], ['basket', 'beach', 2, '']]) {
+  await host.ev(`(()=>{if(started)backToMenu();Object.assign(menu,{mode:'${mode}',map:'${map}',n:${n},teams:null,pick:[2,16,17,4,10,13,14,9].slice(0,${n})});startGame();cdT=0;${pre}return 1})()`);
+  ok(`${map}: il telefono entra in partita`, await until(tel, `NET.view&&mapKey==='${map}'&&players[1].active`));
+  const x0 = await host.ev('players[1].x+","+players[1].z');
+  await tel.ev(`window.__i=setInterval(()=>__c.send({k:'i',mx:${mode === 'basket' ? '-1' : '.7'},mz:.7,fire:1,aim:1,aa:1,tap:0,sp:0,pa:0,da:0,em:-1,emN:0}),50);1`); await sleep(1500);
+  await tel.shot(path.join(OUT, `rete_${map}_telefono.png`)); await host.shot(path.join(OUT, `rete_${map}_host.png`));
+  ok(`${map}: il telefono muove il suo personaggio`, await host.ev('players[1].x+","+players[1].z') !== x0); await tel.ev('clearInterval(__i);1');
+  await sleep(400); const d = await Promise.all([host, tel].map(p => p.ev('JSON.stringify(players.filter(p=>p.active).map(p=>[p.ci,+p.x.toFixed(1),+p.z.toFixed(1)]))'))), [a, b] = d.map(JSON.parse);
+  ok(`${map}: stessi giocatori e posizioni`, a.length === b.length && a.every((p, i) => p[0] === b[i][0] && Math.hypot(p[1] - b[i][1], p[2] - b[i][2]) < 1.2), d.join(' | ').slice(0, 160));
+}
+await host.ev('backToMenu();1'); ok('a fine partita il telefono torna in attesa', await until(tel, '!NET.view'));
+for (const [n, p] of [['host', host], ['telefono', tel]]) ok(`nessun errore: ${n}`, !p.errors.length, p.errors.slice(0, 3).join(' ; ').slice(0, 600));
+console.log(bad ? bad + ' problemi' : 'tutto ok'); await c.close(); srv.close(); process.exit(bad ? 1 : 0);
