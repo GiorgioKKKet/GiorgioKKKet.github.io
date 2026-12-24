@@ -5675,13 +5675,13 @@ return {has:n=>!!BUILD[n],build,mk:(n,sc,opt)=>{V=.1*sc;return EXTRA[n](opt);}};
 })();
 
 // ================= INPUT =================
-const down=new Set();
+const down=new Set(), fresh=new Set();   // fresh: solo le pressioni vere, senza la ripetizione automatica del tasto
 addEventListener('keydown',e=>{
   if(e.code.startsWith('Arrow')||e.code==='Space') e.preventDefault();
-  down.add(e.code);
+  down.add(e.code); if(!e.repeat) fresh.add(e.code);
 });
-addEventListener('keyup',e=>down.delete(e.code));
-addEventListener('blur',()=>down.clear());
+addEventListener('keyup',e=>{ down.delete(e.code); fresh.delete(e.code); });
+addEventListener('blur',()=>{ down.clear(); fresh.clear(); });
 // ================= COMANDI TOUCH (modalita' mobile, solo P1) =================
 // sinistra: joystick che compare dove appoggi il pollice · destra: trascina per mirare e sparare, tocco veloce = mira automatica
 let MOBILE=false;
@@ -5981,11 +5981,15 @@ function spawn(kind,x,z,ang,owner,gen){
   const big=owner&&owner.rageTimer>0; if(big) m.scale.multiplyScalar(1.7);
   const b={kind,s,x,z,ang,dx:Math.sin(ang),dz:Math.cos(ang),owner,mesh:m,life:s.life,t:0,hit:new Set(),gen:gen||0,r:s.r*(big?1.6:1)};
   if(s.lob) b.ghost=true; if(owner?.rangeMul) b.life*=owner.rangeMul*(owner.onTur?1.3:1);
+  if(ITK!==1){ b.ik=ITK; b.dk=ITK; }
   projectiles.push(b); if(s.born) s.born(b); if(!(gen>0)) netEv('p',kind,r2(x),r2(z),r2(ang),owner?owner.id:-1,0); return b;   // i pezzi che si sdoppiano li ricrea il client da solo
 }
+// danno degli oggetti raccolti: in Sopravvivenza +20% ogni 5 ondate (dalla quinta), in Difendi la birra +50% per ogni "Migliora oggetti"; ITK vale mentre si lavora su un colpo sparato con un oggetto
+let ITK=1;
+const itemK=()=>MODE==='survival'?1+.2*Math.floor(SURV.wave/5):MODE==='tower'?1+.5*(TD.up.items||0):1;
 function updateProjectiles(dt,only){
   for(let i=projectiles.length-1;i>=0;i--){
-    const b=projectiles[i],s=b.s; if(only&&b.owner!==only) continue; SPX=b.special||s.special?1:0; b.t+=dt; b.life-=dt;
+    const b=projectiles[i],s=b.s; if(only&&b.owner!==only) continue; SPX=b.special||s.special?1:0; ITK=b.ik||1; b.t+=dt; b.life-=dt;
     // fermo e attaccato (panzerotto di Olimpia): segue il bersaglio finche' non esplode
     if(b.stuck){ b.fuse-=dt; const T=b.stuck.tgt; if(T&&!T.dead){b.x=T.x+b.stuck.ox;b.z=T.z+b.stuck.oz;}
       b.mesh.position.x=b.x; b.mesh.position.z=b.z; if(s.tick) s.tick(b);
@@ -6039,7 +6043,7 @@ function updateProjectiles(dt,only){
     if(dead&&s.onStop&&s.onStop(b,tgt)) dead=false;   // invece di sparire cambia stato (si attacca, torna indietro, cade a terra...)
     if(dead){ if(s.end) s.end(b); scene.remove(b.mesh); projectiles.splice(i,1); if(s.gone) s.gone(b); }
   }
-  SPX=0;
+  SPX=0; ITK=1;
 }
 // ---- scia d'olio (cosce di pollo di Phorno): chi ci passa sopra scivola per 1.6 s; Phorno e i compagni no ----
 const oils=[], OIL_W=.55;
@@ -6091,7 +6095,7 @@ const SPK=(()=>{ const N=600, {sprite,pos:P,col:C}=GFX.sparkSprites(N), pos=P.ar
 function fxAdd(x,z,R,c,y=.5,life=.35){if(NETON()&&!NET.allow)return;netEv('fx',r2(x),r2(z),r2(R),c,r2(y),r2(life));if(R>=.85&&qLevel>0)SPK.burst(x,y,z,Math.min(26,6+R*7|0),c,1.5+R*1.6,2.5+R);if(fx.length>160)return;const m=fxMesh('s');m.material.color.setHex(c);m.material.opacity=.8;m.position.set(x,y,z);m.scale.setScalar(R*.3);scene.add(m);fx.push({m,t:0,R,L:life});}
 function updateFx(dt){for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.t+=dt;const k=f.t/(f.L||.35);if(k>=1){scene.remove(f.m);fx.splice(i,1);const pk=f.m.userData.pool;if(pk)FXPOOL[pk].push(f.m);else f.m.material.dispose();continue;}f.m.scale.setScalar(f.R*(.3+.7*k));f.m.material.opacity=.8*(1-k);}}
 function explode(x,z,owner,R,dmg,col){
-  if(owner&&owner.rageTimer>0) R*=1.35;
+  if(owner&&owner.rageTimer>0) R*=1.35; dmg*=ITK;
   fxAdd(x,z,R,col||0xff9800);
   for(const q of players){ if(!q.active||q.dead) continue; const d=Math.hypot(q.x-x,q.z-z); if(d<R) q.hurt(Math.round(dmg*(1-.5*d/R)*(q===owner?.3:1)),owner); }
   for(const m of minions){ if(m.dead) continue; if(m.lf>.5?minionDist(m,x,z)<R:Math.hypot(m.x-x,m.z-z)<R) minionHit(m,dmg,owner); }
@@ -6635,9 +6639,8 @@ function blockMesh(){ const g=new THREE.Group();   // sbarra bianca e rossa, due
   [-1,1].forEach(s=>{ const c=copMesh(); c.position.set(s*1.55,0,.35); c.rotation.y=-s*.5; g.add(c); });
   const l1=new THREE.Mesh(sphM,new THREE.MeshBasicMaterial({color:0x2962ff,toneMapped:false})), l2=new THREE.Mesh(sphM,new THREE.MeshBasicMaterial({color:0xff1744,toneMapped:false}));
   l1.scale.setScalar(.12); l2.scale.setScalar(.12); l1.position.set(-1.2,.98,0); l2.position.set(1.2,.98,0); l1.userData.keep=l2.userData.keep=1; g.add(l1,l2); g.userData.l=[l1,l2]; shadowize(g); return g; }
-function globalClear(full=true){ slotClear(); if(mapKey!=='cock') cockClear(); for(const b of BOLTS) scene.remove(b.m); BOLTS.length=0; TS.t=0; if(TS.p) tsVis(false); TS.p=null; SJ.t=0; SJ.p=null; OILMAP.t=0; if(OILMAP.m) scene.remove(OILMAP.m); for(const T of TRAPS){ T.t=0; if(T.m) scene.remove(T.m); T.m=null; T.in.clear(); } allyClear(!full); fireClear(); moleWarnClear(); }
+function globalClear(full=true){ slotClear(); if(mapKey!=='cock') cockClear(); for(const b of BOLTS) scene.remove(b.m); BOLTS.length=0; TS.t=0; if(TS.p) tsVis(false); TS.p=null; SJ.t=0; SJ.p=null; OILMAP.t=0; if(OILMAP.m) scene.remove(OILMAP.m); for(const T of TRAPS){ T.t=0; if(T.m) scene.remove(T.m); T.m=null; T.in.clear(); } allyClear(!full); fireClear(); }
 function globalUpdate(dt){
-  moleWarnUpdate(dt);
   if(TS.t>0){ TS.t-=dt; if(TS.t<=0){ tsVis(false); TS.p=null; SFX.play('tick'); } }
   if(SJ.t>0){ SJ.t-=dt; if(SJ.t<=0) SJ.p=null; if(COOP()&&!NETON()) for(const m of minions) if(!m.dead&&!m.ally) m.slowT=Math.max(m.slowT||0,.2);
     if(Math.random()<dt*6) for(const p of players) if(p.active&&!p.dead&&sjDancer(p)) popText(p.x+(Math.random()-.5),2+Math.random(),p.z,'♪','#fff59d',.6); }
@@ -7005,7 +7008,7 @@ const STC=new Set();   // caselle occupate da costruzioni: bloccano il passo ma 
 const TD_ST=[];
 const BUILD_K={
   tur:{n:'Torretta',d:'Spara da sola ai nemici vicini. Non fortissima, ma non si stanca mai.',cost:120,hp:200,col:0x546e7a},
-  wall:{n:'Muretto',d:'Basso e lungo 2 caselle: ferma i nemici ma ci spari sopra.',cost:40,hp:260,col:0xbcaaa4},
+  wall:{n:'Muretto',d:'Basso e lungo 2 caselle: ferma i nemici ma ci spari sopra.',cost:40,hp:390,col:0xbcaaa4},
   volcano:{n:'Vulcano',d:'Erutta palle di lava sui nemici intorno e li lascia bruciare.',cost:280,hp:320,col:0x5d4037},
   pylon:{n:'Allaccio abusivo',d:'Un palo della luce collegato a caso: fulmina fino a tre nemici alla volta.',cost:240,hp:220,col:0x90a4ae},
 };
@@ -7015,7 +7018,7 @@ const BOT_K={
   mafia:{n:'Mafiosi italo-americani',d:'Due picciotti col mitra a tamburo. Raffiche corte.',cost:170,k:'mafia',n_:2},
   wizard:{n:'Mago sul cinghiale',d:'Corre in giro sul suo cinghiale e lancia sfere magiche che esplodono.',cost:210,k:'wizard',n_:1},
   dragon:{n:'Drago medievale',d:'Cammina a terra e brucia i nemici col fiato viola. Robusto, ma i nemici lo possono colpire. Costa caro.',cost:360,k:'dragon',n_:1},
-  lino:{n:'Lino Sassanelli',d:'Ubriaco fradicio: va alla birra e la riempie di 5 vita al secondo per 60 secondi. I nemici lo possono colpire!',cost:200,k:'lino',n_:1},
+  lino:{n:'Lino Sassanelli',d:'Ubriaco fradicio: va alla birra e la riempie di 5 vita al secondo per 80 secondi. I nemici lo possono colpire!',cost:200,k:'lino',n_:1},
 };
 // prezzo dei bot: +50% se chi compra ha gia' in campo, vivo, un bot dello stesso tipo (si conta per ogni tipo di bot, non sul totale)
 function botCost(k){ return BOT_K[k].cost; }
@@ -7031,6 +7034,7 @@ const UPG_K={
   shp:{n:'Costruzioni blindate',d:'+30% vita alle costruzioni (anche a quelle già piazzate).',cost:160,max:5},
   ally:{n:'Alleati più forti',d:'+25% vita e danni agli alleati comprati da adesso.',cost:150,max:5},
   fix:{n:'Ripara le costruzioni',d:'Costa il 75% del prezzo di ogni costruzione danneggiata.',cost:0},
+  items:{n:'Migliora oggetti',d:'Gli oggetti raccolti da terra fanno il 50% di danni in più.',cost:170,max:3},
   rev:{n:'Resuscita un compagno',d:'Riporta in partita un giocatore eliminato.',cost:450},
 };
 Object.assign(ALLY_K,{
@@ -7039,7 +7043,7 @@ Object.assign(ALLY_K,{
   mafia:{hp:95,spd:2.8,r:.32,life:1e9,range:6,cd:1.3,burst:6,shot:'tommy',mk:()=>mafiaMesh()},
   wizard:{hp:160,spd:4.2,r:.42,life:1e9,range:6.5,cd:1.3,shot:'magic',mk:()=>wizardMesh()},
   dragon:{hp:330,spd:3.2,r:.75,life:1e9,range:4,breath:[12,.3],mk:()=>dragonMesh2()},   // a terra: aggira i muri e i nemici lo possono colpire
-  lino:{hp:160,spd:1.7,r:.34,life:60,range:0,heal:5,mk:()=>linoMesh()},
+  lino:{hp:160,spd:1.7,r:.34,life:80,range:0,heal:5,mk:()=>linoMesh()},
 });
 // --- modelli ---
 function chickenMesh(){ const g=new THREE.Group(); ell(g,0xfafafa,.2,.2,.24,0,.3,0,.8); ell(g,0xfafafa,.12,.12,.12,0,.52,.14,.8); bx(g,0xffb300,.06,.04,.1,0,.5,.27,.6); bx(g,0xd50000,.04,.1,.08,0,.64,.13,.6);
@@ -7149,7 +7153,7 @@ async function thumbRender(key,mk){ try{
   THUMB[key]=cv.toDataURL(); for(const im of document.querySelectorAll(`img[data-th="${key}"]`)) im.src=THUMB[key];
   }catch(e){ THUMB[key]=''; } }
 function itemThumb(cat,k){ return thumbOf(cat+k,()=>{ if(cat==='b'){ const g=BUILD_K[k]?buildMesh(k):new THREE.Group(); if(g.userData.bar) g.userData.bar.visible=false; return g; } if(cat==='a') return ALLY_K[BOT_K[k].k].mk();
-  const g=new THREE.Group(); const em={beer:'🍺',pdmg:'💥',pspd:'👟',php:'❤️',sdmg:'🔥',shp:'🛡️',ally:'💪',fix:'🔧',rev:'✨'}[k]||'⭐';
+  const g=new THREE.Group(); const em={beer:'🍺',pdmg:'💥',pspd:'👟',php:'❤️',sdmg:'🔥',shp:'🛡️',ally:'💪',items:'🧰',fix:'🔧',rev:'✨'}[k]||'⭐';
   const sp_=new THREE.Sprite(new THREE.SpriteMaterial({map:ctex(128,(c,s)=>{c.clearRect(0,0,s,s);c.font='96px serif';c.textAlign='center';c.textBaseline='middle';c.fillText(em,s/2,s/2+6);},1,1)})); g.add(sp_); return g; }); }
 // --- il negozio sulla mappa ---
 function shopMesh(){ const g=new THREE.Group(), F=new THREE.MeshStandardMaterial({color:0xff6ec7,roughness:1}), fur=ctex(256,(c,s)=>{c.fillStyle='#ff7fcf';c.fillRect(0,0,s,s);for(let k=0;k<1400;k++){c.strokeStyle=`hsl(${320+Math.random()*20},100%,${70+Math.random()*20}%)`;c.beginPath();const x=Math.random()*s,y=Math.random()*s;c.moveTo(x,y);c.lineTo(x+(Math.random()-.5)*8,y+6+Math.random()*8);c.stroke();}},2,2);
@@ -7227,7 +7231,7 @@ function shopShowWait(p){ const ov=document.createElement('div'); ov.id='shopov'
 function shopBuy(p,cat,k,arg){ const host=!NETON(); if(!host) return '';
   if(cat==='b'){ const K=BUILD_K[k]; if(TD.coins<K.cost) return 'Monete insufficienti'; TD.coins-=K.cost; placeStart(p,k); return 'close'; }
   if(cat==='a'){ const K=BOT_K[k], cost=botCost(k), bl=botBlock(k,p); if(bl) return bl; if(TD.coins<cost) return 'Monete insufficienti'; if(SPALLY.filter(a=>!a.dead).length+K.n_>14) return 'Troppi alleati in campo'; TD.coins-=cost;
-    const [dx,dz]=shopDoor(); for(let q=0;q<K.n_;q++){ const a=allySpawn(K.k,dx+(q-K.n_/2)*.5,dz+.6,p); const m=1+.25*(TD.up.ally||0); a.hp*=m; a.max=a.hp; a.dmk=m; } SFX.play('pickup'); return `${K.n}: arrivati!`; }
+    const [dx,dz]=K.k==='lino'&&TD.core?[TD.core.x,TD.core.z+1.4]:shopDoor(); for(let q=0;q<K.n_;q++){ const a=allySpawn(K.k,dx+(q-K.n_/2)*.5,dz+.6,p); const m=1+.25*(TD.up.ally||0); a.hp*=m; a.max=a.hp; a.dmk=m; } SFX.play('pickup'); return `${K.n}: arrivati!`; }
   if(cat==='u'){ const K=UPG_K[k]; let cost=K.cost; if(k==='fix'){ cost=fixCost(); if(!cost) return 'Niente da riparare'; } if(K.max&&(TD.up[k]||0)>=K.max) return 'Già al massimo'; if(TD.coins<cost) return 'Monete insufficienti';
     if(k==='rev'){ const dead=players.filter(q=>q.active&&q.lives<=0); if(!dead.length) return 'Nessuno da resuscitare'; const q=dead.find(o=>o.id===arg)||dead[Math.random()*dead.length|0]; TD.coins-=cost; q.lives=1; q.respawn(); return `${CHARS[q.ci].n} è tornato!`; }
     TD.coins-=cost; TD.up[k]=(TD.up[k]||0)+1;
@@ -7582,9 +7586,13 @@ function padNavItems(root){ return [...root.querySelectorAll('button,[data-mode]
 // il pad numero k comanda il giocatore k (salvo i posti occupati dai telefoni): il riquadro prende il suo colore
 function padNavWho(gi){ let id=gi; for(const p of players) if(localIdx(p.id)===gi){ id=p.id; break; } PADNAV.who=id; if(PADNAV.el) PADNAV.el.style.setProperty('--pc',css(PCOL[id]||0xffd54f)); }
 function padNavFocus(e){ if(PADNAV.el){ PADNAV.el.classList.remove('padf'); PADNAV.el.style.removeProperty('--pc'); } PADNAV.el=e; if(e){ e.classList.add('padf'); e.style.setProperty('--pc',css(PCOL[PADNAV.who||0]||0xffd54f)); e.scrollIntoView({block:'nearest',inline:'nearest'}); const r=e.getBoundingClientRect(); PADNAV.pt=[r.left+r.width/2,r.top+r.height/2]; } }
+// Sexy Shop e Goldbet: il riquadro lo muove solo chi ha aperto la schermata, col suo pad o coi suoi tasti
+function navOwner(){ if(NETON()) return -1; if(SHOP.open&&SHOP.p) return SHOP.p.id; return document.getElementById('betov')&&BET.p?BET.p.id:-1; }
 function padNavTick(dt){
-  const gs=pads(); let B=null, ax=0, ay=0;
-  gs.forEach((gp,gi)=>{ const b=gp.buttons; const a0=gp.axes[0]||0, a1=gp.axes[1]||0;
+  const gs=pads(), own=navOwner(), ok=own>=0?localIdx(own):-1; let B=null, ax=0, ay=0;
+  if(own!==PADNAV.own){ PADNAV.own=own; fresh.clear(); if(ok>=0) padNavWho(ok); }   // i tasti gia' tenuti premuti quando si apre non contano
+  if(ok>=0&&KEYS[ok]?.up&&!IS_TOUCH){ const K=KEYS[ok], st={u:K.up,d:K.down,l:K.left,r:K.right,a:K.fire,b:K.sp}; B={u:0,d:0,l:0,r:0,a:0,b:0,s:0}; for(const k in st) if(fresh.has(st[k])) B[k]=1; }
+  gs.forEach((gp,gi)=>{ if(ok>=0&&gi!==ok) return; const b=gp.buttons; const a0=gp.axes[0]||0, a1=gp.axes[1]||0;
     const st={u:b[12]?.pressed||a1<-.55,d:b[13]?.pressed||a1>.55,l:b[14]?.pressed||a0<-.55,r:b[15]?.pressed||a0>.55,a:b[0]?.pressed,b:b[1]?.pressed,s:b[9]?.pressed};
     if(!B) B={u:0,d:0,l:0,r:0,a:0,b:0,s:0}; let any=0; for(const k in st) if(st[k]){ B[k]=1; any=1; }
     if(any&&!(PADNAV.lastIn?.[gi])) padNavWho(gi); (PADNAV.lastIn||(PADNAV.lastIn={}))[gi]=any; });
@@ -7897,7 +7905,7 @@ function bruteRageTick(m,dt){ m.rage-=dt;
   m.mesh.position.x=m.x; m.mesh.position.z=m.z; bruteRageAnim(m,dt);
   if(m.rage<=0&&!m.dead){ m.dead=true; scene.remove(m.mesh); ringAdd(m.x,m.z,2.4,0xb388ff); envCause='💜 Alieno viola'; explode(m.x,m.z,null,2.4,45,0xb388ff); } }
 // ---- TALPA BLU (Sopravvivenza, dall'ondata 16): scava sottoterra (si vede solo il cumulo, non si puo' colpire), si avvicina,
-//      segnala con un cerchio rosso dove uscira' e sbuca fuori accanto al giocatore; poi graffia per 4 s e si rituffa ----
+//      si ferma un attimo col cumulo che trema e sbuca fuori accanto al giocatore; poi graffia per 4 s e si rituffa ----
 // modello leggero: corpo fuso in un solo pezzo coi colori nei vertici + due zampe + lampada (4 draw call), cumulo di terra in un pezzo
 const MOLE_MAX=4, MOLE_EXIT_R=1.1;
 function moleBake(root,skip,mtl){ root.updateMatrixWorld(true); const inv=new THREE.Matrix4().copy(root.matrixWorld).invert(), P=[], N=[], C=[], dead=[];
@@ -7940,14 +7948,6 @@ function moleTemplate(){ if(MOLE_TPL) return MOLE_TPL;
 function moleMesh(){ const g=dyn(moleTemplate().clone()), U=g.userData; U.ring=g.getObjectByName('ring'); U.ring.material=U.ring.material.clone(); U.tip=g.getObjectByName('tip');
   U.mole=g.getObjectByName('mole'); U.mound=g.getObjectByName('mound'); U.paws=[g.getObjectByName('pawL'),g.getObjectByName('pawR')];
   if(qLevel<2) g.traverse(o=>{if(o.isMesh)o.castShadow=false;}); return g; }
-// cerchio rosso d'avviso dove uscira' la talpa (anche sui telefoni collegati, con l'evento 'tw')
-const MOLE_WARNS=[], MOLE_WARN_G=new THREE.RingGeometry(MOLE_EXIT_R*.78,MOLE_EXIT_R,32), MOLE_FILL_G=new THREE.CircleGeometry(MOLE_EXIT_R*.78,32);
-const MOLE_WARN_M=new THREE.MeshBasicMaterial({color:0xff1744,transparent:true,opacity:.8,depthWrite:false,side:THREE.DoubleSide,toneMapped:false}), MOLE_FILL_M=new THREE.MeshBasicMaterial({color:0xff1744,transparent:true,opacity:.2,depthWrite:false,toneMapped:false});
-function moleWarnAdd(x,z,t=1){ if(!NETON()) netEv('tw',r2(x),r2(z)); const g=new THREE.Group(), a=new THREE.Mesh(MOLE_WARN_G,MOLE_WARN_M), b=new THREE.Mesh(MOLE_FILL_G,MOLE_FILL_M);
-  a.rotation.x=b.rotation.x=-Math.PI/2; a.position.y=.05; b.position.y=.045; a.renderOrder=b.renderOrder=3; g.add(a,b); g.position.set(x,0,z); scene.add(g); MOLE_WARNS.push({g,t}); }
-function moleWarnUpdate(dt){ if(!MOLE_WARNS.length) return; const s=performance.now()*.001; MOLE_WARN_M.opacity=.45+.4*Math.abs(Math.sin(s*9));
-  for(let i=MOLE_WARNS.length-1;i>=0;i--){ const W_=MOLE_WARNS[i]; W_.t-=dt; W_.g.scale.setScalar(1+.07*Math.sin(s*16)); if(W_.t<=0){ scene.remove(W_.g); MOLE_WARNS.splice(i,1); } } }
-function moleWarnClear(){ for(const W_ of MOLE_WARNS) scene.remove(W_.g); MOLE_WARNS.length=0; }
 // aspetto secondo la fase (host e client): sotto = cumulo, tuffo = affonda, uscita = salta fuori, sopra = zampe che scavano/graffiano
 function moleVis(m,dt,under,dive,pop){ const U=m.mesh.userData; if(!U.mole) return; const t=m.t||0;
   U.mole.visible=!under; U.mound.visible=under; U.ring.visible=!under&&!dive;
@@ -7964,7 +7964,7 @@ function moleExitSpot(q){ for(let k=0;k<24;k++){ const a=Math.random()*6.283, r=
 function moleTick(m,dt){ m.t+=dt; m.atkT-=dt; if(m.swT>0) m.swT-=dt; if(m.popT>0) m.popT-=dt; const [tq,bd]=moleNearest(m);
   if(m.ph==='under'){ m.under=true;
     if(tq){ const ux=(tq.x-m.x)/(bd||1), uz=(tq.z-m.z)/(bd||1), st=Math.min(bd,4.5*dt); m.x=Math.max(.5,Math.min(W-.5,m.x+ux*st)); m.z=Math.max(.5,Math.min(H-.5,m.z+uz*st)); m.mesh.rotation.y=Math.atan2(ux,uz); m.pt-=dt;
-      if(bd<2.2||m.pt<=0){ const e=moleExitSpot(tq); if(e){ m.ph='warn'; m.wt=1; m.wx=e[0]; m.wz=e[1]; moleWarnAdd(e[0],e[1],1); } else m.pt=.5; } } }
+      if(bd<2.2||m.pt<=0){ const e=moleExitSpot(tq); if(e){ m.ph='warn'; m.wt=1; m.wx=e[0]; m.wz=e[1]; } else m.pt=.5; } } }
   else if(m.ph==='warn'){ m.wt-=dt; const k=Math.min(1,dt*5); m.x+=(m.wx-m.x)*k; m.z+=(m.wz-m.z)*k;
     if(m.wt<=0){ m.x=m.wx; m.z=m.wz; m.under=false; m.ph='up'; m.pt=4; m.popT=.4; m.atkT=.7; fxAdd(m.x,m.z,MOLE_EXIT_R,0x7d5a36,.3,.45); SFX.play('hit'); shake(.12);
       for(const q of players){ if(!q.active||q.dead||Math.hypot(q.x-m.x,q.z-m.z)>MOLE_EXIT_R+q.hitR*.3) continue; envCause='🦫 Talpa blu'; q.hurt(25,null); if(!q.dead) knockback(q,m.x,m.z,1.2); } } }
@@ -8189,7 +8189,7 @@ function betUpdate(dt,ev){ if(mapKey!=='valzombie'||MODE!=='survival') return; c
   if(BET.mark){ const t=performance.now()*.004; BET.mark.userData.r.material.opacity=.45+.4*Math.abs(Math.sin(t)); BET.mark.userData.r.scale.setScalar(1+.08*Math.sin(t*2)); }
   betMatchUpdate(dt,host); }
 // la schermata in stile sito di scommesse
-function betShow(p){ SLOT.open=true; paused=true; down.clear(); SFX.play('pickup'); const ov=document.createElement('div'); ov.id='betov';
+function betShow(p){ BET.p=p; SLOT.open=true; paused=true; down.clear(); SFX.play('pickup'); const ov=document.createElement('div'); ov.id='betov';
   const btn=(kind,pick,lab,q)=>`<button class="btn bq" data-k="${kind}" data-p="${pick}"><b>${lab}</b><i>${q}</i></button>`;
   ov.innerHTML=`<div class="gb"><div class="gbtop"><span class="logo">GOLD<b>BET</b></span><span class="live">● LIVE</span><span class="who">Schedina di <b style="color:${css(pcolOf(p))}">P${p.id+1} ${CHARS[p.ci].n}</b></span></div>
     <div class="gbm"><span style="color:${BET_C[0]}">${BET_T[0]}</span><small>VS</small><span style="color:${BET_C[1]}">${BET_T[1]}</span><em>Stadio Tony Sport · 5 azioni · si gioca a fine ondata</em></div>
@@ -8639,7 +8639,7 @@ function shoot(p){
   const w=p.spW||p.weapon; if(WEAPONS[w].can&&!WEAPONS[w].can(p)){ p.cd=.1; return; }
   p.cd=WEAPONS[w].cd; p.kick=.35; if(p.st) p.st.shots++; if(WSND[w]!=='') SFX.play(WSND[w]||'pew');
   const a=p.angle,o=.6*Math.max(1,p.gs*.8),x=p.x+Math.sin(a)*o,z=p.z+Math.cos(a)*o;
-  ACT[w](p,x,z,a);
+  ITK=!p.spW&&w!==p.def?itemK():1; ACT[w](p,x,z,a); ITK=1;
   if(qLevel>0&&w!=='spray'&&w!=='flame'&&w!=='lavaspit') fxAdd(x,z,.32,0xfff3b0,.75,.12);
   if(w==='goku') say('KAMEHAMEHA!',900);
   if(WEAPONS[w].ammo<99&&!p.spW){ if(--p.ammo<=0){p.weapon=p.def;p.ammo=Infinity;} hud(); }
@@ -8857,7 +8857,7 @@ function waveQueue(w,np,extra){
   const pk=1+(np-1)*.3, bossW=w%5===0, n=Math.round((3+w*1.7)*(bossW?.55:1)*(MODE==='tower'?pk:1)+(MODE==='tower'?0:(np-1)*1.6*(bossW?.55:1))), brutes=w>=3?Math.floor((w-1)/2*(bossW?.5:1)*(MODE==='tower'?pk:1)):0, spit=w>=2?Math.min(MODE==='tower'?Math.round(6*pk):6,Math.floor(w/2*(bossW?.5:1)*(MODE==='tower'?pk:1))):0, q=[];
   for(let k=0;k<n-brutes-spit;k++)q.push('k'); for(let k=0;k<brutes;k++)q.push('b'); for(let k=0;k<spit;k++)q.push('s');
   if(mapKey==='mola'&&w>=2) for(let k=0;k<Math.min(4,w>>1);k++) q.push('c');
-  if(MODE==='tower'&&w>=12) for(let k=0;k<Math.min(6,w-10);k++) q.push('v');   // cavernicoli
+  if(MODE==='tower'?w>=12:w>=13) for(let k=0;k<Math.min(6,MODE==='tower'?w-10:w-11);k++) q.push('v');   // cavernicoli rasta: dalla 12 nella birra, dalla 13 in Sopravvivenza
   if(MODE==='tower'&&w>=18) for(let k=0;k<Math.min(4,(w-16)>>1);k++) q.push('p');   // pinguini in monopattino   // a Mola arrivano anche le super blatte
   if(extra==='bruti') for(let k=0;k<q.length;k+=2) q[k]='b';
   if(MODE==='survival'&&w>=16&&!bossW) for(let k=0;k<Math.min(MOLE_MAX,1+((w-16)>>2));k++) q.push('t');   // talpe blu: 1 dalla 16, 2 dalla 20, 3 dalla 24, al massimo 4
@@ -10436,7 +10436,6 @@ function clientEvent(e){
     case 'cpu': { const m=minions.find(o=>o.nid===e[1]); if(m) m.pump=e[2]; break; }
     case 'dash': SFX.play('whoosh'); break;
     case 'npc': npcShow(!!e[1]); break;
-    case 'tw': moleWarnAdd(e[1],e[2]); break;
     case 'mgc': if(mapKey==='mungi') mgCarAdd(e[1]); break;
     case 'mgv': mgNetEv(e[1],e[2]); break;
     case 'bmk': BET.markOn=!!e[1]; break;

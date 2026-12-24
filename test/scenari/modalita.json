@@ -1,0 +1,114 @@
+[
+ {
+  "name": "oggetti +20% ogni 5 ondate",
+  "mode": "survival",
+  "map": "morioh",
+  "n": 1,
+  "pick": [
+   3
+  ],
+  "secs": 0.2,
+  "pre": "window.__r=[1,4,5,9,10,15].map(w=>{SURV.wave=w;return +itemK().toFixed(2)});1",
+  "post": "JSON.stringify(window.__r)",
+  "expect": "JSON.stringify(window.__r)==='[1,1,1.2,1.2,1.4,1.6]'"
+ },
+ {
+  "name": "oggetto piu' forte, arma del personaggio no",
+  "mode": "survival",
+  "map": "morioh",
+  "n": 1,
+  "pick": [
+   3
+  ],
+  "secs": 0.2,
+  "pre": "itemTimer=1e9;const p=players[0];p.invT=1e9;const T=(w,ond)=>{SURV.wave=ond;p.weapon=w;p.ammo=9;p.angle=0;projectiles.length=0;shoot(p);const b=projectiles[projectiles.length-1];const k=b?.dk||1;projectiles.forEach(b=>scene.remove(b.mesh));projectiles.length=0;return k;};\nwindow.__r=[T('chair',4),T('chair',5),T('bazooka',10),T(p.def,10)];p.weapon=p.def;SURV.wave=1;1",
+  "post": "JSON.stringify(window.__r)",
+  "expect": "JSON.stringify(window.__r)==='[1,1.2,1.4,1]'"
+ },
+ {
+  "name": "cavernicoli dalla ondata 13",
+  "mode": "survival",
+  "map": "morioh",
+  "n": 1,
+  "pick": [
+   3
+  ],
+  "secs": 0.2,
+  "pre": "window.__r=[12,13,16,30].map(w=>waveQueue(w,1).filter(k=>k==='v').length);1",
+  "post": "JSON.stringify(window.__r)",
+  "expect": "window.__r[0]===0&&window.__r[1]===2&&window.__r[2]>=4&&window.__r[3]>=6"
+ },
+ {
+  "name": "muretto 390, migliora oggetti x3",
+  "mode": "tower",
+  "map": "japigia",
+  "n": 1,
+  "pick": [
+   3
+  ],
+  "secs": 0.2,
+  "pre": "TD.coins=9999;const p=players[0];SHOP.p=p;const a=[1,2,3,4].map(()=>shopBuy(p,'u','items'));SHOP.p=null;window.__r=[BUILD_K.wall.hp,itemK(),TD.up.items,a[2],a[3]];1",
+  "post": "JSON.stringify(window.__r)",
+  "expect": "window.__r[0]===390&&window.__r[1]===2.5&&window.__r[2]===3&&window.__r[4]==='Già al massimo'"
+ },
+ {
+  "name": "Lino nasce accanto alla birra per 80 s",
+  "mode": "tower",
+  "map": "japigia",
+  "n": 1,
+  "pick": [
+   3
+  ],
+  "secs": 0.6,
+  "pre": "TD.coins=9999;const p=players[0];shopBuy(p,'a','lino');1",
+  "post": "(a=>'distanza '+Math.hypot(a.x-TD.core.x,a.z-TD.core.z).toFixed(2)+' vita '+a.life.toFixed(1))(SPALLY.find(a=>a.kind==='lino'))",
+  "expect": "(a=>Math.hypot(a.x-TD.core.x,a.z-TD.core.z)<2.6&&a.life>78&&a.life<=80)(SPALLY.find(a=>a.kind==='lino'))",
+  "shot": "mod_lino_nasce_accanto_alla_birr"
+ },
+ {
+  "name": "Sexy Shop: comanda solo chi compra (P2)",
+  "mode": "tower",
+  "map": "japigia",
+  "n": 2,
+  "pick": [
+   3,
+   6
+  ],
+  "secs": 0.3,
+  "pre": "window.__pad=[0,1].map(i=>({index:i,connected:true,axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))}));navigator.getGamepads=()=>window.__pad;TD.coins=500;shopOpen(players[1]);const root=()=>document.querySelector('#shopov');const step=(i,b)=>{window.__pad[i].buttons[b].pressed=true;padNavTick(.3);window.__pad[i].buttons[b].pressed=false;padNavTick(.3);};padNavTick(.3);const items=()=>[...root().querySelectorAll('button')];const at=()=>items().indexOf(PADNAV.el);\nconst a0=at();step(0,13);const a1=at();step(1,13);const a2=at();fresh.add('KeyS');padNavTick(.3);fresh.delete('KeyS');padNavTick(.3);const a3=at();fresh.add('ArrowDown');padNavTick(.3);fresh.delete('ArrowDown');padNavTick(.3);const a4=at();window.__r=[a0,a1,a2,a3,a4];1",
+  "post": "JSON.stringify(window.__r)",
+  "expect": "(([a,b,c,d,e])=>a===b&&c!==b&&d===c&&e!==d)(window.__r)",
+  "ferma": true,
+  "shot": "mod_sexy_shop_comanda_solo_chi_c"
+ },
+ {
+  "name": "Goldbet: comanda solo chi gioca (P2)",
+  "mode": "survival",
+  "map": "valzombie",
+  "n": 2,
+  "pick": [
+   3,
+   6
+  ],
+  "secs": 0.3,
+  "pre": "window.__pad=[0,1].map(i=>({index:i,connected:true,axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))}));navigator.getGamepads=()=>window.__pad;SURV.wave=5;betShow(players[1]);const root=()=>document.querySelector('#betov');const step=(i,b)=>{window.__pad[i].buttons[b].pressed=true;padNavTick(.3);window.__pad[i].buttons[b].pressed=false;padNavTick(.3);};padNavTick(.3);const items=()=>[...root().querySelectorAll('button')];const at=()=>items().indexOf(PADNAV.el);\nconst a0=at();step(0,13);const a1=at();step(1,13);const a2=at();fresh.add('KeyS');padNavTick(.3);fresh.delete('KeyS');padNavTick(.3);const a3=at();fresh.add('ArrowDown');padNavTick(.3);fresh.delete('ArrowDown');padNavTick(.3);const a4=at();window.__r=[a0,a1,a2,a3,a4];1",
+  "post": "JSON.stringify(window.__r)",
+  "expect": "(([a,b,c,d,e])=>a===b&&c!==b&&d===c&&e!==d)(window.__r)",
+  "ferma": true,
+  "shot": "mod_goldbet_comanda_solo_chi_gio"
+ },
+ {
+  "name": "talpa blu senza cerchio rosso",
+  "mode": "survival",
+  "map": "morioh",
+  "n": 1,
+  "pick": [
+   3
+  ],
+  "secs": 1.2,
+  "pre": "itemTimer=1e9;minions.forEach(m=>scene.remove(m.mesh));minions.length=0;SURV.queue.length=0;const p=players[0];p.invT=1e9;const m=spawnMinion(p.x+1.5,p.z,'t');window.__m=m;window.__m.ph='under';window.__m.pt=0;1",
+  "post": "window.__m.ph+' '+window.__m.type",
+  "expect": "typeof MOLE_WARNS==='undefined'&&['warn','up'].includes(window.__m.ph)",
+  "shot": "mod_talpa_blu_senza_cerchio_ross"
+ }
+]
