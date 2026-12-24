@@ -51,3 +51,9 @@ body.mobile.netc #hud{padding-left:calc(146px + env(safe-area-inset-left,0px))} 
 @media (hover:none){ #menu .card.mode span{-webkit-line-clamp:unset!important} }   /* col dito non c'e' il passaggio del mouse: descrizione sempre intera */
 body.mobile #hud .p{box-shadow:none;border-radius:9px} body.mobile #hud .p .cn{font-size:12px} body.mobile #hud .p .hpb{height:6px} body.mobile #banner,body.mobile #toast{font-size:11px;box-shadow:none;padding:2px 9px}
 @media (prefers-reduced-motion:reduce){ #menu::before{animation:none} .btn,.card{transition:none} }
+
+/* Sopravvivenza e birra sul PC: frecce sul bordo verso gli oggetti e la slot */
+#frecce{position:fixed;inset:0;z-index:3;pointer-events:none}
+#frecce div{position:absolute;left:0;top:0;width:0;height:0}
+#frecce b{position:absolute;left:-15px;top:-15px;width:30px;height:30px;border-radius:50%;background:#2a2060;border:2px solid var(--gold);box-sizing:border-box;font:17px/26px system-ui;text-align:center}
+#frecce i{position:absolute;left:-7px;top:-27px;width:0;height:0;border:7px solid transparent;border-top:0;border-bottom:11px solid var(--gold);transform-origin:7px 27px}

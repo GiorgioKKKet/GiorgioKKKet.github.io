@@ -1,0 +1,195 @@
+[
+ {
+  "name": "vista in 3 morioh",
+  "mode": "survival",
+  "map": "morioh",
+  "n": 3,
+  "pick": [
+   3,
+   9,
+   24
+  ],
+  "secs": 1,
+  "pre": "itemTimer=1e9;SURV.brk=1e9;MORE.tonT=1e9;NPC.t=1e9;TD.brk=1e9;players.forEach(p=>{p.invT=0;p.lives=9;});spawnItemOf('bazooka');spawnItemOf('speck');spawnItemOf('pezzo');1",
+  "shot": "c3_morioh",
+  "post": "JSON.stringify([W,H,...['x0','x1','z0','z1'].map(k=>reach()[k]),+(Math.max(18.5*W/30,12*H/20*innerWidth/innerHeight)/cam.right).toFixed(2)])",
+  "expect": "VIEW.fit&&Math.max(18.5*W/30,12*H/20*innerWidth/innerHeight)/cam.right>1.1&&ARR.size===items.length+(SLOT.m?1:0)&&[...document.querySelectorAll('#frecce div')].every(e=>e.style.display!=='none')"
+ },
+ {
+  "name": "vista da solo morioh",
+  "mode": "survival",
+  "map": "morioh",
+  "n": 1,
+  "pick": [
+   3
+  ],
+  "secs": 1,
+  "pre": "itemTimer=1e9;SURV.brk=1e9;MORE.tonT=1e9;NPC.t=1e9;TD.brk=1e9;players.forEach(p=>{p.invT=0;p.lives=9;});spawnItemOf('bazooka');spawnItemOf('speck');spawnItemOf('pezzo');1",
+  "shot": "c1_morioh",
+  "post": "JSON.stringify([W,H,...['x0','x1','z0','z1'].map(k=>reach()[k]),+(Math.max(18.5*W/30,12*H/20*innerWidth/innerHeight)/cam.right).toFixed(2)])",
+  "expect": "VIEW.solo&&cam.right*2<W&&ARR.size===items.length+(SLOT.m?1:0)&&[...ARR].every(([k,a])=>{const [x,z]=k==='slot'?[SLOT.x,SLOT.z]:[k.x,k.z],dentro=Math.abs(x-VIEW.cx)<cam.right*.95&&Math.abs(z-VIEW.cz)*GND<cam.top*.7;return !(dentro&&a.e.style.display!=='none')&&(a.e.style.display==='none'||a.e.getBoundingClientRect().x>9)})"
+ },
+ {
+  "name": "vista in 3 valzombie",
+  "mode": "survival",
+  "map": "valzombie",
+  "n": 3,
+  "pick": [
+   3,
+   9,
+   24
+  ],
+  "secs": 1,
+  "pre": "itemTimer=1e9;SURV.brk=1e9;MORE.tonT=1e9;NPC.t=1e9;TD.brk=1e9;players.forEach(p=>{p.invT=0;p.lives=9;});spawnItemOf('bazooka');spawnItemOf('speck');spawnItemOf('pezzo');1",
+  "shot": "c3_valzombie",
+  "post": "JSON.stringify([W,H,...['x0','x1','z0','z1'].map(k=>reach()[k]),+(Math.max(18.5*W/30,12*H/20*innerWidth/innerHeight)/cam.right).toFixed(2)])",
+  "expect": "VIEW.fit&&Math.max(18.5*W/30,12*H/20*innerWidth/innerHeight)/cam.right>1.1&&ARR.size===items.length+(SLOT.m?1:0)&&[...document.querySelectorAll('#frecce div')].every(e=>e.style.display!=='none')"
+ },
+ {
+  "name": "vista da solo valzombie",
+  "mode": "survival",
+  "map": "valzombie",
+  "n": 1,
+  "pick": [
+   3
+  ],
+  "secs": 1,
+  "pre": "itemTimer=1e9;SURV.brk=1e9;MORE.tonT=1e9;NPC.t=1e9;TD.brk=1e9;players.forEach(p=>{p.invT=0;p.lives=9;});spawnItemOf('bazooka');spawnItemOf('speck');spawnItemOf('pezzo');1",
+  "shot": "c1_valzombie",
+  "post": "JSON.stringify([W,H,...['x0','x1','z0','z1'].map(k=>reach()[k]),+(Math.max(18.5*W/30,12*H/20*innerWidth/innerHeight)/cam.right).toFixed(2)])",
+  "expect": "VIEW.solo&&cam.right*2<W&&ARR.size===items.length+(SLOT.m?1:0)&&[...ARR].every(([k,a])=>{const [x,z]=k==='slot'?[SLOT.x,SLOT.z]:[k.x,k.z],dentro=Math.abs(x-VIEW.cx)<cam.right*.95&&Math.abs(z-VIEW.cz)*GND<cam.top*.7;return !(dentro&&a.e.style.display!=='none')&&(a.e.style.display==='none'||a.e.getBoundingClientRect().x>9)})"
+ },
+ {
+  "name": "vista in 3 mungi",
+  "mode": "survival",
+  "map": "mungi",
+  "n": 3,
+  "pick": [
+   3,
+   9,
+   24
+  ],
+  "secs": 1,
+  "pre": "itemTimer=1e9;SURV.brk=1e9;MORE.tonT=1e9;NPC.t=1e9;TD.brk=1e9;players.forEach(p=>{p.invT=0;p.lives=9;});spawnItemOf('bazooka');spawnItemOf('speck');spawnItemOf('pezzo');1",
+  "shot": "c3_mungi",
+  "post": "JSON.stringify([W,H,...['x0','x1','z0','z1'].map(k=>reach()[k]),+(Math.max(18.5*W/30,12*H/20*innerWidth/innerHeight)/cam.right).toFixed(2)])",
+  "expect": "VIEW.fit&&Math.max(18.5*W/30,12*H/20*innerWidth/innerHeight)/cam.right>1.1&&ARR.size===items.length+(SLOT.m?1:0)&&[...document.querySelectorAll('#frecce div')].every(e=>e.style.display!=='none')"
+ },
+ {
+  "name": "vista da solo mungi",
+  "mode": "survival",
+  "map": "mungi",
+  "n": 1,
+  "pick": [
+   3
+  ],
+  "secs": 1,
+  "pre": "itemTimer=1e9;SURV.brk=1e9;MORE.tonT=1e9;NPC.t=1e9;TD.brk=1e9;players.forEach(p=>{p.invT=0;p.lives=9;});spawnItemOf('bazooka');spawnItemOf('speck');spawnItemOf('pezzo');1",
+  "shot": "c1_mungi",
+  "post": "JSON.stringify([W,H,...['x0','x1','z0','z1'].map(k=>reach()[k]),+(Math.max(18.5*W/30,12*H/20*innerWidth/innerHeight)/cam.right).toFixed(2)])",
+  "expect": "VIEW.solo&&cam.right*2<W&&ARR.size===items.length+(SLOT.m?1:0)&&[...ARR].every(([k,a])=>{const [x,z]=k==='slot'?[SLOT.x,SLOT.z]:[k.x,k.z],dentro=Math.abs(x-VIEW.cx)<cam.right*.95&&Math.abs(z-VIEW.cz)*GND<cam.top*.7;return !(dentro&&a.e.style.display!=='none')&&(a.e.style.display==='none'||a.e.getBoundingClientRect().x>9)})"
+ },
+ {
+  "name": "vista in 3 parcogiochi",
+  "mode": "tower",
+  "map": "parcogiochi",
+  "n": 3,
+  "pick": [
+   3,
+   9,
+   24
+  ],
+  "secs": 1,
+  "pre": "itemTimer=1e9;SURV.brk=1e9;MORE.tonT=1e9;NPC.t=1e9;TD.brk=1e9;players.forEach(p=>{p.invT=0;p.lives=9;});spawnItemOf('bazooka');spawnItemOf('speck');spawnItemOf('pezzo');1",
+  "shot": "c3_parcogiochi",
+  "post": "JSON.stringify([W,H,...['x0','x1','z0','z1'].map(k=>reach()[k]),+(Math.max(18.5*W/30,12*H/20*innerWidth/innerHeight)/cam.right).toFixed(2)])",
+  "expect": "VIEW.fit&&Math.max(18.5*W/30,12*H/20*innerWidth/innerHeight)/cam.right>1.1&&ARR.size===items.length+(SLOT.m?1:0)&&[...document.querySelectorAll('#frecce div')].every(e=>e.style.display!=='none')"
+ },
+ {
+  "name": "vista da solo parcogiochi",
+  "mode": "tower",
+  "map": "parcogiochi",
+  "n": 1,
+  "pick": [
+   3
+  ],
+  "secs": 1,
+  "pre": "itemTimer=1e9;SURV.brk=1e9;MORE.tonT=1e9;NPC.t=1e9;TD.brk=1e9;players.forEach(p=>{p.invT=0;p.lives=9;});spawnItemOf('bazooka');spawnItemOf('speck');spawnItemOf('pezzo');1",
+  "shot": "c1_parcogiochi",
+  "post": "JSON.stringify([W,H,...['x0','x1','z0','z1'].map(k=>reach()[k]),+(Math.max(18.5*W/30,12*H/20*innerWidth/innerHeight)/cam.right).toFixed(2)])",
+  "expect": "VIEW.solo&&cam.right*2<W&&ARR.size===items.length+(SLOT.m?1:0)&&[...ARR].every(([k,a])=>{const [x,z]=k==='slot'?[SLOT.x,SLOT.z]:[k.x,k.z],dentro=Math.abs(x-VIEW.cx)<cam.right*.95&&Math.abs(z-VIEW.cz)*GND<cam.top*.7;return !(dentro&&a.e.style.display!=='none')&&(a.e.style.display==='none'||a.e.getBoundingClientRect().x>9)})"
+ },
+ {
+  "name": "vista in 3 villaggio",
+  "mode": "tower",
+  "map": "villaggio",
+  "n": 3,
+  "pick": [
+   3,
+   9,
+   24
+  ],
+  "secs": 1,
+  "pre": "itemTimer=1e9;SURV.brk=1e9;MORE.tonT=1e9;NPC.t=1e9;TD.brk=1e9;players.forEach(p=>{p.invT=0;p.lives=9;});spawnItemOf('bazooka');spawnItemOf('speck');spawnItemOf('pezzo');1",
+  "shot": "c3_villaggio",
+  "post": "JSON.stringify([W,H,...['x0','x1','z0','z1'].map(k=>reach()[k]),+(Math.max(18.5*W/30,12*H/20*innerWidth/innerHeight)/cam.right).toFixed(2)])",
+  "expect": "VIEW.fit&&Math.max(18.5*W/30,12*H/20*innerWidth/innerHeight)/cam.right>1.1&&ARR.size===items.length+(SLOT.m?1:0)&&[...document.querySelectorAll('#frecce div')].every(e=>e.style.display!=='none')"
+ },
+ {
+  "name": "vista da solo villaggio",
+  "mode": "tower",
+  "map": "villaggio",
+  "n": 1,
+  "pick": [
+   3
+  ],
+  "secs": 1,
+  "pre": "itemTimer=1e9;SURV.brk=1e9;MORE.tonT=1e9;NPC.t=1e9;TD.brk=1e9;players.forEach(p=>{p.invT=0;p.lives=9;});spawnItemOf('bazooka');spawnItemOf('speck');spawnItemOf('pezzo');1",
+  "shot": "c1_villaggio",
+  "post": "JSON.stringify([W,H,...['x0','x1','z0','z1'].map(k=>reach()[k]),+(Math.max(18.5*W/30,12*H/20*innerWidth/innerHeight)/cam.right).toFixed(2)])",
+  "expect": "VIEW.solo&&cam.right*2<W&&ARR.size===items.length+(SLOT.m?1:0)&&[...ARR].every(([k,a])=>{const [x,z]=k==='slot'?[SLOT.x,SLOT.z]:[k.x,k.z],dentro=Math.abs(x-VIEW.cx)<cam.right*.95&&Math.abs(z-VIEW.cz)*GND<cam.top*.7;return !(dentro&&a.e.style.display!=='none')&&(a.e.style.display==='none'||a.e.getBoundingClientRect().x>9)})"
+ },
+ {
+  "name": "vista in 3 japigia",
+  "mode": "tower",
+  "map": "japigia",
+  "n": 3,
+  "pick": [
+   3,
+   9,
+   24
+  ],
+  "secs": 1,
+  "pre": "itemTimer=1e9;SURV.brk=1e9;MORE.tonT=1e9;NPC.t=1e9;TD.brk=1e9;players.forEach(p=>{p.invT=0;p.lives=9;});spawnItemOf('bazooka');spawnItemOf('speck');spawnItemOf('pezzo');1",
+  "shot": "c3_japigia",
+  "post": "JSON.stringify([W,H,...['x0','x1','z0','z1'].map(k=>reach()[k]),+(Math.max(18.5*W/30,12*H/20*innerWidth/innerHeight)/cam.right).toFixed(2)])",
+  "expect": "VIEW.fit&&Math.max(18.5*W/30,12*H/20*innerWidth/innerHeight)/cam.right>1.1&&ARR.size===items.length+(SLOT.m?1:0)&&[...document.querySelectorAll('#frecce div')].every(e=>e.style.display!=='none')"
+ },
+ {
+  "name": "vista da solo japigia",
+  "mode": "tower",
+  "map": "japigia",
+  "n": 1,
+  "pick": [
+   3
+  ],
+  "secs": 1,
+  "pre": "itemTimer=1e9;SURV.brk=1e9;MORE.tonT=1e9;NPC.t=1e9;TD.brk=1e9;players.forEach(p=>{p.invT=0;p.lives=9;});spawnItemOf('bazooka');spawnItemOf('speck');spawnItemOf('pezzo');1",
+  "shot": "c1_japigia",
+  "post": "JSON.stringify([W,H,...['x0','x1','z0','z1'].map(k=>reach()[k]),+(Math.max(18.5*W/30,12*H/20*innerWidth/innerHeight)/cam.right).toFixed(2)])",
+  "expect": "VIEW.solo&&cam.right*2<W&&ARR.size===items.length+(SLOT.m?1:0)&&[...ARR].every(([k,a])=>{const [x,z]=k==='slot'?[SLOT.x,SLOT.z]:[k.x,k.z],dentro=Math.abs(x-VIEW.cx)<cam.right*.95&&Math.abs(z-VIEW.cz)*GND<cam.top*.7;return !(dentro&&a.e.style.display!=='none')&&(a.e.style.display==='none'||a.e.getBoundingClientRect().x>9)})"
+ },
+ {
+  "name": "frecce: spariscono con l'oggetto e nel Deathmatch non ci sono",
+  "mode": "ffa",
+  "map": "stone",
+  "n": 2,
+  "pick": [
+   3,
+   9
+  ],
+  "secs": 0.6,
+  "pre": "spawnItemOf('speck');1",
+  "expect": "ARR.size===0&&!VIEW.fit&&!VIEW.solo"
+ }
+]

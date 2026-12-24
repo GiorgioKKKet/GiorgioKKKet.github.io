@@ -1,7 +1,7 @@
 // Bilocale Deathmatch — modulo principale del gioco (JavaScript moderno: modulo ES, strict mode)
 // Motore: three.js r187 con WebGPURenderer (WebGPU dove c'e', altrimenti WebGL2 in automatico) e TSL per gli effetti.
 import * as THREE from 'three/webgpu';
-import { makeFps } from './fps.js';   // Sopravvivenza FPS: telecamera in prima persona, comandi e HUD
+import { makeFps, ITEM_IC } from './fps.js';   // Sopravvivenza FPS: telecamera in prima persona, comandi e HUD
 import * as GFX from './grafica.js';   // aspetto: post-processing, personaggi cartoon, acqua, erba, particelle
 
 // ===== Gestione colore: dalla r152 three.js converte da solo i colori esadecimali (sRGB) nello spazio lineare di lavoro
@@ -76,13 +76,35 @@ cam.position.set(CX,28,CZ+16.5); cam.lookAt(CX,0,CZ);
 GFX.init(renderer,scene,cam);
 const VIEW={cx:CX,cz:CZ,hh:12,hw:18.5};
 function resize(){
-  const w=innerWidth,h=innerHeight,a=w/h;
+  const w=innerWidth,h=innerHeight,a=w/h; if(VIEW.fit) fitBox();
   renderer.setSize(Math.ceil(w),Math.ceil(h),false);
   let hh=VIEW.hh,hw=hh*a; if(hw<VIEW.hw){hw=VIEW.hw;hh=hw/a;}
   cam.left=-hw;cam.right=hw;cam.top=hh;cam.bottom=-hh;cam.updateProjectionMatrix();
   cam.position.set(VIEW.cx,28,VIEW.cz+16.5); cam.lookAt(VIEW.cx,0,VIEW.cz); GFX.viewChanged();
 }
-function setView(cx=CX,cz=CZ,hh=12*H/20,hw=18.5*W/30){ Object.assign(VIEW,{cx,cz,hh,hw}); resize(); }
+function setView(cx=CX,cz=CZ,hh=12*H/20,hw=18.5*W/30){ Object.assign(VIEW,{cx,cz,hh,hw,fit:false,solo:false}); resize(); }
+// ---- Sopravvivenza e birra sul PC: dai 2 giocatori in su si vede solo la zona raggiungibile, il piu' grande possibile; da soli la telecamera sta vicina e segue il giocatore ----
+const GND=28/Math.hypot(28,16.5);   // quanto si accorcia in altezza il terreno visto dalla telecamera inclinata
+const REACH={g:null,x0:0,x1:0,z0:0,z1:0};
+// riquadro delle caselle dove si puo' arrivare a piedi partendo dai punti di nascita
+function reach(){ if(REACH.g===mapGroup) return REACH; const seen=new Uint8Array(W*H), Q=[]; let x0=W,x1=0,z0=H,z1=0;
+  const add=(i,j)=>{ if(i<0||j<0||i>=W||j>=H||seen[j*W+i]||solid(i,j)) return; seen[j*W+i]=1; Q.push([i,j]); };
+  for(const [x,z] of SPAWNS) add(Math.floor(x),Math.floor(z));
+  while(Q.length){ const [i,j]=Q.pop(); x0=Math.min(x0,i); x1=Math.max(x1,i+1); z0=Math.min(z0,j); z1=Math.max(z1,j+1); add(i+1,j); add(i-1,j); add(i,j+1); add(i,j-1); }
+  return Object.assign(REACH,x1>x0?{x0,x1,z0,z1}:{x0:0,x1:W,z0:0,z1:H},{g:mapGroup}); }
+function fitBox(){ const R=reach(), top=92, bot=30, w=innerWidth, h=innerHeight;   // top e bot: strisce occupate da riquadri dei giocatori e barra dei comandi
+  const k=Math.min(w/(R.x1-R.x0+1.2),(h-top-bot)/((R.z1-R.z0+.8)*GND)); VIEW.hh=h/2/k; VIEW.hw=w/2/k; VIEW.cx=(R.x0+R.x1)/2; VIEW.cz=(R.z0+R.z1)/2-(top-bot)/2/k/GND; }
+function coopView(){ const A=players.filter(p=>p.active); if(!COOP()||FPSM) setView(); else if(MOBILE||A.length===1){ setView(A[0].x,A[0].z,MOBILE?6.6:8.2,0); VIEW.solo=!MOBILE; } else { setView(); VIEW.fit=true; resize(); } }
+// frecce sul bordo: dove sono gli oggetti e la slot. Con la mappa intera stanno sul lato piu' vicino all'oggetto, da soli compaiono solo se l'oggetto e' fuori dallo schermo
+const ARR=new Map(); let arrBox=null;
+function arrowsTick(){ const on=COOP()&&(VIEW.fit||VIEW.solo), L=on?items.map(i=>[i,ITEM_IC[i.w]||'📦',i.x,i.z]):[]; if(on&&SLOT.m) L.push(['slot','🎰',SLOT.x,SLOT.z]);
+  if(!L.length&&!ARR.size) return; arrBox||=document.getElementById('frecce'); const w=innerWidth, h=innerHeight, sx=x=>w/2*(1+(x-VIEW.cx)/cam.right), sy=z=>h/2*(1+(z-VIEW.cz)*GND/cam.top), seen=new Set(), M=22, TOP=154;   // TOP: sotto i riquadri e la scritta dell'ondata
+  for(const [k,ic,x,z] of L){ seen.add(k); let a=ARR.get(k); if(!a){ a={e:document.createElement('div'),s:null}; a.e.innerHTML='<i></i><b></b>'; a.e.lastChild.textContent=ic; arrBox.append(a.e); ARR.set(k,a); }
+    let X=sx(x), Y=sy(z), A, show=true;   // A: direzione della freccia, 0 = in alto
+    if(VIEW.fit){ const R=reach(), d=[X-sx(R.x0),sx(R.x1)-X,Y-sy(R.z0),sy(R.z1)-Y], n=d.indexOf(Math.min(...d)); if(n<2){ X=n?Math.min(w-M,sx(R.x1)+16):Math.max(M,sx(R.x0)-16); A=n?270:90; } else { Y=n===2?Math.max(sy(R.z0)-10,Math.abs(X-w/2)<w*.33?TOP:M):Math.min(h-M-26,sy(R.z1)+10); A=n===2?180:0; } }
+    else { show=X<0||X>w||Y<70||Y>h-26; const dx=X-w/2, dy=Y-h/2, q=Math.min((w/2-M-8)/Math.abs(dx||1),(h/2-(dy<0?TOP:M+34))/Math.abs(dy||1)); X=w/2+dx*q; Y=h/2+dy*q; A=Math.atan2(dx,-dy)*57.3; }
+    const s=show?`translate(${X|0}px,${Y|0}px)`:''; if(s!==a.s){ a.s=s; a.e.style.display=show?'':'none'; a.e.style.transform=s; a.e.firstChild.style.transform=`rotate(${A|0}deg)`; } }
+  for(const [k,a] of ARR) if(!seen.has(k)){ a.e.remove(); ARR.delete(k); } }
 addEventListener('resize',resize); resize();
 
 // ================= QUALITA' GRAFICA (adattiva) =================
@@ -5743,7 +5765,7 @@ function touchAim(p){
 function camFollow(dt,p=players[0]){
   if(!p||!p.active) return;
   const hw=cam.right, hh=cam.top, zr=hh*1.12;
-  const tx=hw*2>=W?W/2:Math.min(W-hw+.8,Math.max(hw-.8,p.x)), tz=zr*2>=H?H/2:Math.min(H-zr+1.6,Math.max(zr-1.2,p.z));
+  const tx=hw*2>=W?W/2:Math.min(W-hw+.8,Math.max(hw-.8,p.x)), tz=zr*2>=H?H/2:Math.min(H-zr+1.6,Math.max(zr-(VIEW.solo?2.6:1.2),p.z));
   const k=Math.min(1,dt*7); VIEW.cx+=(tx-VIEW.cx)*k; VIEW.cz+=(tz-VIEW.cz)*k;
   cam.position.set(VIEW.cx,28,VIEW.cz+16.5); cam.lookAt(VIEW.cx,0,VIEW.cz);
 }
@@ -8635,7 +8657,7 @@ function startGame(){
   if(mapHook?.reset) mapHook.reset();
   document.body.classList.toggle('basket',MODE==='basket');
   if(MODE==='basket') bkStart(); else if(MODE==='koth') kothStart(); else if(MODE==='survival') survStart(); else if(MODE==='tower'){ tdStart(); const taken=[]; players.forEach(p=>{ if(p.active){ [p.x,p.z]=spawnSpot(p,taken); taken.push([p.x,p.z]); p.px=p.x; p.pz=p.z; } }); }
-  if(MOBILE&&!FPSM){ const p0=players[0]; setView(p0.x,p0.z,6.6,0); }   // mobile: telecamera piu' vicina che segue il giocatore
+  if(COOP()) coopView();   // telefono e giocatore da solo: telecamera vicina che segue; in piu': tutta la zona raggiungibile
   if(menu.rndPicks.length) setTimeout(()=>feed('🎲 '+menu.rndPicks.map(j=>`P${j+1}: ${CHARS[menu.pick[j]].n}`).join(' · ')),50);
   menuEl.style.display='none';started=true;paused=false;itemTimer=SET.items==='off'?Infinity:10;flameTimer=GIANT.first;purpleFlames.forEach(f=>scene.remove(f.g));purpleFlames.length=0;hud();
   SFX.stopMusic(); startCountdown(3); if(FPSM) FPS.start();
@@ -8656,8 +8678,7 @@ function backToMenu(){
   if(busEvent){scene.remove(busEvent.mesh,busEvent.mark);busEvent=null;}
   if(mapHook?.clear) mapHook.clear();
   minions.forEach(m=>scene.remove(m.mesh)); minions.length=0;
-  kothStop(); survStop(); tdStop(); oilClear(); MOBILE=false; document.body.classList.remove('mobile'); touchReset(); setView();
-  for(const p of players){ if(p.swing){p.mesh.remove(p.swing.m);p.swing=null;}
+  kothStop(); survStop(); tdStop(); oilClear(); MOBILE=false; document.body.classList.remove('mobile'); touchReset(); setView(); arrowsTick();  for(const p of players){ if(p.swing){p.mesh.remove(p.swing.m);p.swing=null;}
     Object.assign(p,{active:false,dead:false,tyreOut:false,burstQ:0,cd:0,shoes:3,invT:0,slowT:0,slipT:0,rageTimer:0,ssjT:0,burnT:0,poisT:0,stunT:0,gs:1,team:-1,kills:0,hitT:0,dmgAcc:0,dmgW:0}); p.sync(); }
   DMGN.forEach(s=>s&&(s.visible=false)); POPT.forEach(s=>s&&(s.visible=false)); shakeA=0; SPK.clear();
   clearTimeout(msgT); clearTimeout(toastT); msgEl.textContent=''; toastEl.textContent=''; msgEl.style.color=''; bannerEl.textContent=''; feedEl.innerHTML='';
@@ -8949,7 +8970,7 @@ function survChangeMap(){
   clearTransient(); if(mapHook?.clear) mapHook.clear();
   buildMap(k); if(mapHook?.reset) mapHook.reset(); FF.d=null;
   const taken=[]; for(const p of players){ if(!p.active) continue; [p.x,p.z]=spawnSpot(p,taken); taken.push([p.x,p.z]); p.px=p.x; p.pz=p.z; p.invT=1.5; if(!p.dead) ringAdd(p.x,p.z,1.4,0x18ffff); }
-  if(MOBILE&&!FPSM){ const p0=players[0]; setView(p0.x,p0.z,6.6,0); } else setView();
+  coopView();
   SFX.play('tp'); shake(.3); say(`🌀 CAMBIO MAPPA: ${MAPS[k].name}!`,2400); feed(`🌀 Si combatte a ${MAPS[k].name}`);
 }
 function survUpdate(dt,live){
@@ -10251,7 +10272,7 @@ function loop(t){
   updateProjectiles(dt); oilUpdate(dt); updateStrikes(dt); updateSharks(dt); updatePurpleFlames(dt); updateBusEvent(dt); }
   animateItems(t,dt,live);
   updateFx(dt); SPK.update(dt); updateShofar(dt); updateStrands(dt); updDmgNums(dt); banner();
-  if(FPSM) FPS.frame(dt); else if(MOBILE&&started) camFollow(dt); else if(aimMesh) aimMesh.visible=false;
+  if(FPSM) FPS.frame(dt); else if(MOBILE&&started) camFollow(dt); else { if(VIEW.solo) camFollow(dt); if(aimMesh) aimMesh.visible=false; } arrowsTick();
   CAMP.copy(cam.position); if(shakeA>.005){cam.position.x+=(Math.random()-.5)*shakeA;cam.position.z+=(Math.random()-.5)*shakeA;shakeA*=Math.exp(-dt*9);}
   shadowTick(); renderScene(); cam.position.copy(CAMP);
   requestAnimationFrame(loop);
@@ -10443,13 +10464,14 @@ function clientWorldClear(){
   if(KOTH.mesh) scene.remove(KOTH.mesh); tdStop(); bkStop();
   for(const p of players){ if(p.swing){p.mesh.remove(p.swing.m);p.swing=null;} }
 }
+function clientView(){ setView(); if(COOP()){ VIEW.fit=true; resize(); } }
 function clientEnter(S){
   if(titleOn) titleClose();
   NET.view=true; menuEl.style.display='none'; started=false; paused=false;
   if(S.mk!==mapKey) buildMap(S.mk);
   clientWorldClear(); MODE=S.md; teamMode=!!S.tm; over=false;
   document.body.classList.toggle('mobile',IS_TOUCH); document.body.classList.add('netc'); touchReset();
-  const me=S.P&&S.P[NET.slot]; if(IS_TOUCH&&me&&me[0]) setView(me[2],me[3],6.6,0); else setView();
+  const me=S.P&&S.P[NET.slot]; if(IS_TOUCH&&me&&me[0]) setView(me[2],me[3],6.6,0); else clientView();
   for(const k in NET.dom) clientDomApply(k,NET.dom[k]);
 }
 function clientLeave(){
@@ -10525,7 +10547,7 @@ function clientSnap(S){
   if(S.on&&!NET.view) clientEnter(S);
   else if(!S.on&&NET.view){ clientLeave(); return; }
   if(!NET.view) return;
-  if(S.mk!==mapKey){ buildMap(S.mk); clientWorldClear(); if(!IS_TOUCH) setView(); }   // cambio mappa a partita in corso: rifai anche l'inquadratura
+  if(S.mk!==mapKey){ buildMap(S.mk); clientWorldClear(); if(!IS_TOUCH) clientView(); }   // cambio mappa a partita in corso: rifai anche l'inquadratura
   MODE=S.md; teamMode=!!S.tm; over=!!S.ov;
   S.P.forEach((a,i)=>{ const p=players[i];
     if(!a[0]){ p.active=false; return; }
@@ -10603,7 +10625,7 @@ function netClientFrame(t,dt){
   for(const f of purpleFlames){ f.t+=dt; animPurpleFlame(f,f.t); }
   animateItems(t,dt,false); if(KOTH.mesh?.parent) kothUpdate(dt,false); tdClientFrame(dt); vzClientFrame(dt);
   updateFx(dt); SPK.update(dt); updateShofar(dt); updateStrands(dt); updDmgNums(dt);
-  const me=players[NET.slot]; if(IS_TOUCH&&me&&me.active) camFollow(dt,me);
+  const me=players[NET.slot]; if(IS_TOUCH&&me&&me.active) camFollow(dt,me); arrowsTick();
   const cp=cam.position.clone(); if(shakeA>.005){cam.position.x+=(Math.random()-.5)*shakeA;cam.position.z+=(Math.random()-.5)*shakeA;shakeA*=Math.exp(-dt*9);}
   shadowTick(); renderScene(); cam.position.copy(cp);
   requestAnimationFrame(loop);

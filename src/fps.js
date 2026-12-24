@@ -6,7 +6,7 @@ import { float, mix, normalize, positionLocal, smoothstep, uniform } from 'three
 
 const RAD = 180 / Math.PI, FOV = 62, COMPASS = 65;   // COMPASS: gradi visibili a destra e a sinistra del centro della bussola
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
-const ITEM_IC = { katana: '🗡️', table: '🪵', chair: '🪑', bazooka: '🚀', goku: '🔥', toilet: '🚽', speck: '🥓', spray: '🪳', postit: '🗒️', pezzo: '❄️' };
+export const ITEM_IC = { katana: '🗡️', table: '🪵', chair: '🪑', bazooka: '🚀', goku: '🔥', toilet: '🚽', speck: '🥓', spray: '🪳', postit: '🗒️', pezzo: '❄️' };
 const BOOST_IC = { Danno: '💥', Velocità: '👟', Portata: '🎯', 'Vita massima': '❤️', 'Vite in più': '💗', Robottini: '🤖', Invincibile: '🛡️', 'Fiamma viola': '🔥' };
 
 const HTML = `
