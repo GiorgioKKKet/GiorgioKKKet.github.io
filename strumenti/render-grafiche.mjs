@@ -60,6 +60,10 @@ const bk=await ev('Object.keys(BOSSES)');
 for(const k of bk){ const o=await ev(`(()=>{ const B=BOSSES['${k}'], m=B.mk(), g=new THREE.Group(); g.add(m.g); shadowize(m.g); mergeStatic(m.g,true);
     const o=__R.shot(g,B.name,'vita base '+B.hp+' · dall\\'ondata '+B.min); return {n:B.name,...o}; })()`);
   res.Boss.push({n:o.n,f:save('Boss',o.n,o.png),dc:o.dc,sh:o.sh,tri:o.tri}); process.stdout.write('.'); }
+// seconda fase: solo i boss che cambiano modello
+for(const k of await ev('Object.keys(BOSSES).filter(k=>BOSSES[k].f2&&BOSSES[k].f2.mk)')){ const o=await ev(`(()=>{ const B=BOSSES['${k}'], m=B.f2.mk(), g=new THREE.Group(); g.add(m.g); shadowize(m.g); mergeStatic(m.g,true);
+    const o=__R.shot(g,B.name,'seconda fase'); return {n:B.name+' (seconda fase)',...o}; })()`);
+  res.Boss.push({n:o.n,f:save('Boss',o.n,o.png),dc:o.dc,sh:o.sh,tri:o.tri}); process.stdout.write('.'); }
 
 const items=await ev(`[...Object.entries(BOT_K).map(([k,v])=>['a',k,v.n,v.cost,v.n_]),...Object.entries(BUILD_K).map(([k,v])=>['b',k,v.n,v.cost,1])]`);
 for(const [cat,k,n,cost,cnt] of items){ const o=await ev(`(()=>{ let g;

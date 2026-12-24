@@ -41,7 +41,7 @@ Render dei modelli del gioco, con le misure di quanto pesano. Generati da `strum
 | <img src="Personaggi/il-divino-e-il-velociraptor.webp" width="120"> | **Il Divino e il Velociraptor** | 23 | 22 | 824 |
 | <img src="Personaggi/tuna.webp" width="120"> | **Tuna** | 12 | 12 | 2364 |
 
-## Boss (16)
+## Boss (22)
 
 | Render | Nome | Draw call | + ombre | Triangoli |
 |---|---|---:|---:|---:|
@@ -54,13 +54,19 @@ Render dei modelli del gioco, con le misure di quanto pesano. Generati da `strum
 | <img src="Boss/ninja-cactus.webp" width="120"> | **NINJA CACTUS** | 7 | 7 | 1492 |
 | <img src="Boss/elefante-lanciascimmie.webp" width="120"> | **ELEFANTE LANCIASCIMMIE** | 13 | 13 | 36.900 |
 | <img src="Boss/velociraptor-arcobaleno.webp" width="120"> | **VELOCIRAPTOR ARCOBALENO** | 12 | 12 | 1596 |
-| <img src="Boss/blattonoide-9.webp" width="120"> | **BLATTONOIDE-9** | 77 | 60 | 3688 |
+| <img src="Boss/blattonoide-9.webp" width="120"> | **BLATTONOIDE-9** | 76 | 60 | 3676 |
 | <img src="Boss/re-di-napoli.webp" width="120"> | **RE DI NAPOLI** | 21 | 21 | 1260 |
-| <img src="Boss/sassofono-volante.webp" width="120"> | **SASSOFONO VOLANTE** | 4 | 3 | 1232 |
+| <img src="Boss/sassofono-volante.webp" width="120"> | **SASSOFONO VOLANTE** | 3 | 3 | 1040 |
 | <img src="Boss/statua-di-fatos.webp" width="120"> | **STATUA DI FATOS** | 23 | 23 | 720 |
 | <img src="Boss/calamaro-albanese.webp" width="120"> | **CALAMARO ALBANESE** | 13 | 13 | 4284 |
-| <img src="Boss/cerbero-a-tre-teste.webp" width="120"> | **CERBERO A TRE TESTE** | 30 | 30 | 6074 |
+| <img src="Boss/cerbero-a-tre-teste.webp" width="120"> | **CERBERO A TRE TESTE** | 27 | 27 | 6074 |
 | <img src="Boss/carciofo-mostro.webp" width="120"> | **CARCIOFO MOSTRO** | 16 | 16 | 15.460 |
+| <img src="Boss/king-kong-mutante-seconda-fase.webp" width="120"> | **KING KONG MUTANTE (seconda fase)** | 10 | 10 | 18.036 |
+| <img src="Boss/pesce-pagliaccio-con-le-gambe-seconda-fase.webp" width="120"> | **PESCE PAGLIACCIO CON LE GAMBE (seconda fase)** | 6 | 6 | 1128 |
+| <img src="Boss/caimano-lanciamissili-seconda-fase.webp" width="120"> | **CAIMANO LANCIAMISSILI (seconda fase)** | 9 | 9 | 17.060 |
+| <img src="Boss/re-di-napoli-seconda-fase.webp" width="120"> | **RE DI NAPOLI (seconda fase)** | 15 | 15 | 1000 |
+| <img src="Boss/statua-di-fatos-seconda-fase.webp" width="120"> | **STATUA DI FATOS (seconda fase)** | 23 | 23 | 696 |
+| <img src="Boss/cerbero-a-tre-teste-seconda-fase.webp" width="120"> | **CERBERO A TRE TESTE (seconda fase)** | 28 | 28 | 7034 |
 
 ## Acquistabili di "Difendi la birra" (10)
 
@@ -90,23 +96,23 @@ Le misure sono per un singolo modello: i polli arrivano in 4 e i mafiosi in 2.
 
 | Render | Nome | Tipo · misure | Draw call | + ombre | Triangoli |
 |---|---|---|---:|---:|---:|
-| <img src="Mappe/il-bilocale.webp" width="220"> | **IL BILOCALE** | normale · 30×20 m | 83 | 77 | 42.933 |
-| <img src="Mappe/eta-della-pietra.webp" width="220"> | **ETÀ DELLA PIETRA** | normale · 30×20 m | 41 | 23 | 56.919 |
-| <img src="Mappe/pianeta-xeno.webp" width="220"> | **PIANETA XENO** | normale · 30×20 m | 62 | 46 | 57.309 |
-| <img src="Mappe/arrembaggio.webp" width="220"> | **ARREMBAGGIO** | normale · 30×20 m | 56 | 52 | 26.569 |
-| <img src="Mappe/parco-aurora.webp" width="220"> | **PARCO AURORA** | normale · 30×20 m | 68 | 61 | 33.269 |
-| <img src="Mappe/cockland.webp" width="220"> | **COCKLAND** | normale · 30×20 m | 46 | 42 | 18.689 |
-| <img src="Mappe/villa-marconi.webp" width="220"> | **VILLA MARCONI** | normale · 30×20 m | 69 | 64 | 22.549 |
-| <img src="Mappe/ipermercato.webp" width="220"> | **IPERMERCATO** | gigante · 44×28 m | 54 | 34 | 99.769 |
-| <img src="Mappe/porto-di-bari.webp" width="220"> | **PORTO DI BARI** | gigante · 44×28 m | 29 | 23 | 14.923 |
-| <img src="Mappe/spezzato.webp" width="220"> | **SPEZZATO** | gigante · 44×28 m | 136 | 127 | 56.037 |
-| <img src="Mappe/mola-casa-diroccata.webp" width="220"> | **MOLA · CASA DIROCCATA** | gigante · 44×28 m | 132 | 120 | 13.477 |
-| <img src="Mappe/morioh-cho.webp" width="220"> | **MORIOH-CHO** | gigante · 76×34 m | 145 | 137 | 66.869 |
-| <img src="Mappe/villaggio-amazzonico.webp" width="220"> | **VILLAGGIO AMAZZONICO** | solo Basket · 30×20 m | 100 | 34 | 35.341 |
-| <img src="Mappe/spiaggia-tropicale.webp" width="220"> | **SPIAGGIA TROPICALE** | solo Basket · 30×20 m | 94 | 36 | 22.665 |
-| <img src="Mappe/stadio-tony-sport.webp" width="220"> | **STADIO TONY SPORT** | solo Basket · 30×20 m | 113 | 54 | 26.183 |
-| <img src="Mappe/valenzano.webp" width="220"> | **VALENZANO** | gigante · 76×40 m | 135 | 66 | 24.375 |
-| <img src="Mappe/parco-giochi.webp" width="220"> | **PARCO GIOCHI** | gigante · 54×40 m | 88 | 76 | 59.993 |
-| <img src="Mappe/mungivacca.webp" width="220"> | **MUNGIVACCA** | gigante · 68×40 m | 37 | 31 | 20.205 |
-| <img src="Mappe/villaggio-indiano.webp" width="220"> | **VILLAGGIO INDIANO** | gigante · 46×38 m | 47 | 11 | 18.563 |
-| <img src="Mappe/japigia-45.webp" width="220"> | **JAPIGIA 45** | gigante · 44×40 m | 51 | 41 | 15.229 |
+| <img src="Mappe/il-bilocale.webp" width="220"> | **IL BILOCALE** | normale · 30×20 m | 39 | 33 | 42.133 |
+| <img src="Mappe/eta-della-pietra.webp" width="220"> | **ETÀ DELLA PIETRA** | normale · 30×20 m | 38 | 20 | 56.119 |
+| <img src="Mappe/pianeta-xeno.webp" width="220"> | **PIANETA XENO** | normale · 30×20 m | 61 | 45 | 56.509 |
+| <img src="Mappe/arrembaggio.webp" width="220"> | **ARREMBAGGIO** | normale · 30×20 m | 41 | 37 | 25.769 |
+| <img src="Mappe/parco-aurora.webp" width="220"> | **PARCO AURORA** | normale · 30×20 m | 60 | 53 | 32.469 |
+| <img src="Mappe/cockland.webp" width="220"> | **COCKLAND** | normale · 30×20 m | 41 | 37 | 17.889 |
+| <img src="Mappe/villa-marconi.webp" width="220"> | **VILLA MARCONI** | normale · 30×20 m | 61 | 56 | 21.749 |
+| <img src="Mappe/ipermercato.webp" width="220"> | **IPERMERCATO** | gigante · 44×28 m | 50 | 30 | 98.969 |
+| <img src="Mappe/porto-di-bari.webp" width="220"> | **PORTO DI BARI** | gigante · 44×28 m | 18 | 12 | 14.123 |
+| <img src="Mappe/spezzato.webp" width="220"> | **SPEZZATO** | gigante · 44×28 m | 122 | 113 | 55.237 |
+| <img src="Mappe/mola-casa-diroccata.webp" width="220"> | **MOLA · CASA DIROCCATA** | gigante · 44×28 m | 115 | 104 | 12.675 |
+| <img src="Mappe/morioh-cho.webp" width="220"> | **MORIOH-CHO** | gigante · 76×34 m | 86 | 78 | 66.069 |
+| <img src="Mappe/villaggio-amazzonico.webp" width="220"> | **VILLAGGIO AMAZZONICO** | solo Basket · 30×20 m | 135 | 33 | 35.447 |
+| <img src="Mappe/spiaggia-tropicale.webp" width="220"> | **SPIAGGIA TROPICALE** | solo Basket · 30×20 m | 130 | 36 | 22.771 |
+| <img src="Mappe/stadio-tony-sport.webp" width="220"> | **STADIO TONY SPORT** | solo Basket · 30×20 m | 146 | 51 | 26.749 |
+| <img src="Mappe/valenzano.webp" width="220"> | **VALENZANO** | gigante · 76×40 m | 68 | 29 | 23.515 |
+| <img src="Mappe/parco-giochi.webp" width="220"> | **PARCO GIOCHI** | gigante · 54×40 m | 83 | 71 | 59.193 |
+| <img src="Mappe/mungivacca.webp" width="220"> | **MUNGIVACCA** | gigante · 68×40 m | 32 | 26 | 19.405 |
+| <img src="Mappe/villaggio-indiano.webp" width="220"> | **VILLAGGIO INDIANO** | gigante · 46×38 m | 36 | 7 | 17.749 |
+| <img src="Mappe/japigia-45.webp" width="220"> | **JAPIGIA 45** | gigante · 44×40 m | 32 | 23 | 14.427 |

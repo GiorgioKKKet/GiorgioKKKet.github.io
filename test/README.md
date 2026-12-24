@@ -12,6 +12,7 @@ node test/gioco.mjs test/scenari/boss.json       # seconda fase di ogni boss
 node test/gioco.mjs test/scenari/modalita.json   # regole di Sopravvivenza e birra, negozi, Deathmatch a vite e TCT
 node test/gioco.mjs test/scenari/basket.json     # stamina, skill, palla persa, linee
 node test/gioco.mjs test/scenari/fps.json        # Sopravvivenza FPS: HUD, bussola, mirino, ondate
+node test/gioco.mjs test/scenari/visuale.json    # visuale su PC in Sopravvivenza e birra, frecce verso oggetti e slot
 node test/fps.mjs                                # Sopravvivenza FPS con mouse, tastiera e dita veri; i pulsanti non coprono l'HUD
 node test/velocita.mjs                           # fotogrammi al secondo senza limite, millisecondi e chiamate di disegno (da lanciare da solo)
 node test/rete.mjs                               # host + telefono nella stessa partita, senza internet

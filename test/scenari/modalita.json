@@ -75,7 +75,7 @@
    6
   ],
   "secs": 0.3,
-  "pre": "window.__pad=[0,1].map(i=>({index:i,connected:true,axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))}));navigator.getGamepads=()=>window.__pad;TD.coins=500;shopOpen(players[1]);const root=()=>document.querySelector('#shopov');const step=(i,b)=>{window.__pad[i].buttons[b].pressed=true;padNavTick(.3);window.__pad[i].buttons[b].pressed=false;padNavTick(.3);};padNavTick(.3);const items=()=>[...root().querySelectorAll('button')];const at=()=>items().indexOf(PADNAV.el);\nconst a0=at();step(0,13);const a1=at();step(1,13);const a2=at();fresh.add('KeyS');padNavTick(.3);fresh.delete('KeyS');padNavTick(.3);const a3=at();fresh.add('ArrowDown');padNavTick(.3);fresh.delete('ArrowDown');padNavTick(.3);const a4=at();window.__r=[a0,a1,a2,a3,a4];1",
+  "pre": "window.__pad=[0,1].map(i=>({index:i,connected:true,axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))}));navigator.getGamepads=()=>window.__pad;PADNAV.pt=PADNAV.el=null;TD.coins=500;shopOpen(players[1]);const root=()=>document.querySelector('#shopov');const step=(i,b)=>{window.__pad[i].buttons[b].pressed=true;padNavTick(.3);window.__pad[i].buttons[b].pressed=false;padNavTick(.3);};padNavTick(.3);const items=()=>[...root().querySelectorAll('button')];const at=()=>items().indexOf(PADNAV.el);\nconst a0=at();step(0,13);const a1=at();step(1,13);const a2=at();fresh.add('KeyS');padNavTick(.3);fresh.delete('KeyS');padNavTick(.3);const a3=at();fresh.add('ArrowDown');padNavTick(.3);fresh.delete('ArrowDown');padNavTick(.3);const a4=at();window.__r=[a0,a1,a2,a3,a4];1",
   "post": "JSON.stringify(window.__r)",
   "expect": "(([a,b,c,d,e])=>a===b&&c!==b&&d===c&&e!==d)(window.__r)",
   "ferma": true,
@@ -91,7 +91,7 @@
    6
   ],
   "secs": 0.3,
-  "pre": "window.__pad=[0,1].map(i=>({index:i,connected:true,axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))}));navigator.getGamepads=()=>window.__pad;SURV.wave=5;betShow(players[1]);const root=()=>document.querySelector('#betov');const step=(i,b)=>{window.__pad[i].buttons[b].pressed=true;padNavTick(.3);window.__pad[i].buttons[b].pressed=false;padNavTick(.3);};padNavTick(.3);const items=()=>[...root().querySelectorAll('button')];const at=()=>items().indexOf(PADNAV.el);\nconst a0=at();step(0,13);const a1=at();step(1,13);const a2=at();fresh.add('KeyS');padNavTick(.3);fresh.delete('KeyS');padNavTick(.3);const a3=at();fresh.add('ArrowDown');padNavTick(.3);fresh.delete('ArrowDown');padNavTick(.3);const a4=at();window.__r=[a0,a1,a2,a3,a4];1",
+  "pre": "window.__pad=[0,1].map(i=>({index:i,connected:true,axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))}));navigator.getGamepads=()=>window.__pad;PADNAV.pt=PADNAV.el=null;SURV.wave=5;betShow(players[1]);const root=()=>document.querySelector('#betov');const step=(i,b)=>{window.__pad[i].buttons[b].pressed=true;padNavTick(.3);window.__pad[i].buttons[b].pressed=false;padNavTick(.3);};padNavTick(.3);const items=()=>[...root().querySelectorAll('button')];const at=()=>items().indexOf(PADNAV.el);\nconst a0=at();step(0,13);const a1=at();step(1,13);const a2=at();fresh.add('KeyS');padNavTick(.3);fresh.delete('KeyS');padNavTick(.3);const a3=at();fresh.add('ArrowDown');padNavTick(.3);fresh.delete('ArrowDown');padNavTick(.3);const a4=at();window.__r=[a0,a1,a2,a3,a4];1",
   "post": "JSON.stringify(window.__r)",
   "expect": "(([a,b,c,d,e])=>a===b&&c!==b&&d===c&&e!==d)(window.__r)",
   "ferma": true,

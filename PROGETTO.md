@@ -30,9 +30,10 @@ Gioco d’azione in 3D nel browser, da 1 a 8 giocatori sullo stesso schermo (tas
 |---|---|
 | `index.html` | HTML, stile di base e import map (dice al browser dove trovare three.js) |
 | `src/game.js` | Tutto il gioco, circa 10.000 righe |
-| `src/grafica.js` | L'aspetto del gioco, scritto in TSL (il linguaggio degli shader di three.js): personaggi cartoon, acqua, erba, bagliore, passaggi finali |
+| `src/grafica.js` | L'aspetto del gioco, scritto in TSL (il linguaggio degli shader di three.js): personaggi cartoon, acqua, erba, passaggio finale di colore |
+| `src/fps.js`, `src/fps.css` | Sopravvivenza FPS: telecamera in prima persona, comandi e HUD. Le regole restano quelle di `game.js` |
 | `src/stile.css` | Lo stile dell'interfaccia: caratteri, pulsanti, schede, HUD |
-| `vendor/` | three.js r187, i suoi effetti (bagliore, occlusione) e i caratteri |
+| `vendor/` | three.js r187, i suoi moduli aggiuntivi e i caratteri |
 | `test/` | Test automatici in Chrome senza finestra (istruzioni in `test/README.md`) |
 | `manifest.webmanifest`, `icons/` | Icone e manifest per installare il gioco come app |
 | `cloudflare-worker/turn-worker.js` | Worker Cloudflare facoltativo che genera credenziali TURN temporanee (le chiavi stanno nel pannello di Cloudflare, non nel codice) |
@@ -73,21 +74,23 @@ Il JavaScript è diviso in sezioni con intestazioni `// ===== NOME =====`, nell�
 - **VALENZANO / MUNGIVACCA**: Goldbet e partita degli zombi (`BET`, `betShow`, `betMatchUpdate`, `betResolve`), Daniele Piccolo e il dipendente del McDonald's (`NPC`, `npcUpdate`); le mappe nuove stanno dopo `const MAPS` come `MAPS.valzombie`, `MAPS.mungi`, `MAPS.villaggio`, `MAPS.japigia`, `MAPS.parcogiochi`, coi punti speciali in `poi`
 - **SOPRAVVIVENZA / DIFENDI LA TORRE**: ondate (`waveQueue`), boss ogni 5 ondate
 - **BOSS DI "DIFENDI LA TORRE"**: `BOSSES`: modelli, attacchi (`think`), movimento con percorso per corpi grandi
-- **LOOP**: ciclo principale `loop(t)`
+- **SECONDA FASE DEI BOSS**: tabella `F2` (modello, velocità, attacchi e poteri di ogni boss trasformato)
+- **SOPRAVVIVENZA FPS**: `makeFps(...)` passa a `src/fps.js` lo stato della partita; `weaponMesh` dà il modello dell'arma da mostrare
+- **LOOP**: ciclo principale `loop(t)`, con il limite di fotogrammi (`FRAME_MIN`)
 - **RETE: host e client**: PeerJS/WebRTC: l’host manda 20 istantanee al secondo, i client mandano i comandi
 
 ## Modalità
 
 | Modalità | Descrizione |
 |---|---|
-| DEATHMATCH CLASSICO | Tutti contro tutti, da 2 a 8 giocatori su tutte le mappe. 4 vite a testa: vince l'ultimo che resta in gioco. |
-| DEATHMATCH A SQUADRE 2v2 | Due squadre da due, solo in 4 giocatori. 4 vite per giocatore: perde la squadra che le esaurisce tutte. Il fuoco amico fa metà danno. |
+| DEATHMATCH | Tutti contro tutti, da 2 a 8 giocatori, o a squadre 2 contro 2 (il fuoco amico fa metà danno): si sceglie appena entrati nella modalità. Poi si sceglie la regola. **A vite**: 4 a testa, vince l'ultimo che resta. **TCT**: vite infinite, con durata (3, 5, 8, 10 minuti o infinita) e uccisioni per vincere (15, 25, 40, 50 o infinite); una delle due deve avere un limite. |
 | RE DELLA COLLINA | Tutti contro tutti, da 2 a 8 giocatori su tutte le mappe. Resta da solo dentro la zona dorata per fare punti: la zona si sposta ogni 30 s. Vince chi arriva a 60 punti. Vite infinite. |
 | SOPRAVVIVENZA | Da 1 a 4 giocatori insieme (fino a 8 nelle mappe giganti) contro ondate di alieni sempre più forti, nelle sue tre mappe: Morioh-cho, Valenzano e Mungivacca. 4 vite a testa, niente fuoco amico; chi viene eliminato rientra da solo dopo 5 ondate. Ogni 4 ondate si cambia mappa. Quante ondate reggete? |
+| 🎯 SOPRAVVIVENZA FPS | Da solo, in prima persona, nelle mappe della Sopravvivenza e con le stesse regole. PC, controller e telefono. |
 | 📱 MOBILE · SOPRAVVIVENZA | Da solo, sul telefono, contro le ondate di alieni. Joystick sinistro per muoverti, joystick destro per mirare e sparare (trascina e tieni premuto); un tocco veloce a destra spara col mirino automatico. 4 vite. Si gioca in orizzontale. |
 | 🍺 DIFENDI LA BIRRA | Da 1 a 4 giocatori insieme (fino a 8 nelle mappe giganti) difendono la bottiglia di birra al centro della mappa per 10 ondate, con un BOSS ogni 5. Si parte senza difese: ogni nemico ucciso dà monete 💰 da spendere al SEXY SHOP 💗 (alleati, Lino Sassanelli che riempie la birra, potenziamenti fino a 5 livelli, torrette, muretti, vulcani). Più giocatori, più nemici. 4 vite a testa: se la bottiglia si rompe, è un allagamento. |
 | 📱 MOBILE · DIFENDI LA BIRRA | Da solo, sul telefono: difendi la bottiglia di birra per 10 ondate, coi boss e il Sexy Shop. Joystick sinistro per muoverti, destro per mirare e sparare; un tocco veloce a destra spara col mirino automatico. Fermati sulle piattaforme per torrette e alleati. 4 vite. |
-| 🏀 BASKET | 1 contro 1, 2 contro 2 o 3 contro 3: BALLERS contro HOOPERS. Prendi la palla passandoci sopra; con la palla puoi solo passare o tirare (tieni premuto lo sparo e rilascia nella zona verde della barra). 2 punti da dentro l'arco, 3 da fuori. Nessuno muore e nessuno viene stordito: il primo colpo rallenta, il secondo fa perdere palla. Il campo è più grande con più giocatori. Si vince a 21 punti o in vantaggio dopo 3 minuti. |
+| 🏀 BASKET | 1 contro 1, 2 contro 2 o 3 contro 3: BALLERS contro HOOPERS. Prendi la palla passandoci sopra; con la palla puoi solo passare o tirare (tieni premuto lo sparo e rilascia nella zona verde della barra). 2 punti da dentro l'arco, 3 da fuori. Nessuno muore e nessuno viene stordito: i colpi rallentano, e fanno perdere palla dopo 2 (personaggi veloci), 3 (medi) o 4 (lenti). La barra della stamina serve per lo scatto (un quarto) e per le skill di palleggio (un terzo): cinque skill diverse secondo la direzione della levetta, e durante una skill la palla non si può rubare. Il campo è più grande con più giocatori. Si vince a 21 punti o in vantaggio dopo 3 minuti. |
 
 ## Comandi
 
@@ -101,6 +104,10 @@ Il JavaScript è diviso in sezioni con intestazioni `// ===== NOME =====`, nell�
 
 Pad: levetta sinistra per muoversi, levetta destra per mirare (spinta a fondo spara), R2/A per sparare, R1 per lo scatto, L2 per la speciale (sul telefono: pulsanti ★ e ⚡). Esc o Start: pausa · R: torna al menu · G: qualità grafica.
 
+Skill di palleggio nel Basket: P1 C, P2 il tasto accanto a Shift destro, P3 N, P4 tastierino 9, △ sul pad, SKILL sul telefono.
+
+Sopravvivenza FPS: WASD per muoversi, mouse per guardare, clic sinistro o Q per sparare, clic destro o E per la speciale, Shift o Spazio per lo scatto. Esc libera il mouse e mette in pausa. Pad: levetta destra per guardare, R2 spara, L2 speciale, R1 scatto. Telefono: levetta a sinistra, dito a destra per guardare, pulsanti ◎ ★ ⚡.
+
 Ogni giocatore ha il suo colore: **P1 rosso, P2 blu, P3 verde, P4 giallo, P5 viola, P6 rosa, P7 marrone, P8 grigio**. Lo stesso colore è usato per l’anello sotto i piedi, per le barre in alto, per i nomi nei messaggi e per il riquadro che si muove nel menu col pad.
 
 ## Personaggi
@@ -108,17 +115,17 @@ Ogni giocatore ha il suo colore: **P1 rosso, P2 blu, P3 verde, P4 giallo, P5 vio
 | Personaggio | Vita | Velocità | Arma | Mossa speciale |
 |---|---|---|---|---|
 | **Sasso** | 120 | 1.15 | Due asce speculari, una per mano (Corta · 40 (15% critico 80)) | Trottola di collo: per 3 s gira in tondo col collo lunghissimo (4,6 caselle), colpendo chi è nel giro; si carica prima (300). |
-| **Squalo delle Lamie** | 70 | 1.15 | Squalo di terra: va dritto dove miri, lascia il solco e azzanna (Lunga · 45 dove salta fuori, mira manuale) | Cavalca lo squalo di terra per 5 s: passa sotto a tutto e morde chi tocca (26 + spinta), niente sanguinamento. |
+| **Squalo delle Lamie** | 70 | 1.15 | Squalo di terra: va dritto dove miri, lascia il solco e azzanna (Lunga · 45 dove salta fuori, mira manuale) | Cavalca lo squalo di terra per 5 s: passa sotto a tutto e morde chi tocca (26 + spinta), niente sanguinamento. Lo squalo ha 100 di vita: i colpi vanno a lui. |
 | **Giorgio** | 120 | 1.12 | Teste pelate infuocate: bruciano (Corta · 9 a fiammata (~76/s) + bruciatura) | Tre macchie d'inchiostro lucide (effetto liquido) verso i nemici vicini: schizzano e lasciano pozze d'inchiostro. Stessi danni di prima (34 ad area con bruciatura, 4 chiazze da 12/s per 3 s). |
-| **Claudio** | 150 | 0.95 | Pugno che si sdoppia (Media · 22 a pugno, si sdoppia in 2 e rimbalza sui muri) | Diventa Hulk per 8 s: pugni giganti e rompe i mobili; alla fine resta senza maglietta. |
+| **Claudio** | 150 | 0.95 | Pugno che si sdoppia (Media · 22 a pugno, si sdoppia in 2 e rimbalza sui muri) | Diventa Hulk per 8 s: pugni giganti e rompe i mobili; alla fine resta senza maglietta. Intanto prende metà danno. |
 | **Phorno** | 115 | 1 | Cosce di pollo fritte (Corta · 23 + scia d'olio che fa scivolare) | Olio su tutta la mappa per 5 s: tutti gli avversari scivolano. |
-| **Piadelloski** | 120 | 1.05 | Serpenti arcobaleno (Lunga · 33 perforante) | Pioggia di serpenti: 6 piccoli serpenti arcobaleno velenosi cadono a caso sulla mappa e per 3 s inseguono e mordono (veleno). |
+| **Piadelloski** | 120 | 1.05 | Serpenti arcobaleno (Lunga · 33 perforante) | Pioggia di serpenti: 6 piccoli serpenti arcobaleno velenosi cadono a caso sulla mappa e per 6 s inseguono e mordono (veleno); hanno 66 di vita l'uno. |
 | **Luchino** | 110 | 1.05 | Pistola a raffica: 4 colpi uno dietro l'altro (Lunga · 19 ×4 a raffica) | Posto di blocco: due poliziotti e la sbarra; per 5 s attira i nemici vicini e li immobilizza, senza fare danno (come il Foot Locker di Piero). |
 | **Uaims** | 220 | 0.9 | Due piedoni: uno dal cielo e uno sparato davanti (Media · 50 ad area dal cielo + 50 piede frontale) | Pioggia di piedi: 7 piedoni in punti casuali della mappa. |
 | **Viki** | 120 | 1.28 | Nasone gigante (Corta · 50) | ZA WARDO: ferma il tempo per 3 s (si muove solo lei). |
 | **IL** | 80 | 1.35 | Birra gigante (Media · 32) | Cannone di birra per 3,2 s. |
-| **Azzone** | 200 | 0.77 | Angurie a pallettoni: 6 angurie ravvicinate a ventaglio (30°), medio raggio (Media · 16 ×6 a ventaglio (30°)) | Saltone in avanti: atterra con danno ad area (55, raggio 3, spinta e stordimento), come King Kong. |
-| **Marcow** | 100 | 1.2 | Zucchine esplosive (Lunga · fino a 38 ad area) | Cavalca Travis (gattone grigio scuro) per 10 s: travolge chi gli sta intorno. |
+| **Azzone** | 200 | 0.82 | Angurie a pallettoni: 6 angurie ravvicinate a ventaglio (30°), medio raggio (Media · 16 ×6 a ventaglio (30°)) | Saltone in avanti: atterra con danno ad area (55, raggio 3, spinta e stordimento), come King Kong. Intoccabile in volo e fino a 0,6 s dopo l'impatto. |
+| **Marcow** | 100 | 1.2 | Zucchine esplosive (Lunga · fino a 38 ad area) | Cavalca Travis (gattone grigio scuro) per 4 s: travolge chi gli sta intorno. Travis ha 120 di vita: i colpi vanno a lui. |
 | **Pio el Fuego Ardente** | 140 | 0.85 | Tridente di Poseidone: lo lancia e fa un'onda (Media · 34 perforante + onda 15) | Bolla protettiva: invincibile per 3 s. |
 | **Mastino Lavico** | 300 | 0.7 | Sputafuoco lavico (bruciatura) (Corta · 3 + bruciatura 20) | Sei mastini kamikaze. |
 | **Sjew** | 130 | 1.38 | Shofar: soffio sonoro da vicino (Corta · 27 a cono largo) | Canzone di Sjew per 7 s: tutti gli altri ballano (niente armi, -40% velocità); Sjew e i suoi compagni invece possono attaccare. |
@@ -128,11 +135,13 @@ Ogni giocatore ha il suo colore: **P1 rosso, P2 blu, P3 verde, P4 giallo, P5 vio
 | **Muzungu** | 170 | 0.85 | Copertone: va e torna, lo devi riprendere per rilanciarlo (Lunga · 28 all'andata e al ritorno, copertone largo) | Arriva il TEMPESTA: autobus grigio con la scritta ai lati e sul tetto, 5 s, travolge e rompe i mobili. L’autobus ha 120 di vita (barra sopra): i colpi vanno a lui e se si distrugge la speciale finisce. |
 | **Michele 7 di denari** | 190 | 0.82 | Anguria gigante tirata come una palla da bowling: travolge tutto (Media · 45 perforante, travolge e spinge) | Anguria gigante: più veloce del 50% e con il 30% di danno in più dell’attacco normale (59), rimbalza sui muri per 3 s. |
 | **Piero** | 100 | 1.15 | Scarpe e solette: per ricaricare devi andare a riprenderle (Media · 36 · 3 scarpe (rosa, gialla, arcobaleno) da riprendere; senza: calzini) | Apre un Foot Locker che risucchia i nemici vicini. |
-| **Il Bello** | 160 | 1.05 | Cerchio di bellezza tutto intorno, con posa sexy. Se vince balla la bachata (Corta · 24 tutto intorno) | Raffica di bellezza per 4 s: pugni velocissimi e +50% di vita, che svanisce a fine speciale. |
+| **Il Bello** | 160 | 1.05 | Cerchio di bellezza tutto intorno, con posa sexy. Se vince balla la bachata (Corta · 24 tutto intorno) | Raffica di bellezza per 4 s: pugni velocissimi e +50% di vita, che svanisce a fine speciale. Intanto prende metà danno. |
 | **L'Atleta** | 105 | 1.2 | Pallonata: tiro dritto e potente (Media · 30 tiro dritto) | Selfie: il flash stordisce (1,6 s) tutti i nemici intorno, in un raggio più largo (4,5). Si ricarica in fretta. |
-| **Il Cuoco Fan di Hockey** | 110 | 1.1 | Tartarughe velocissime che rimbalzano sui muri (Media · 10, rimbalza 3 volte) | Motosega per 6 s, e intanto corre più veloce. |
+| **Il Cuoco Fan di Hockey** | 110 | 1.1 | Tartarughe velocissime che rimbalzano sui muri (Media · 10, rimbalza 3 volte) | Motosega lunga 4,5 caselle che gli gira intorno per 6 s, e intanto corre più veloce. |
 | **Il Divino e il Velociraptor** | 160 | 1.4 | Il raptor morde e graffia; a 60 hp muore e il Divino alza lo scudo dorato che respinge i colpi (Corta · 30 a morso (scudo dorato sotto i 60 hp)) | Ottiene una vita in più. |
 | **Tuna** | 180 | 1.3 | Rutto: soffio a medio raggio finché tieni premuto (intanto è più lento) (Media · 7 a soffio (~58/s) finché tieni premuto) | Sale in piedi sul Fiorino e lo guida (3 s, investe chi trova: 18). Ripremendo la speciale salta giù: il Fiorino va a schiantarsi (45 a chi colpisce) ed esplode (l’esplosione non fa danni). Se non salta in tempo il Fiorino esplode da solo, senza danni, e Tuna resta stordito 1 s. |
+
+Tutti caricano la mossa speciale col 30% di danni in meno rispetto a prima (`SP_NEED`). Chi raccoglie **il pezzo** (la busta trasparente con la farina) ce l'ha pronta subito.
 
 Tutti hanno lo **scatto**: 3 caselle in un lampo, si ricarica in 10 secondi (icona 💨 nella barra in alto).
 
@@ -158,6 +167,27 @@ Arrivano in Sopravvivenza e in Difendi la birra ogni 5 ondate, a rotazione (prim
 | CARCIOFO MOSTRO | 10 | 1400 |
 | ELEFANTE LANCIASCIMMIE | 15 | 1600 |
 | VELOCIRAPTOR ARCOBALENO | 20 | 1200 |
+
+**Seconda fase.** Al 50% della vita ogni boss si trasforma (il Sassofono al 5%, l'Elefante al 30%).
+
+| Boss | Seconda fase |
+|---|---|
+| Orso punk | Ogni 10% di vita persa riempie la mappa di miele per 6 s: i giocatori rallentano, lui corre. |
+| Re di Napoli | Scende dalla moto e lancia bombe giganti; i due amici sparano con le semiautomatiche. |
+| King Kong | Diventa blu, sale sullo skateboard, fa trick e lancia i sassi molto più in fretta. |
+| Cobra alato | Lancia nigiri e tacos senza fermarsi. |
+| Sassofono | Si muove e attacca il 15% più in fretta. |
+| Pesce pagliaccio | Parrucca bionda, rossetto e vestito a balze; spara uova dalla bocca a raffica. |
+| Tricheco | Ogni 10% di vita persa ghiaccia la mappa per 5 s: scivolano tutti. |
+| Calamaro albanese | Si alza sui tentacoli come un ragno e calpesta: si colpisce solo ai tentacoli. |
+| Blattonoide | Ogni 10% di vita persa va a quattro zampe per 5 s: velocissimo, colpo pesante da vicino. |
+| Caimano | Diventa un carro armato con le bandiere arcobaleno: lento, passa sopra a tutto. |
+| Ninja cactus | Ogni 7% di vita persa diventa quattro ninja per 5 s: uno solo è quello vero. |
+| Statua di Fatos | Un lanciarazzi al posto di un AK-47. |
+| Cerbero | Lo squalo martello è lungo il triplo, il formaggio lascia chiazze che rallentano, le mele rimbalzano sui muri. |
+| Carciofo | Fa crescere cinque piante piranha che sparano zucche. |
+| Elefante | Lancia scimmie e gorilla molto più in fretta. |
+| Velociraptor | Sputa palle di fuoco che bruciano a terra per 2 s. |
 
 ## Mappe
 
@@ -201,7 +231,7 @@ Ci si ferma sul tappeto rosa davanti al Sexy Shop. Il numero di nemici dipende d
 | Mafiosi italo-americani | 170 | Due picciotti col mitra a tamburo. Raffiche corte. |
 | Mago sul cinghiale | 210 | Corre in giro sul suo cinghiale e lancia sfere magiche che esplodono. |
 | Drago medievale | 360 | Cammina a terra e brucia i nemici col fiato viola. Robusto, ma i nemici lo possono colpire. Costa caro. |
-| Lino Sassanelli | 200 | Ubriaco fradicio: va alla birra e la riempie di 5 vita al secondo per 60 secondi. I nemici lo possono colpire! |
+| Lino Sassanelli | 200 | Ubriaco fradicio: va alla birra e la riempie di 5 vita al secondo per 80 secondi. Compare già accanto alla birra. I nemici lo possono colpire! |
 
 **Potenziamenti** (fino a 5 livelli):
 
@@ -214,6 +244,7 @@ Ci si ferma sul tappeto rosa davanti al Sexy Shop. Il numero di nemici dipende d
 | Costruzioni potenziate | 180 | 5 | Torrette, vulcani e allacci fanno il 25% di danni in più. |
 | Costruzioni blindate | 160 | 5 | +30% vita alle costruzioni (anche a quelle già piazzate). |
 | Alleati più forti | 150 | 5 | +25% vita e danni agli alleati comprati da adesso. |
+| Migliora oggetti | 170 | 3 | Gli oggetti raccolti da terra fanno il 50% di danno in più. |
 | Ripara le costruzioni | variabile |  | Costa il 75% del prezzo di ogni costruzione danneggiata. |
 | Resuscita un compagno | 450 |  | Riporta in partita un giocatore eliminato. |
 
@@ -222,7 +253,7 @@ Ci si ferma sul tappeto rosa davanti al Sexy Shop. Il numero di nemici dipende d
 | Costruzione | Prezzo | Descrizione |
 |---|---|---|
 | Torretta | 120 | Spara da sola ai nemici vicini. Non fortissima, ma non si stanca mai. |
-| Muretto | 40 | Basso e lungo 2 caselle: ferma i nemici ma ci spari sopra. |
+| Muretto | 40 | 390 di vita, basso e lungo 2 caselle: ferma i nemici ma ci spari sopra. |
 | Vulcano | 280 | Erutta palle di lava sui nemici intorno e li lascia bruciare. |
 | Allaccio abusivo | 240 | Un palo della luce collegato a caso: fulmina fino a tre nemici alla volta. |
 
@@ -252,6 +283,12 @@ Ogni giocatore la può usare una volta ogni 3 ondate. Dopo il risultato il gioco
 | RARO | Resuscita un compagno |
 | SFIGA | dildo fucsia: niente bonus e la slot si sposta |
 
+Dall'ondata 5, ogni 5 ondate, gli oggetti raccolti fanno il 20% di danno in più. Dall'ondata 13 arrivano anche i cavernicoli rasta.
+
+**Visuale sul PC** (Sopravvivenza e Difendi la birra): dai 2 giocatori in su si vede solo la zona raggiungibile, grande quanto lo schermo permette; da soli la telecamera sta vicina e segue il giocatore. Le frecce sul bordo indicano gli oggetti e la slot.
+
+**Sopravvivenza FPS, cosa mostra l'HUD**: vita e carica della speciale (in basso a sinistra), arma con ricarica e oggetto con munizioni (in basso a destra), ondata, alieni rimasti e uccisi (in alto a sinistra), bussola con oggetti, slot e personaggi degli eventi (in alto), boost raccolti con la percentuale totale (a destra). Al centro il mirino e la X quando colpisci, rossa se uccidi. Sul telefono vita e arma stanno in alto, lontane dai pulsanti.
+
 ## Rete
 
 - L’host apre una stanza con un codice di 4 lettere. Col tasto 🚪 **Chiudi la stanza** (nel menu o nella pausa) la chiude: chi era collegato viene avvisato. Il guest esce col tasto 🚪 **Esci dalla stanza** (nella sala d'attesa o in alto a sinistra durante la partita) e torna al menu principale.
@@ -266,11 +303,15 @@ Ogni giocatore la può usare una volta ogni 3 ondate. Dopo il risultato il gioco
 | Livello | Cosa si vede |
 |---|---|
 | BASSA | Personaggi cartoon, acqua animata, ombre a disco |
-| MEDIA | In più contorno nero, ombre vere, bagliore, riflessi, erba, polline e lucciole, ombre delle nuvole |
-| ALTA | In più ombra negli angoli (GTAO), risoluzione piena, erba più fitta |
+| MEDIA | In più contorno nero, ombre vere, riflessi, erba, ombre delle nuvole |
+| ALTA | In più risoluzione piena, erba più fitta, polline e lucciole |
 
 - Le ombre hanno una misura fissa, scelta all'avvio: cambiarla in partita distrugge una texture che WebGPU sta ancora usando.
-- Le mesh statiche di mappe e personaggi vengono fuse (`mergeStatic`): da 20 a 300 draw call per mappa.
+- La scena si disegna **una volta sola** per fotogramma. Bagliore e ombra negli angoli (GTAO) sono stati tolti: in ALTA valevano più di metà del tempo.
+- Al massimo 75 fotogrammi al secondo (su schermi a 120 e 144 Hz se ne disegna uno sì e uno no). Nel menu e in pausa il gioco si disegna solo ogni tanto.
+- Con una scheda Intel integrata la qualità automatica parte da MEDIA.
+- Le mesh statiche di mappe e personaggi vengono fuse (`mergeStatic`), una per texture e ruvidità, col colore scritto nei vertici.
+- `node test/velocita.mjs` misura fotogrammi al secondo, millisecondi e draw call.
 - La logica di gioco costa circa 0,3 ms a frame (misurata in Sopravvivenza a Mola con 4 giocatori).
 
 ## Dati sensibili
@@ -279,7 +320,20 @@ Controllati il codice e tutta la storia git: **non ci sono chiavi API né passwo
 
 ## Novità di questa versione
 
-### Ultime modifiche (dicembre 2026)
+### Ultime modifiche (24 dicembre 2026)
+- **Nuova modalità Sopravvivenza FPS**, in prima persona, con il suo HUD.
+- **Seconda fase per tutti i boss** (vedi Boss). Il Blattonoide è più veloce e carica il laser in 1 secondo.
+- **Personaggi**: speciali più rapide da caricare per tutti; squalo, Travis e Fiorino hanno una vita propria; ritocchi ad Azzone, Marcow, Tuna, Claudio, Il Bello, il Cuoco e Piadelloski (vedi Personaggi). L'esplosione del Fiorino ferisce chi è vicino.
+- **Nuovo oggetto**: il pezzo, che rende pronta la mossa speciale.
+- **Deathmatch**: classico e a squadre nella stessa voce del menu; si gioca a vite o TCT.
+- **Sopravvivenza**: oggetti più forti ogni 5 ondate, cavernicoli rasta dall'ondata 13.
+- **Difendi la birra**: muretto +50% di vita, Lino Sassanelli compare accanto alla birra e dura 80 secondi, potenziamento "Migliora oggetti".
+- **Basket**: stamina, scatto e skill di palleggio, palla persa secondo la velocità del personaggio, linee del campo nere.
+- **Visuale più vicina** in Sopravvivenza e birra sul PC, con le frecce verso oggetti e slot.
+- **Generale**: nel Sexy Shop e al Goldbet tasti e pad comandano solo se sono di chi ha aperto la schermata; tolto il cerchio rosso della talpa; descrizioni brevi nel menu.
+- **Prestazioni**: gioco molto più leggero (vedi Grafica e prestazioni).
+
+### Modifiche di inizio dicembre 2026
 - **Nuovo personaggio Tuna** (da `Personaggi nuovi/Tuna.html`): 180 di vita, veloce. Attacca ruttando a medio raggio finché tieni premuto lo sparo (col suono del rutto, e intanto rallenta). Speciale: in piedi sul Fiorino (vedi tabella dei personaggi).
 - **Scatto** per tutti: 3 caselle, si ricarica in 10 s (Shift sinistro / Fine / H / Invio del tastierino, R1 sul pad, ⚡ sul telefono).
 - **Personaggi**: Viki +30 vita, Sjew +5, Sasso +30 con due asce speculari e la nuova speciale "trottola di collo" (3 s, si carica prima); il Cuoco corre più veloce durante la speciale; Uaims spara due piedi (dal cielo e frontale, -40% di danno ciascuno) e la speciale ne fa cadere 7; Piadelloski fa piovere 6 serpentelli arcobaleno velenosi; Luchino monta un posto di blocco che immobilizza per 5 s.
@@ -290,7 +344,7 @@ Controllati il codice e tutta la storia git: **non ci sono chiavi API né passwo
 - **HUD**: sotto la barra della vita non ci sono più l'arma e i comandi.
 - **Avvisi** (Tonio, nuovo oggetto, boss...) in una striscia piccola sotto il banner invece della scritta enorme al centro; conto alla rovescia e fine partita restano grandi.
 - **Mungivacca**: macchine sul giro che si fermano al drive e furgone dei depravati che rapisce. Tolte le scritte dei posti da Mungivacca, Japigia 45 e Villaggio indiano. A Valenzano il bar si chiama Bar di Piccolo.
-- **Talpa blu** (solo Sopravvivenza, dall'ondata 16, non nelle ondate boss): 1 talpa, 2 dalla 20, 3 dalla 24, al massimo 4. Arriva scavando: sottoterra si vede solo il cumulo di terra che corre verso il giocatore più vicino (passa sotto muri e macchine) e non si può colpire né mirare. Quando è vicina compare per 1 secondo un cerchio rosso dove uscirà: chi ci sta dentro prende 25 e viene spinto via. Poi resta fuori 4 secondi (lenta, graffi da 14 ogni secondo, si può colpire) e si rituffa. Vita 80 + 4 per ondata. Modello leggero: 4 draw call, circa 3.000 triangoli (anteprima in `anteprime/talpa-blu`, solo in locale).
+- **Talpa blu** (solo Sopravvivenza, dall'ondata 16, non nelle ondate boss): 1 talpa, 2 dalla 20, 3 dalla 24, al massimo 4. Arriva scavando: sottoterra si vede solo il cumulo di terra che corre verso il giocatore più vicino (passa sotto muri e macchine) e non si può colpire né mirare. Quando è vicina si ferma 1 secondo e poi esce: chi le sta sopra prende 25 e viene spinto via. Poi resta fuori 4 secondi (lenta, graffi da 14 ogni secondo, si può colpire) e si rituffa. Vita 80 + 4 per ondata. Modello leggero: 4 draw call, circa 3.000 triangoli (anteprima in `anteprime/talpa-blu`, solo in locale).
 - **Cavernicolo rasta** (Difendi la birra, dall'ondata 12): nuovo modello con 13 dreadlocks arcobaleno con le perline d'oro, osso tra i capelli, barbone, pelle di leopardo e clava chiodata. Cammina muovendo le gambe; quando è vicino al bersaglio alza la clava sopra la testa e la sbatte giù quando colpisce (onda bianca a terra). Vita, velocità e danno invariati. Peso: un pezzo solo coi colori nei vertici più gambe e braccio, ~2.100 triangoli, 5 draw call.
 - **Alieni viola** (Sopravvivenza e Difendi la birra): sotto il 20% di vita gli spuntano due gambe lunghe, lampeggiano di rosso e corrono verso il giocatore più vicino; dopo 2 secondi esplodono (45 di danno al centro, raggio 2,4). Se li uccidi prima non esplodono. Il bruto boss non lo fa.
 - **I bot non si sovrappongono più**: alieni, zombie e alleati si spingono fuori l'uno dall'altro (mai dentro i muri).
