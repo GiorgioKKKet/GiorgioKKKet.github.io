@@ -1,5 +1,5 @@
 // Partita in rete: una pagina fa da host (PC), l'altra da telefono. Il collegamento PeerJS e' sostituito da un BroadcastChannel,
-// quindi il test non usa internet: controlla i messaggi del gioco, non l'aggancio PeerJS.   node test/rete.mjs [cartella]
+// quindi il test non usa internet: controlla i messaggi del gioco, non l'aggancio PeerJS.   node test/rete.mjs [cartella]   (MAPPE=mola,ship: solo quelle)
 import path from 'node:path';
 import { serve, chrome, page, sleep, ROOT } from './browser.mjs';
 const OUT = process.argv[2] || path.join(ROOT, 'test/out'), srv = await serve(), c = await chrome(), url = `http://127.0.0.1:${srv.address().port}/`;
@@ -11,13 +11,19 @@ const until = async (p, e, ms = 8000) => { const t = Date.now(); while (Date.now
 await tel.ev(`titleClose();${CONN('t2h', 'h2t')}NET.conn=__c;NET.client=true;__c.on('data',clientData);1`);
 await host.ev(`titleClose();NET_ROLE='host';NET.host=true;NET.ev=[];NET.code='TEST';${CONN('h2t', 't2h')}hostConn(__c);__c.go('open');1`);
 ok('il telefono riceve il posto', await until(tel, 'NET.slot===1'));
-for (const [mode, map, n, pre] of [['ffa', 'mola', 2, ''], ['ffa', 'ship', 8, ''], ['survival', 'mungi', 2, 'SURV.wave=9;SURV.brk=.1;'], ['basket', 'beach', 2, '']]) {
+for (const [mode, map, n, pre] of [['ffa', 'mola', 2, ''], ['ffa', 'ship', 8, ''], ['ffa', 'bianconatale', 2, ''], ['survival', 'mungi', 2, 'SURV.wave=9;SURV.brk=.1;'], ['basket', 'beach', 2, '']].filter(q => !process.env.MAPPE || process.env.MAPPE.split(',').includes(q[1]))) {
   await host.ev(`(()=>{if(started)backToMenu();Object.assign(menu,{mode:'${mode}',map:'${map}',n:${n},teams:null,pick:[2,16,17,4,10,13,14,9].slice(0,${n})});startGame();cdT=0;${pre}return 1})()`);
   ok(`${map}: il telefono entra in partita`, await until(tel, `NET.view&&mapKey==='${map}'&&players[1].active`));
   const x0 = await host.ev('players[1].x+","+players[1].z');
   await tel.ev(`window.__i=setInterval(()=>__c.send({k:'i',mx:${mode === 'basket' ? '-1' : '.7'},mz:.7,fire:1,aim:1,aa:1,tap:0,sp:0,pa:0,da:0,em:-1,emN:0}),50);1`); await sleep(1500);
   await tel.shot(path.join(OUT, `rete_${map}_telefono.png`)); await host.shot(path.join(OUT, `rete_${map}_host.png`));
   ok(`${map}: il telefono muove il suo personaggio`, await host.ev('players[1].x+","+players[1].z') !== x0); await tel.ev('clearInterval(__i);1');
+  if (map === 'bianconatale') {   // carrelli: il telefono vede gli stessi posti dell'host, ci viaggia sopra e scende con lo scatto
+    await sleep(400); await host.ev(`players[1].invT=1e9;CARRELLI.seat(players[1],2);1`); ok('carrello: il telefono ci sale', await until(tel, 'players[1].cart===2')); await sleep(1200);
+    const at = p => p.ev(`JSON.stringify(CARRELLI.state.at.map(c=>[c.x,c.z]))`), [A, B] = (await Promise.all([at(host), at(tel)])).map(JSON.parse); ok('carrelli: stesse posizioni', A.every((q, i) => Math.hypot(q[0] - B[i][0], q[1] - B[i][1]) < 1.2), JSON.stringify([A, B]).slice(0, 160));
+    ok('carrello: il personaggio sta sopra', await tel.ev(`Math.hypot(players[1].x-CARRELLI.state.at[1].x,players[1].z-CARRELLI.state.at[1].z)<.1&&players[1].mesh.userData.gy>.3`)); await tel.shot(path.join(OUT, 'rete_carrello_telefono.png'));
+    await tel.ev(`__c.send({k:'i',mx:0,mz:0,fire:0,aim:0,aa:0,tap:0,sp:0,pa:0,da:7,em:-1,emN:0});1`); ok('carrello: lo scatto dal telefono fa scendere', await until(tel, '!players[1].cart') && await host.ev('!players[1].cart'));
+  }
   if (mode === 'survival') {   // boss nella seconda fase: il telefono deve rifare il modello nuovo e vedere aiutanti, poteri e copie
     await host.ev(`SURV.queue.length=0;alienClear();players.forEach(p=>p.active&&(p.maxHp=p.hp=90000));for(const k of ['napoli','carciofo','caimano','calamaro','cactus','orso','kong']){const [x,z]=bossFree(4+Math.random()*(W-8),4+Math.random()*(H-8),1),m=spawnBoss(k,x,z,10);m.hp=m.hp0*.45;}1`);
     ok('boss: seconda fase sul telefono', await until(tel, `minions.filter(m=>m.f2).length>=7&&minions.filter(m=>m.type==='u').length===2&&minions.filter(m=>m.type==='i').length===5&&minions.some(m=>m.pw>0)&&OILMAP.k==='honey'`, 20000), await tel.ev(`minions.map(m=>m.type+(m.f2?'*':'')+(m.pw?'!':'')).join(' ')+' '+OILMAP.k`));

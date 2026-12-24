@@ -2,6 +2,7 @@
 // Motore: three.js r187 con WebGPURenderer (WebGPU dove c'e', altrimenti WebGL2 in automatico) e TSL per gli effetti.
 import * as THREE from 'three/webgpu';
 import { makeFps, ITEM_IC } from './fps.js';   // Sopravvivenza FPS: telecamera in prima persona, comandi e HUD
+import { makeNatale } from './natale.js';   // mappe di Natale: BIANCO NATALE coi carrelli, NEVE A GO GO con Babbo Natale
 import * as GFX from './grafica.js';   // aspetto: post-processing, personaggi cartoon, acqua, erba, particelle
 
 // ===== Gestione colore: dalla r152 three.js converte da solo i colori esadecimali (sRGB) nello spazio lineare di lavoro
@@ -528,6 +529,7 @@ function buildFurn(kind,fw,fd,hh,c){
     for(let k=0;k<n;k++){const x=-fw/2+w*(k+.5);bx(g,0xf4f4f4,w-.04,hh,fd,x,hh/2,0,.3,undefined,.15);
       const r=new THREE.Mesh(new THREE.TorusGeometry(w*.28,.03,8,20),cm(0xb0bec5,.3,undefined,.8));r.position.set(x,hh*.52,fd/2+.01);g.add(r);
       cy(g,0x1a2a3a,w*.27,w*.27,.03,x,hh*.52,fd/2+.005,.1,undefined,Math.PI/2);}break;}
+  case 'gift':{const n=c===0xe8c23a?0xc0392b:0xf4f4f4;bx(g,c,.72,hh,.72,0,hh/2,0);bx(g,n,.16,hh+.02,.74,0,hh/2,0);bx(g,n,.74,hh+.02,.16,0,hh/2,0);bx(g,n,.34,.12,.12,0,hh+.06,0);break;}
   case 'crate':{bx(g,c,fw,hh,fd,0,hh/2,0,.8,'wood');for(let k=1;k<4;k++)bx(g,dk,fw+.02,.025,fd+.02,0,hh*k/4,0,.8);break;}
   // ---- Bari ----
   case 'basilica':buildBasilica(g,fw,fd);break;
@@ -2857,6 +2859,8 @@ MAPS.japigia={name:'JAPIGIA 45',only:'tower',big:1,size:[44,40],
 // ================= COSTRUZIONE MAPPA =================
 let grid,obs,mapKey='',mapGroup=null,bobbers=[],SPOTS=[],mapHook=null;
 const animFns=[],waveFlags=[],fadeCrowns=[];   // animazioni di scenario della mappa corrente
+const NATALE=makeNatale({bx,cy,ell,sp,cm,dyn,boxGeo,shadowize,mergeStatic,smokePuffs,crownFade,fadeCrowns,animFns,scene,GFX,SFX,ringAdd,popText,slideMove,bossFree,get players(){return players;}});
+Object.assign(MAPS,NATALE.maps); const CARRELLI=NATALE.hooks.carrelli;
 // 'X' = acqua/melma/catrame: non ci si cammina, ma i proiettili ci passano sopra
 const solid=(i,j)=>!grid[j]?.[i]||grid[j][i]==='X'||obs[j][i];
 const projBlock=(i,j)=>!grid[j]?.[i]||(obs[j][i]&&!(STC.size&&STC.has(j*W+i)));
@@ -3164,7 +3168,7 @@ function railCell(grp,i,j,d,h){
 function addWalls(grp,d,M,key){
   for(let j=0;j<H;j++)for(let i=0;i<W;i++){
     if(d.grid[j][i])continue;
-    const k=M.wall(i,j,d);
+    const k=M.wall(i,j,d); if(!k) continue;
     if(k.fence){fenceCell(grp,i,j,d);continue;}
     const m=new THREE.Mesh(boxGeo,wm(k));m.scale.set(1,k.h,1);m.position.set(i+.5,k.h/2,j+.5);grp.add(m);
     if(k.rail) railCell(grp,i,j,d,k.h);
@@ -3958,6 +3962,7 @@ class Player{
   }
   move(dx,dz,dt){
     if(this.spRoot) return;
+    if(this.cart){ if(Math.hypot(dx,dz)>.25) this.angle=turnTo(this.angle,Math.atan2(dx,dz),15,dt); return; }   // sul carrello ci si gira soltanto
     if(this.slipT>0){ this.slipIn=[dx,dz]; return; }   // sull'olio comanda slide()
     const len=Math.hypot(dx,dz); if(len<.01) return;
     if(len>1){dx/=len;dz/=len;}
@@ -6089,7 +6094,7 @@ function oilClear(){ for(const o of oils){scene.remove(o.m);o.m.material.map.dis
 const SPK=(()=>{ const N=200, {sprite,pos:P,col:C}=GFX.sparkSprites(N), pos=P.array, col=C.array, vel=new Float32Array(N*3), life=new Float32Array(N), L0=new Float32Array(N), base=new Float32Array(N*3);
   scene.add(sprite);
   let next=0, alive=0; const c=new THREE.Color();
-  function burst(x,y,z,n,hex,spd,up){ n=Math.min(8,Math.ceil(n*(qLevel<1?.2:.4))); c.setHex(hex);
+  function burst(x,y,z,n,hex,spd,up){ n=Math.min(8,Math.ceil(n*(qLevel<1?.2:.4))); c.setHex(hex); y+=MAPS[mapKey]?.gy?.(x,z)||0;
     for(let k=0;k<n;k++){ const i=next; next=(next+1)%N; const a=Math.random()*6.283, h=Math.random();
       pos[i*3]=x; pos[i*3+1]=y; pos[i*3+2]=z; vel[i*3]=Math.cos(a)*spd*(.4+Math.random()); vel[i*3+1]=(up||3)*(.5+h); vel[i*3+2]=Math.sin(a)*spd*(.4+Math.random());
       life[i]=L0[i]=.2+Math.random()*.25; const w=.75+Math.random()*.25; base[i*3]=c.r*w+(1-w)*.4; base[i*3+1]=c.g*w+(1-w)*.4; base[i*3+2]=c.b*w+(1-w)*.4; }
@@ -6634,8 +6639,12 @@ function tsStart(p,dur){ TS.t=dur; TS.p=p; tsVis(true); }
 function tsVis(on){ if(!TS.p) return; const L=1;
   if(on){ TS.p.mesh.traverse(o=>o.layers.enable(L)); scene.traverse(o=>{ if(o.isLight) o.layers.enable(L); }); SFX.play('zawarudo'); }
   else { TS.p.mesh.traverse(o=>o.layers.disable(L)); } }
-function renderScene(){ for(const m of minions){ const l=m.mesh.userData.look; if(l&&l.flash>0) l.flash=Math.max(0,l.flash-.09); }
-  GFX.feet(players); GFX.draw(TS.t>0&&TS.p?Math.min(1,(3.2-TS.t)*6,TS.t*6+.2):0); }
+// mappe con le alture (gy: quota del terreno): le regole restano in piano, la quota si aggiunge solo mentre si disegna
+const LIFTED=[];
+function renderScene(){ const gy=MAPS[mapKey]?.gy; if(gy) for(const o of scene.children){ if(o===mapGroup||o.isLight||o.isCamera) continue; const y=o.userData.gy??gy(o.position.x,o.position.z); if(y){ LIFTED.push(o,o.position.y); o.position.y+=y; } }
+  for(const m of minions){ const l=m.mesh.userData.look; if(l&&l.flash>0) l.flash=Math.max(0,l.flash-.09); }
+  GFX.feet(players); GFX.draw(TS.t>0&&TS.p?Math.min(1,(3.2-TS.t)*6,TS.t*6+.2):0);
+  while(LIFTED.length){ const y=LIFTED.pop(); LIFTED.pop().position.y=y; } }
 function floorCoat(k,dur){ if(!NETON()) netEv('oilm',dur,k); OILMAP.t=dur; OILMAP.k=k; const [c,ro,me,op]=COAT[k]; if(!OILMAP.m){ const g=new THREE.PlaneGeometry(1,1); g.rotateX(-Math.PI/2);
     OILMAP.m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({transparent:true,depthWrite:false})); OILMAP.m.renderOrder=1; }
   const M=OILMAP.m.material; M.color.setHex(c); M.roughness=ro; M.metalness=me; OILMAP.op=op;
@@ -8376,7 +8385,7 @@ function mgNetEv(k,pid){ if(mapKey!=='mungi') return; if(k===1) mgVanStart(); el
 function vzReset(){ npcClear(); betClear(); }
 function vzUpdate(dt,ev){ npcUpdate(dt,ev); betUpdate(dt,ev); }
 HOOKS.vz={reset:vzReset,clear:vzReset,update:vzUpdate}; HOOKS.mg={reset:mgReset,clear:mgReset,update:mgHookUpdate};
-MAPS.valzombie.hook='vz'; if(MAPS.mungi) MAPS.mungi.hook='mg';
+Object.assign(HOOKS,NATALE.hooks); MAPS.valzombie.hook='vz'; if(MAPS.mungi) MAPS.mungi.hook='mg';
 
 // ================= NUMERI DEL DANNO =================
 const DMGN=[];let dmgI=0;
@@ -8484,7 +8493,8 @@ function thumb(key){
   const sw=W,sh=H; mapSize(key);
   const M=MAPS[key],d=M.data(),S=8,c=document.createElement('canvas');c.width=W*S;c.height=H*S;const g=c.getContext('2d');
   const col={RAD:'#64dd17',BC:'#2b2b33',BK:'#c4603f',MG:'#656b36',MW:'#5a4636',MT:'#4b5a52',MK:'#e9ecef',CN:'#a9a69c',QY:'#8f8c84',VL:'#5d8a3a',VT:'#4caf50',TS:'#aab07a',W:'#c47f44',T:'#dfe6ea',S:'#d7cfbf',P:'#efe7d6',C:'#a9acb5',V:'#e8f4f8',G:'#93cdec',D:'#c9a77a',L:'#7b5236',A:'#5a4a7a',Y:'#3f6f6a',K:'#8a5a32',B:'#c49a6a',I:'#e8d49a',O:'#9575cd',N:'#ba68c8',J:'#6a3d9a',Q:'#5b6168',R:'#3e434a',M:'#c9c4ba',F:'#efe9dc',U:'#a87c55',H:'#dccdaa',Z:'#7a4a33',E:'#c9b678',CB:'#9d9486',PO:'#e8641e'};
-  for(let j=0;j<H;j++)for(let i=0;i<W;i++){const t=d.grid[j][i];g.fillStyle=t?(t==='X'?d.xc:col[t]):M.thumbWall;g.fillRect(i*S,j*S,S,S);}
+  if(d.thumb) d.post(g,S);
+  for(let j=0;j<H;j++)for(let i=0;i<W;i++){const t=d.grid[j][i];if(d.thumb&&t&&t!=='X')continue;g.fillStyle=t?(t==='X'?d.xc:col[t]):M.thumbWall;g.fillRect(i*S,j*S,S,S);}
   if(key==='cock'||key==='mola') d.post(g,S);   // il disegno sul pavimento si vede anche in anteprima
   for(const f of d.furn){g.fillStyle=css(f[5]);g.fillRect(f[0]*S+1,f[1]*S+1,f[2]*S-2,f[3]*S-2);g.strokeStyle='rgba(0,0,0,.35)';g.strokeRect(f[0]*S+1,f[1]*S+1,f[2]*S-2,f[3]*S-2);}
   W=sw; H=sh; CX=W/2; CZ=H/2;
@@ -8884,7 +8894,7 @@ function kothMesh(){
   g.userData={ring,disc,col,crown}; KOTH.mat=[mat,disc.material,col.material]; return g;
 }
 function kothMove(first){
-  const far=SPOTS.filter(([x,z])=>first?Math.hypot(x-CX,z-CZ)<6:Math.hypot(x-KOTH.x,z-KOTH.z)>7);
+  const gy=MAPS[mapKey].gy, far=SPOTS.filter(([x,z])=>!gy?.(x,z)&&(first?Math.hypot(x-CX,z-CZ)<6:Math.hypot(x-KOTH.x,z-KOTH.z)>7));
   const pool=far.length?far:SPOTS; const [x,z]=pool[Math.random()*pool.length|0];
   KOTH.x=x; KOTH.z=z; KOTH.t=30; KOTH.mesh.position.set(x,0,z);
   if(!first){SFX.play('zone');ringAdd(x,z,3,0xffd54f);say('👑 La zona si è spostata!',1300);}
@@ -10223,7 +10233,7 @@ function loop(t){
     if(TSF&&p!==TS.p){ p.px=p.x; p.pz=p.z; p.vx=p.vz=0; p.sync(); spRingSync(p); continue; }
     if(p.spAuto&&Math.hypot(dx,dz)<.25){ dx=Math.sin(p.angle); dz=Math.cos(p.angle); }   // l'autobus di Muzungu va sempre avanti
     if(MODE==='tower'&&!frozen&&p.active&&!p.dead&&!over){ placeTick(p,dt,wantFire); mountTick(p,dt); if(p.onTur){ dx=0; dz=0; } if(p.place) wantFire=false; }
-    if(p.dashIn&&!frozen&&!over) dashTry(p,dx,dz); if(p.skIn&&MODE==='basket'&&!frozen&&!over) bkSkill(p,dx,dz); if(p.dashCd>0){ p.dashCd-=dt; if(p.dashCd<=0){ p.dashCd=0; hud(); if(p.active&&!p.dead) ringAdd(p.x,p.z,.9,0x80d8ff); } }
+    if(p.dashIn&&!frozen&&!over){ if(p.cart) CARRELLI.hop(p,dx,dz); else dashTry(p,dx,dz); } if(p.skIn&&MODE==='basket'&&!frozen&&!over) bkSkill(p,dx,dz); if(p.dashCd>0){ p.dashCd-=dt; if(p.dashCd<=0){ p.dashCd=0; hud(); if(p.active&&!p.dead) ringAdd(p.x,p.z,.9,0x80d8ff); } }
     if(p.spIn&&!frozen&&!p.place&&!p.onTur) spTry(p); if(p.emoIn>=0&&!frozen&&!over) emoteStart(p,p.emoIn);
     p.px=p.x; p.pz=p.z; if(MODE==='basket') p.stunT=0;   // nel basket i colpi non stordiscono
     if(!over&&p.active&&!p.dead){
@@ -10383,7 +10393,7 @@ function netHostTick(raw){
   const S={k:'s',on:started?1:0,ov:over?1:0,mk:mapKey,md:MODE,tm:teamMode?1:0,ev,sz:[W,H]};
   if(started){
     S.P=players.map(p=>p.active?[1,p.ci,r2(p.x),r2(p.z),r2(p.angle),Math.round(p.hp),p.maxHp,p.dead?1:0,p.lives,p.kills,p.weapon,r2(p.gs),p.team,
-      (p.ssjT>0?1:0)|(p.rageTimer>0?2:0)|(p.slipT>0?4:0)|(p.slowT>0?8:0)|(p.invT>0?16:0)|(p.stunT>0?32:0)|(p.mvS>.3?64:0)|(p.altG&&!p.raptor?128:0)|(p.shieldOn?256:0)|(p.danceT>0?512:0)|(p.poseT>0?1024:0)|(p.dashCd>0?2048:0),r2(p.hitT||0),r2(p.tpCd||0),p.emoT>0?p.emo+1:0,Math.round(p.spF*100),p.spOn>0?1:0,p.nude?1:0,r2(p.spLift||0),Math.round(p.spHp||0)]:[0]);
+      (p.ssjT>0?1:0)|(p.rageTimer>0?2:0)|(p.slipT>0?4:0)|(p.slowT>0?8:0)|(p.invT>0?16:0)|(p.stunT>0?32:0)|(p.mvS>.3?64:0)|(p.altG&&!p.raptor?128:0)|(p.shieldOn?256:0)|(p.danceT>0?512:0)|(p.poseT>0?1024:0)|(p.dashCd>0?2048:0),r2(p.hitT||0),r2(p.tpCd||0),p.emoT>0?p.emo+1:0,Math.round(p.spF*100),p.spOn>0?1:0,p.nude?1:0,r2(p.spLift||0),Math.round(p.spHp||0),p.cart||0]:[0]); if(mapKey==='bianconatale') S.CA=CARRELLI.snap();
     S.M=minions.filter(m=>!m.dead).map(m=>[m.nid||(m.nid=++NET.idc),m.type==='X'?'X:'+m.boss:m.boss?'B':m.type,r2(m.x),r2(m.z),r2(m.type==='X'?m.ry:m.mesh.rotation.y),(m.slowT>0?1:0)|(m.near?2:0)|(m.mesh.visible?0:4)|(m.rage>0?8:0)|(m.under?16:0)|(m.ph==='dive'?32:0)|(m.popT>0?64:0)|(m.type==='v'&&m.atkT>.45?128:0)|(m.f2?256:0)|(m.pw>0?512:0),m.type==='X'?r2(m.jy||0):0,m.type==='X'?Math.round(100*m.hp/m.hp0):0,m.type==='X'?Math.round(Math.hypot(m.vx,m.vz)*10)/10:0]);
     S.I=items.map(it=>[it.nid||(it.nid=++NET.idc),it.w,r2(it.x),r2(it.z)]);
     if(SPALLY.length) S.A=allySnap(); if(TS.t>0) S.TS=[TS.p.id,r2(TS.t)]; if(SJ.t>0) S.SJ=[r2(SJ.t),SJ.p?SJ.p.id:-1];
@@ -10557,8 +10567,8 @@ function clientSnap(S){
     const f=a[13]; p.ssjT=f&1?1:0; p.rageTimer=f&2?1:0; p.slipT=f&4?1:0; p.slowT=f&8?1:0; p.invT=f&16?1:0; p.stunT=f&32?1:0; p.mvN=f&64?1:0; if(p.altG){ const r=!(f&128); if(r!==p.raptor){p.raptor=r;p.swapRig();} } p.shieldOn=!!(f&256); if(f&512&&!(p.danceT>0)) p.danceT=3; if(f&1024&&!(p.poseT>0)) p.poseT=.55; p.dashCd=f&2048?1:0; p.hitT=a[14]; p.tpCd=a[15]; });
   S.P.forEach((a,i)=>{ const p=players[i]; if(!a[0]) return;
     const em=a[16]||0; if(em&&!(p.emoT>0)){ p.emo=em-1; p.emoT=3; } else if(!em&&p.emoT>0) p.emoT=0;
-    p.spF=(a[17]||0)/100; p.spNet=!!a[18]; p.spHp=a[21]||0; p.spLiftN=a[20]||0; if(a[19]&&!p.nude&&CHARS[p.ci].n==='Claudio'&&!p.spNet){ p.nude=1; rigSwap(p,'Claudio Nudo'); } });
-  allyApply(S.A); if(S.md==='basket'||BK.ball) bkClientSnap(S.BK); document.body.classList.toggle('basket',S.md==='basket');
+    p.spF=(a[17]||0)/100; p.spNet=!!a[18]; p.spHp=a[21]||0; p.spLiftN=a[20]||0; CARRELLI.seat(p,a[22]); if(a[19]&&!p.nude&&CHARS[p.ci].n==='Claudio'&&!p.spNet){ p.nude=1; rigSwap(p,'Claudio Nudo'); } });
+  if(S.CA) CARRELLI.apply(S.CA); allyApply(S.A); if(S.md==='basket'||BK.ball) bkClientSnap(S.BK); document.body.classList.toggle('basket',S.md==='basket');
   if(S.TS&&!(TS.t>0)) tsStart(players[S.TS[0]],S.TS[1]); else if(!S.TS&&TS.t>0){ TS.t=0; tsVis(false); TS.p=null; }
   SJ.t=S.SJ?S.SJ[0]:0; SJ.p=S.SJ&&S.SJ[1]>=0?players[S.SJ[1]]:null;
   for(const e of S.ev) clientEvent(e);
@@ -10609,7 +10619,7 @@ function netClientFrame(t,dt){
     if(p.hitT>0) p.hitT=Math.max(0,p.hitT-dt);
     if(p.swing) swingAnim(p,dt); spClient(p,!!p.spNet,dt); p.spLift=p.spLiftN||0; p.anim(dt); p.sync(); spRingSync(p);
   }
-  globalUpdate(dt); if(SLOT.m) slotUpdate(dt); if(BK.ball) bkUpdate(dt,false);
+  if(mapKey==='bianconatale') CARRELLI.frame(dt); globalUpdate(dt); if(SLOT.m) slotUpdate(dt); if(BK.ball) bkUpdate(dt,false);
   for(const m of minions){ m.t+=dt; if(m.tx!==undefined){ m.x+=(m.tx-m.x)*k; m.z+=(m.tz-m.z)*k; }
     if(m.tr!==undefined) m.ry=turnTo(m.ry??m.tr,m.tr,14,dt);
     if(m.bd){ m.aim=m.ry; if(m.act&&(m.act.t+=dt)>m.act.dur) m.act=null; bossPose(m,dt); continue; }

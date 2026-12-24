@@ -1,0 +1,48 @@
+[
+ {
+  "name": "Bianco Natale: ogni casella libera e' raggiungibile",
+  "mode": "ffa", "map": "bianconatale", "n": 8, "pick": [0, 1, 2, 3, 4, 5, 6, 24], "teams": [0, 1, 0, 1, 0, 1, 0, 1], "secs": 0.3,
+  "pre": "{const free=[];for(let j=0;j<H;j++)for(let i=0;i<W;i++)if(!solid(i,j))free.push(i+','+j);const s=SPAWNS.map(a=>a.map(Math.floor).join()),seen=new Set([s[0]]),q=[s[0]];while(q.length){const [i,j]=q.pop().split(',').map(Number);for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const k=(i+a)+','+(j+b);if(!seen.has(k)&&!solid(i+a,j+b)){seen.add(k);q.push(k);}}}window.__r={chiuse:free.filter(k=>!seen.has(k)),spawn:s.every(k=>seen.has(k)),libere:free.length};}1",
+  "post": "JSON.stringify(window.__r)", "expect": "window.__r.spawn&&!window.__r.chiuse.length", "shot": "nat_bianco"
+ },
+ {
+  "name": "carrello: si sale andandoci contro e porta in giro",
+  "mode": "ffa", "map": "bianconatale", "n": 2, "pick": [3, 1], "secs": 3,
+  "pre": "itemTimer=99;{const p=players[0],c=CARRELLI.state.at[0];p.x=c.x;p.z=c.z+.8;p.invT=1e9;window.__p0=[p.x,p.z];down.add('KeyW');}1",
+  "during": "{const p=players[0];if(p.cart)down.delete('KeyW');}1",
+  "post": "JSON.stringify({cart:players[0].cart,d:Math.hypot(players[0].x-window.__p0[0],players[0].z-window.__p0[1])})",
+  "expect": "players[0].cart===1&&Math.hypot(players[0].x-window.__p0[0],players[0].z-window.__p0[1])>5&&Math.hypot(players[0].x-CARRELLI.state.at[0].x,players[0].z-CARRELLI.state.at[0].z)<.4", "shot": "nat_carrello"
+ },
+ {
+  "name": "carrello: dal carrello si spara, con lo scatto si scende",
+  "secs": 0.8,
+  "pre": "{const p=players[0];p.angle=0;p.cd=0;const n=projectiles.length;shoot(p);window.__s=projectiles.length>n;CARRELLI.hop(p,0,1);window.__c=[p.cart,collides(p.x,p.z,p.rad)];}1",
+  "post": "JSON.stringify([window.__s,window.__c,players[0].cart])", "expect": "window.__s&&window.__c[0]===0&&!window.__c[1]&&!players[0].cart"
+ },
+ {
+  "name": "carrello: due giocatori non stanno sullo stesso",
+  "mode": "ffa", "map": "bianconatale", "n": 2, "pick": [0, 1], "secs": 1,
+  "pre": "itemTimer=99;{const [p,q]=players,c=CARRELLI.state.at[1];CARRELLI.seat(p,2);p.invT=q.invT=1e9;q.x=c.x;q.z=c.z+.7;}1",
+  "during": "{const q=players[1],c=CARRELLI.state.at[1];q.vx=(c.x-q.x)*9;q.vz=(c.z-q.z)*9;}1",
+  "post": "JSON.stringify(players.slice(0,2).map(p=>p.cart||0))", "expect": "players[0].cart===2&&!players[1].cart&&!collides(players[1].x,players[1].z,players[1].rad)"
+ },
+ {
+  "name": "discesa: dalla montagna alla miniera, si scende prima del buco",
+  "mode": "ffa", "map": "bianconatale", "n": 2, "pick": [0, 1], "secs": 1,
+  "pre": "itemTimer=99;{const p=players[0];p.x=42.4;p.z=15.55;p.angle=-1.57;p.invT=1e9;window.__h=MAPS.bianconatale.gy(p.x,p.z);down.add('KeyA');}1",
+  "during": "{const p=players[0];if(p.cart){window.__on=p.cart;down.delete('KeyA');}}1", "post": "JSON.stringify([window.__h,window.__on])", "expect": "window.__h>3&&window.__on===3", "shot": "nat_discesa"
+ },
+ { "name": "discesa: arrivo", "secs": 2.5, "during": "if(players[0].cart!==3)window.__fine=window.__fine||[players[0].x,players[0].z];1", "post": "JSON.stringify([window.__fine,CARRELLI.state.k,CARRELLI.state.wait])",
+  "expect": "window.__fine&&Math.hypot(window.__fine[0]-31.75,window.__fine[1]-13)<2.5&&!collides(...window.__fine,players[0].rad)", "shot": "nat_arrivo" },
+ { "name": "discesa: il carrello torna in cima", "secs": 4, "expect": "CARRELLI.state.k===1&&!CARRELLI.state.vk&&!(CARRELLI.state.wait>0)" },
+ {
+  "name": "chi muore sul carrello lo lascia libero",
+  "mode": "ffa", "map": "bianconatale", "n": 2, "pick": [0, 1], "secs": 0.6,
+  "pre": "itemTimer=99;{const p=players[0];CARRELLI.seat(p,1);p.invT=0;p.hurt(9999,players[1]);}1", "expect": "!players[0].cart&&players[0].mesh.userData.gy===undefined"
+ },
+ {
+  "name": "Re della collina: la zona non finisce sulla montagna",
+  "mode": "koth", "map": "bianconatale", "n": 2, "pick": [0, 1], "secs": 0.3,
+  "pre": "window.__r=[];for(let k=0;k<200;k++){kothMove(false);window.__r.push(MAPS.bianconatale.gy(KOTH.x,KOTH.z));}1", "expect": "window.__r.every(y=>!y)"
+ }
+]
