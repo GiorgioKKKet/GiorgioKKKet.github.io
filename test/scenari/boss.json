@@ -1,0 +1,320 @@
+[
+{
+"name": "seconda fase: orso",
+"mode": "survival",
+"map": "alien",
+"n": 2,
+"pick": [
+0,
+5
+],
+"secs": 3.4,
+"ferma": true,
+"pre": "itemTimer=99;SURV.wave=15;SURV.brk=1e9;players.forEach(p=>p.active&&(p.maxHp=p.hp=90000));const a=players[0],b=players[1],[x,z]=bossFree(W/2,H/2,1);window.__k=new Set();const m=window.__b=spawnBoss('orso',x,z,15);[a.x,a.z]=bossFree(x+4.5,z+1.5,.4);[b.x,b.z]=bossFree(x-5,z+2,.4);window.__s0=m.spd;m.hp=m.hp0*0.45;clearInterval(window.__iv);window.__iv=setInterval(()=>projectiles.forEach(q=>window.__k.add(q.kind)),30);setInterval(()=>{if(window.__b===m)setView(m.x,m.z,6,0)},16);1",
+"shot": "f2_orso",
+"post": "[...window.__k].join(',')+' vita '+Math.round(100*window.__b.hp/window.__b.hp0)+'%'",
+"expect": "window.__b.f2===1&&(OILMAP.t>0&&OILMAP.k==='honey'&&players[0].slowT>0)"
+},
+{
+"name": "seconda fase: napoli",
+"mode": "survival",
+"map": "alien",
+"n": 2,
+"pick": [
+0,
+5
+],
+"secs": 3.4,
+"ferma": true,
+"pre": "itemTimer=99;SURV.wave=15;SURV.brk=1e9;players.forEach(p=>p.active&&(p.maxHp=p.hp=90000));const a=players[0],b=players[1],[x,z]=bossFree(W/2,H/2,1);window.__k=new Set();const m=window.__b=spawnBoss('napoli',x,z,15);[a.x,a.z]=bossFree(x+4.5,z+1.5,.4);[b.x,b.z]=bossFree(x-5,z+2,.4);window.__s0=m.spd;m.hp=m.hp0*0.45;clearInterval(window.__iv);window.__iv=setInterval(()=>projectiles.forEach(q=>window.__k.add(q.kind)),30);setInterval(()=>{if(window.__b===m)setView(m.x,m.z,6,0)},16);1",
+"shot": "f2_napoli",
+"post": "[...window.__k].join(',')+' vita '+Math.round(100*window.__b.hp/window.__b.hp0)+'%'",
+"expect": "window.__b.f2===1&&(minions.filter(m=>m.type==='u').length===2)"
+},
+{
+"name": "seconda fase: kong",
+"mode": "survival",
+"map": "alien",
+"n": 2,
+"pick": [
+0,
+5
+],
+"secs": 3.4,
+"ferma": true,
+"pre": "itemTimer=99;SURV.wave=15;SURV.brk=1e9;players.forEach(p=>p.active&&(p.maxHp=p.hp=90000));const a=players[0],b=players[1],[x,z]=bossFree(W/2,H/2,1);window.__k=new Set();const m=window.__b=spawnBoss('kong',x,z,15);[a.x,a.z]=bossFree(x+4.5,z+1.5,.4);[b.x,b.z]=bossFree(x-5,z+2,.4);window.__s0=m.spd;m.hp=m.hp0*0.45;clearInterval(window.__iv);window.__iv=setInterval(()=>projectiles.forEach(q=>window.__k.add(q.kind)),30);setInterval(()=>{if(window.__b===m)setView(m.x,m.z,6,0)},16);1",
+"shot": "f2_kong",
+"post": "[...window.__k].join(',')+' vita '+Math.round(100*window.__b.hp/window.__b.hp0)+'%'",
+"expect": "window.__b.f2===1&&(1)"
+},
+{
+"name": "seconda fase: cobra",
+"mode": "survival",
+"map": "alien",
+"n": 2,
+"pick": [
+0,
+5
+],
+"secs": 3.4,
+"ferma": true,
+"pre": "itemTimer=99;SURV.wave=15;SURV.brk=1e9;players.forEach(p=>p.active&&(p.maxHp=p.hp=90000));const a=players[0],b=players[1],[x,z]=bossFree(W/2,H/2,1);window.__k=new Set();const m=window.__b=spawnBoss('cobra',x,z,15);[a.x,a.z]=bossFree(x+4.5,z+1.5,.4);[b.x,b.z]=bossFree(x-5,z+2,.4);window.__s0=m.spd;m.hp=m.hp0*0.45;clearInterval(window.__iv);window.__iv=setInterval(()=>projectiles.forEach(q=>window.__k.add(q.kind)),30);setInterval(()=>{if(window.__b===m)setView(m.x,m.z,6,0)},16);1",
+"shot": "f2_cobra",
+"post": "[...window.__k].join(',')+' vita '+Math.round(100*window.__b.hp/window.__b.hp0)+'%'",
+"expect": "window.__b.f2===1&&(window.__k.has('nigiri')&&window.__k.has('taco'))"
+},
+{
+"name": "seconda fase: sax",
+"mode": "survival",
+"map": "alien",
+"n": 2,
+"pick": [
+0,
+5
+],
+"secs": 3.4,
+"ferma": true,
+"pre": "itemTimer=99;SURV.wave=15;SURV.brk=1e9;players.forEach(p=>p.active&&(p.maxHp=p.hp=90000));const a=players[0],b=players[1],[x,z]=bossFree(W/2,H/2,1);window.__k=new Set();const m=window.__b=spawnBoss('sax',x,z,15);[a.x,a.z]=bossFree(x+4.5,z+1.5,.4);[b.x,b.z]=bossFree(x-5,z+2,.4);window.__s0=m.spd;m.hp=m.hp0*0.04;clearInterval(window.__iv);window.__iv=setInterval(()=>projectiles.forEach(q=>window.__k.add(q.kind)),30);setInterval(()=>{if(window.__b===m)setView(m.x,m.z,6,0)},16);1",
+"shot": "f2_sax",
+"post": "[...window.__k].join(',')+' vita '+Math.round(100*window.__b.hp/window.__b.hp0)+'%'",
+"expect": "window.__b.f2===1&&(Math.abs(window.__b.spd/window.__s0-1.15)<.01)"
+},
+{
+"name": "seconda fase: pesce",
+"mode": "survival",
+"map": "alien",
+"n": 2,
+"pick": [
+0,
+5
+],
+"secs": 3.4,
+"ferma": true,
+"pre": "itemTimer=99;SURV.wave=15;SURV.brk=1e9;players.forEach(p=>p.active&&(p.maxHp=p.hp=90000));const a=players[0],b=players[1],[x,z]=bossFree(W/2,H/2,1);window.__k=new Set();const m=window.__b=spawnBoss('pesce',x,z,15);[a.x,a.z]=bossFree(x+4.5,z+1.5,.4);[b.x,b.z]=bossFree(x-5,z+2,.4);window.__s0=m.spd;m.hp=m.hp0*0.45;clearInterval(window.__iv);window.__iv=setInterval(()=>projectiles.forEach(q=>window.__k.add(q.kind)),30);setInterval(()=>{if(window.__b===m)setView(m.x,m.z,6,0)},16);1",
+"shot": "f2_pesce",
+"post": "[...window.__k].join(',')+' vita '+Math.round(100*window.__b.hp/window.__b.hp0)+'%'",
+"expect": "window.__b.f2===1&&(window.__k.has('uovo'))"
+},
+{
+"name": "seconda fase: tricheco",
+"mode": "survival",
+"map": "alien",
+"n": 2,
+"pick": [
+0,
+5
+],
+"secs": 3.4,
+"ferma": true,
+"pre": "itemTimer=99;SURV.wave=15;SURV.brk=1e9;players.forEach(p=>p.active&&(p.maxHp=p.hp=90000));const a=players[0],b=players[1],[x,z]=bossFree(W/2,H/2,1);window.__k=new Set();const m=window.__b=spawnBoss('tricheco',x,z,15);[a.x,a.z]=bossFree(x+4.5,z+1.5,.4);[b.x,b.z]=bossFree(x-5,z+2,.4);window.__s0=m.spd;m.hp=m.hp0*0.45;clearInterval(window.__iv);window.__iv=setInterval(()=>projectiles.forEach(q=>window.__k.add(q.kind)),30);setInterval(()=>{if(window.__b===m)setView(m.x,m.z,6,0)},16);1",
+"shot": "f2_tricheco",
+"post": "[...window.__k].join(',')+' vita '+Math.round(100*window.__b.hp/window.__b.hp0)+'%'",
+"expect": "window.__b.f2===1&&(OILMAP.t>0&&OILMAP.k==='ice'&&players[0].slipT>0)"
+},
+{
+"name": "seconda fase: calamaro",
+"mode": "survival",
+"map": "alien",
+"n": 2,
+"pick": [
+0,
+5
+],
+"secs": 3.4,
+"ferma": true,
+"pre": "itemTimer=99;SURV.wave=15;SURV.brk=1e9;players.forEach(p=>p.active&&(p.maxHp=p.hp=90000));const a=players[0],b=players[1],[x,z]=bossFree(W/2,H/2,1);window.__k=new Set();const m=window.__b=spawnBoss('calamaro',x,z,15);[a.x,a.z]=bossFree(x+4.5,z+1.5,.4);[b.x,b.z]=bossFree(x-5,z+2,.4);window.__s0=m.spd;m.hp=m.hp0*0.45;clearInterval(window.__iv);window.__iv=setInterval(()=>projectiles.forEach(q=>window.__k.add(q.kind)),30);setInterval(()=>{if(window.__b===m)setView(m.x,m.z,6,0)},16);1",
+"shot": "f2_calamaro",
+"post": "[...window.__k].join(',')+' vita '+Math.round(100*window.__b.hp/window.__b.hp0)+'%'",
+"expect": "window.__b.f2===1&&(window.__b.lf>.9)"
+},
+{
+"name": "seconda fase: blatto",
+"mode": "survival",
+"map": "alien",
+"n": 2,
+"pick": [
+0,
+5
+],
+"secs": 3.4,
+"ferma": true,
+"pre": "itemTimer=99;SURV.wave=15;SURV.brk=1e9;players.forEach(p=>p.active&&(p.maxHp=p.hp=90000));const a=players[0],b=players[1],[x,z]=bossFree(W/2,H/2,1);window.__k=new Set();const m=window.__b=spawnBoss('blatto',x,z,15);[a.x,a.z]=bossFree(x+4.5,z+1.5,.4);[b.x,b.z]=bossFree(x-5,z+2,.4);window.__s0=m.spd;m.hp=m.hp0*0.45;clearInterval(window.__iv);window.__iv=setInterval(()=>projectiles.forEach(q=>window.__k.add(q.kind)),30);setInterval(()=>{if(window.__b===m)setView(m.x,m.z,6,0)},16);1",
+"shot": "f2_blatto",
+"post": "[...window.__k].join(',')+' vita '+Math.round(100*window.__b.hp/window.__b.hp0)+'%'",
+"expect": "window.__b.f2===1&&(window.__b.pw>0)"
+},
+{
+"name": "seconda fase: caimano",
+"mode": "survival",
+"map": "alien",
+"n": 2,
+"pick": [
+0,
+5
+],
+"secs": 3.4,
+"ferma": true,
+"pre": "itemTimer=99;SURV.wave=15;SURV.brk=1e9;players.forEach(p=>p.active&&(p.maxHp=p.hp=90000));const a=players[0],b=players[1],[x,z]=bossFree(W/2,H/2,1);window.__k=new Set();const m=window.__b=spawnBoss('caimano',x,z,15);[a.x,a.z]=bossFree(x+4.5,z+1.5,.4);[b.x,b.z]=bossFree(x-5,z+2,.4);window.__s0=m.spd;m.hp=m.hp0*0.45;clearInterval(window.__iv);window.__iv=setInterval(()=>projectiles.forEach(q=>window.__k.add(q.kind)),30);setInterval(()=>{if(window.__b===m)setView(m.x,m.z,6,0)},16);1",
+"shot": "f2_caimano",
+"post": "[...window.__k].join(',')+' vita '+Math.round(100*window.__b.hp/window.__b.hp0)+'%'",
+"expect": "window.__b.f2===1&&(window.__k.has('cannonata'))"
+},
+{
+"name": "seconda fase: cactus",
+"mode": "survival",
+"map": "alien",
+"n": 2,
+"pick": [
+0,
+5
+],
+"secs": 3.4,
+"ferma": true,
+"pre": "itemTimer=99;SURV.wave=15;SURV.brk=1e9;players.forEach(p=>p.active&&(p.maxHp=p.hp=90000));const a=players[0],b=players[1],[x,z]=bossFree(W/2,H/2,1);window.__k=new Set();const m=window.__b=spawnBoss('cactus',x,z,15);[a.x,a.z]=bossFree(x+4.5,z+1.5,.4);[b.x,b.z]=bossFree(x-5,z+2,.4);window.__s0=m.spd;m.hp=m.hp0*0.45;clearInterval(window.__iv);window.__iv=setInterval(()=>projectiles.forEach(q=>window.__k.add(q.kind)),30);setInterval(()=>{if(window.__b===m)setView(m.x,m.z,6,0)},16);1",
+"shot": "f2_cactus",
+"post": "[...window.__k].join(',')+' vita '+Math.round(100*window.__b.hp/window.__b.hp0)+'%'",
+"expect": "window.__b.f2===1&&(minions.filter(m=>m.clone).length===3)"
+},
+{
+"name": "seconda fase: fatos",
+"mode": "survival",
+"map": "alien",
+"n": 2,
+"pick": [
+0,
+5
+],
+"secs": 3.4,
+"ferma": true,
+"pre": "itemTimer=99;SURV.wave=15;SURV.brk=1e9;players.forEach(p=>p.active&&(p.maxHp=p.hp=90000));const a=players[0],b=players[1],[x,z]=bossFree(W/2,H/2,1);window.__k=new Set();const m=window.__b=spawnBoss('fatos',x,z,15);[a.x,a.z]=bossFree(x+4.5,z+1.5,.4);[b.x,b.z]=bossFree(x-5,z+2,.4);window.__s0=m.spd;m.hp=m.hp0*0.45;clearInterval(window.__iv);window.__iv=setInterval(()=>projectiles.forEach(q=>window.__k.add(q.kind)),30);setInterval(()=>{if(window.__b===m)setView(m.x,m.z,6,0)},16);1",
+"shot": "f2_fatos",
+"post": "[...window.__k].join(',')+' vita '+Math.round(100*window.__b.hp/window.__b.hp0)+'%'",
+"expect": "window.__b.f2===1&&(window.__k.has('razzo'))"
+},
+{
+"name": "seconda fase: cerbero",
+"mode": "survival",
+"map": "alien",
+"n": 2,
+"pick": [
+0,
+5
+],
+"secs": 3.4,
+"ferma": true,
+"pre": "itemTimer=99;SURV.wave=15;SURV.brk=1e9;players.forEach(p=>p.active&&(p.maxHp=p.hp=90000));const a=players[0],b=players[1],[x,z]=bossFree(W/2,H/2,1);window.__k=new Set();const m=window.__b=spawnBoss('cerbero',x,z,15);[a.x,a.z]=bossFree(x+4.5,z+1.5,.4);[b.x,b.z]=bossFree(x-5,z+2,.4);window.__s0=m.spd;m.hp=m.hp0*0.45;clearInterval(window.__iv);window.__iv=setInterval(()=>projectiles.forEach(q=>window.__k.add(q.kind)),30);setInterval(()=>{if(window.__b===m)setView(m.x,m.z,6,0)},16);1",
+"shot": "f2_cerbero",
+"post": "[...window.__k].join(',')+' vita '+Math.round(100*window.__b.hp/window.__b.hp0)+'%'",
+"expect": "window.__b.f2===1&&(window.__k.has('cacio')||window.__k.has('melar'))"
+},
+{
+"name": "seconda fase: carciofo",
+"mode": "survival",
+"map": "alien",
+"n": 2,
+"pick": [
+0,
+5
+],
+"secs": 3.4,
+"ferma": true,
+"pre": "itemTimer=99;SURV.wave=15;SURV.brk=1e9;players.forEach(p=>p.active&&(p.maxHp=p.hp=90000));const a=players[0],b=players[1],[x,z]=bossFree(W/2,H/2,1);window.__k=new Set();const m=window.__b=spawnBoss('carciofo',x,z,15);[a.x,a.z]=bossFree(x+4.5,z+1.5,.4);[b.x,b.z]=bossFree(x-5,z+2,.4);window.__s0=m.spd;m.hp=m.hp0*0.45;clearInterval(window.__iv);window.__iv=setInterval(()=>projectiles.forEach(q=>window.__k.add(q.kind)),30);setInterval(()=>{if(window.__b===m)setView(m.x,m.z,6,0)},16);1",
+"shot": "f2_carciofo",
+"post": "[...window.__k].join(',')+' vita '+Math.round(100*window.__b.hp/window.__b.hp0)+'%'",
+"expect": "window.__b.f2===1&&(minions.filter(m=>m.type==='i').length===5)"
+},
+{
+"name": "seconda fase: elefante",
+"mode": "survival",
+"map": "alien",
+"n": 2,
+"pick": [
+0,
+5
+],
+"secs": 3.4,
+"ferma": true,
+"pre": "itemTimer=99;SURV.wave=15;SURV.brk=1e9;players.forEach(p=>p.active&&(p.maxHp=p.hp=90000));const a=players[0],b=players[1],[x,z]=bossFree(W/2,H/2,1);window.__k=new Set();const m=window.__b=spawnBoss('elefante',x,z,15);[a.x,a.z]=bossFree(x+4.5,z+1.5,.4);[b.x,b.z]=bossFree(x-5,z+2,.4);window.__s0=m.spd;m.hp=m.hp0*0.28;clearInterval(window.__iv);window.__iv=setInterval(()=>projectiles.forEach(q=>window.__k.add(q.kind)),30);setInterval(()=>{if(window.__b===m)setView(m.x,m.z,6,0)},16);1",
+"shot": "f2_elefante",
+"post": "[...window.__k].join(',')+' vita '+Math.round(100*window.__b.hp/window.__b.hp0)+'%'",
+"expect": "window.__b.f2===1&&(minions.some(m=>m.type==='m'||m.type==='g'))"
+},
+{
+"name": "seconda fase: raptor",
+"mode": "survival",
+"map": "alien",
+"n": 2,
+"pick": [
+0,
+5
+],
+"secs": 3.4,
+"ferma": true,
+"pre": "itemTimer=99;SURV.wave=15;SURV.brk=1e9;players.forEach(p=>p.active&&(p.maxHp=p.hp=90000));const a=players[0],b=players[1],[x,z]=bossFree(W/2,H/2,1);window.__k=new Set();const m=window.__b=spawnBoss('raptor',x,z,15);[a.x,a.z]=bossFree(x+4.5,z+1.5,.4);[b.x,b.z]=bossFree(x-5,z+2,.4);window.__s0=m.spd;m.hp=m.hp0*0.45;clearInterval(window.__iv);window.__iv=setInterval(()=>projectiles.forEach(q=>window.__k.add(q.kind)),30);setInterval(()=>{if(window.__b===m)setView(m.x,m.z,6,0)},16);1",
+"shot": "f2_raptor",
+"post": "[...window.__k].join(',')+' vita '+Math.round(100*window.__b.hp/window.__b.hp0)+'%'",
+"expect": "window.__b.f2===1&&(window.__k.has('pallafuoco'))"
+},
+{
+"name": "cactus: copie immortali che si riuniscono",
+"mode": "survival",
+"map": "alien",
+"n": 1,
+"pick": [
+0
+],
+"secs": 7,
+"pre": "itemTimer=99;SURV.wave=15;SURV.brk=1e9;players[0].maxHp=players[0].hp=90000;const m=window.__b=spawnBoss('cactus',W/2,H/2,15);m.hp=m.hp0*.5;window.__c=0;window.__hp=0;setTimeout(()=>{const c=minions.find(o=>o.clone);window.__c=minions.filter(o=>o.clone).length;const h=m.hp;minionHit(c,500,players[0]);window.__hp=h-m.hp;},2500);1",
+"expect": "window.__c===3&&window.__hp===0&&minions.length===1&&!window.__b.dead"
+},
+{
+"name": "calamaro: sotto la pancia non si colpisce, sui tentacoli si'",
+"mode": "survival",
+"map": "alien",
+"n": 1,
+"pick": [
+0
+],
+"secs": 3,
+"pre": "itemTimer=99;SURV.brk=1e9;const m=window.__b=spawnBoss('calamaro',W/2,H/2,5);m.hp=m.hp0*.5;1",
+"expect": "minionDist(window.__b,window.__b.x,window.__b.z)>.8&&Math.min(...Array.from({length:40},(_,k)=>minionDist(window.__b,window.__b.x+Math.cos(k/40*6.283)*1.9,window.__b.z+Math.sin(k/40*6.283)*1.9)))<0"
+},
+{
+"name": "ogni 10% scatta di nuovo il potere; morto il boss spariscono gli aiutanti",
+"mode": "survival",
+"map": "alien",
+"n": 1,
+"pick": [
+0
+],
+"secs": 2.5,
+"pre": "itemTimer=99;SURV.brk=1e9;players[0].maxHp=players[0].hp=90000;const m=window.__b=spawnBoss('carciofo',W/2,H/2,5);m.hp=m.hp0*.5;1",
+"post": "window.__n=minions.length;minionHit(window.__b,1e6,players[0]);for(let k=0;k<20&&!window.__b.dead;k++)minionHit(window.__b,1e6,players[0]);''",
+"expect": "window.__n===6&&minions.filter(m=>!m.dead).length===0"
+},
+{
+"name": "orso: il miele torna a ogni 10%",
+"mode": "survival",
+"map": "alien",
+"n": 1,
+"pick": [
+0
+],
+"secs": 9,
+"pre": "itemTimer=99;SURV.brk=1e9;players[0].maxHp=players[0].hp=90000;const m=window.__b=spawnBoss('orso',W/2,H/2,5);m.hp=m.hp0*.5;window.__q=[];setTimeout(()=>{window.__q.push(m.f2n);m.hp=m.hp0*.395;},7500);1",
+"expect": "window.__q[0]===0&&window.__b.f2n===1&&window.__b.pw>4"
+},
+{
+"name": "raggio del Blattonoide: 1 s di carica",
+"mode": "survival",
+"map": "alien",
+"n": 1,
+"pick": [
+0
+],
+"secs": 2.2,
+"pre": "itemTimer=99;SURV.brk=1e9;const p=players[0];p.maxHp=p.hp=90000;const m=window.__b=spawnBoss('blatto',W/2,H/2,10);p.x=m.x+4;p.z=m.z;p.invT=0;m.ry=Math.PI/2;m.cdA=m.cdB=99;blattoBeam(m);window.__t1=0;const t0=matchT,h=p.hp;setInterval(()=>{if(!window.__t1&&p.hp<h)window.__t1=matchT-t0;p.x=m.x+4;p.z=m.z;},16);1",
+"post": "'primo danno '+window.__t1.toFixed(2)",
+"expect": "window.__t1>1&&window.__t1<1.5"
+}
+]

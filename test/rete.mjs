@@ -18,6 +18,11 @@ for (const [mode, map, n, pre] of [['ffa', 'mola', 2, ''], ['ffa', 'ship', 8, ''
   await tel.ev(`window.__i=setInterval(()=>__c.send({k:'i',mx:${mode === 'basket' ? '-1' : '.7'},mz:.7,fire:1,aim:1,aa:1,tap:0,sp:0,pa:0,da:0,em:-1,emN:0}),50);1`); await sleep(1500);
   await tel.shot(path.join(OUT, `rete_${map}_telefono.png`)); await host.shot(path.join(OUT, `rete_${map}_host.png`));
   ok(`${map}: il telefono muove il suo personaggio`, await host.ev('players[1].x+","+players[1].z') !== x0); await tel.ev('clearInterval(__i);1');
+  if (mode === 'survival') {   // boss nella seconda fase: il telefono deve rifare il modello nuovo e vedere aiutanti, poteri e copie
+    await host.ev(`SURV.queue.length=0;alienClear();players.forEach(p=>p.active&&(p.maxHp=p.hp=90000));for(const k of ['napoli','carciofo','caimano','calamaro','cactus','orso','kong']){const [x,z]=bossFree(4+Math.random()*(W-8),4+Math.random()*(H-8),1),m=spawnBoss(k,x,z,10);m.hp=m.hp0*.45;}1`);
+    ok('boss: seconda fase sul telefono', await until(tel, `minions.filter(m=>m.f2).length>=7&&minions.filter(m=>m.type==='u').length===2&&minions.filter(m=>m.type==='i').length===5&&minions.some(m=>m.pw>0)&&OILMAP.k==='honey'`, 20000), await tel.ev(`minions.map(m=>m.type+(m.f2?'*':'')+(m.pw?'!':'')).join(' ')+' '+OILMAP.k`));
+    await sleep(1500); await tel.shot(path.join(OUT, 'rete_boss_telefono.png')); await host.ev('alienClear();1');
+  }
   await sleep(400); const d = await Promise.all([host, tel].map(p => p.ev('JSON.stringify(players.filter(p=>p.active).map(p=>[p.ci,+p.x.toFixed(1),+p.z.toFixed(1)]))'))), [a, b] = d.map(JSON.parse);
   ok(`${map}: stessi giocatori e posizioni`, a.length === b.length && a.every((p, i) => p[0] === b[i][0] && Math.hypot(p[1] - b[i][1], p[2] - b[i][2]) < 1.2), d.join(' | ').slice(0, 160));
 }
