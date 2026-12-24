@@ -156,21 +156,21 @@ function grassQuality() { if (grass) { grass.count = quality >= 2 ? grassN : gra
 
 // ================= PARTICELLE NELL'ARIA =================
 const uBox = uniform(new THREE.Vector2(30, 20));
-function airMaterial(color, size) { const m = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), i = instanceIndex, r = k => hash(i.add(k * 977));
+function airMaterial(color, size, down) { const m = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false, blending: down ? THREE.NormalBlending : THREE.AdditiveBlending }), i = instanceIndex, r = k => hash(i.add(k * 977));
   const t = time.mul(r(1).mul(.05).add(.03)).add(r(2)), life = t.fract(), x = r(3).mul(1.3).sub(.15).add(sin(time.mul(r(4).add(.2)).add(r(5).mul(6.28))).mul(.03)).add(life.mul(.08)), z = r(6).mul(1.3).sub(.15).add(sin(time.mul(r(7).mul(.6).add(.15))).mul(.03));
-  m.positionNode = vec3(x.mul(uBox.x), life.mul(3).add(r(8).mul(1.5)).add(.4), z.mul(uBox.y)); m.scaleNode = r(9).mul(size).add(size * .6);
+  m.positionNode = vec3(x.mul(uBox.x), (down ? life.oneMinus().mul(9) : life.mul(3).add(r(8).mul(1.5)).add(.4)), z.mul(uBox.y)); m.scaleNode = r(9).mul(size).add(size * .6);
   const blink = sin(time.mul(r(10).mul(2).add(1)).add(r(11).mul(6.28))).mul(.35).add(.65), d = uv().sub(.5).length().mul(2);
   m.colorNode = vec4(vec3(...new THREE.Color(color).toArray()), smoothstep(1, 0, d).mul(smoothstep(0, .2, life)).mul(smoothstep(1, .7, life)).mul(blink)); return m; }
-const AIR = { polline: [0xfff6c8, .07, 26], lucciole: [0xd8ff6a, .08, 30], spore: [0x7dffe0, .08, 36], neon: [0xff6ad8, .08, 30], brace: [0xffa04a, .07, 24] };
+const AIR = { polline: [0xfff6c8, .07, 26], lucciole: [0xd8ff6a, .08, 30], spore: [0x7dffe0, .08, 36], neon: [0xff6ad8, .08, 30], brace: [0xffa04a, .07, 24], neve: [0xffffff, .1, 110, 1] };   // l'ultimo numero: cade invece di salire
 const airCache = {}; let air = null;
 
 // ================= MAPPA: cosa vuole ogni mappa =================
 // nuvole: quanto si vedono le loro ombre a terra · aria: particelle
-const MOOD = { alien: { aria: 'spore' }, cock: { aria: 'neon' }, valzombie: { aria: 'lucciole' }, bilocale: {}, iper: {}, mola: { nuvole: .16, aria: 'polline' }, amaz: { nuvole: .12, aria: 'lucciole' }, stone: { nuvole: .2, aria: 'brace' } };
+const MOOD = { alien: { aria: 'spore' }, cock: { aria: 'neon' }, valzombie: { aria: 'lucciole' }, bilocale: {}, iper: {}, mola: { nuvole: .16, aria: 'polline' }, amaz: { nuvole: .12, aria: 'lucciole' }, stone: { nuvole: .2, aria: 'brace' }, bianconatale: { nuvole: .12, aria: 'neve' }, neveagogo: { nuvole: .12, aria: 'neve' } };
 let clouds = 0; const uCloud = uniform(0), uView = uniform(new THREE.Vector4(0, 0, 1, 1));
 export function mapReady(key, group, W, H) {
   const M = MOOD[key] || { nuvole: .18, aria: 'polline' }; clouds = M.nuvole || 0; uBox.value.set(W, H); air = null;
-  if (M.aria) { const [c, s, n] = AIR[M.aria]; air = new THREE.Sprite(airCache[M.aria] ||= airMaterial(c, s)); air.count = n; air.frustumCulled = false; air.renderOrder = 5; air.userData.dyn = 1; air.name = 'aria'; air.visible = quality >= 2; group.add(air); }
+  if (M.aria) { const [c, s, n, down] = AIR[M.aria]; air = new THREE.Sprite(airCache[M.aria] ||= airMaterial(c, s, down)); air.count = n; air.frustumCulled = false; air.renderOrder = 5; air.userData.dyn = 1; air.name = 'aria'; air.visible = quality >= 2; group.add(air); }
 }
 
 // ================= PASSAGGI FINALI =================

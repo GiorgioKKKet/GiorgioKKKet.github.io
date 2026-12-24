@@ -18,5 +18,7 @@
 {"mode": "tower", "map": "parcogiochi", "n": 4, "pick": [0, 1, 2, 24], "teams": [0, 1, 0, 1], "secs": 1.5, "pre": "SURV.brk=99;TD.brk=99;itemTimer=99;", "shot": "mappa_parcogiochi"},
 {"mode": "survival", "map": "mungi", "n": 4, "pick": [0, 1, 2, 24], "teams": [0, 1, 0, 1], "secs": 1.5, "pre": "SURV.brk=99;TD.brk=99;itemTimer=99;", "shot": "mappa_mungi"},
 {"mode": "tower", "map": "villaggio", "n": 4, "pick": [0, 1, 2, 24], "teams": [0, 1, 0, 1], "secs": 1.5, "pre": "SURV.brk=99;TD.brk=99;itemTimer=99;", "shot": "mappa_villaggio"},
-{"mode": "tower", "map": "japigia", "n": 4, "pick": [0, 1, 2, 24], "teams": [0, 1, 0, 1], "secs": 1.5, "pre": "SURV.brk=99;TD.brk=99;itemTimer=99;", "shot": "mappa_japigia"}
+{"mode": "tower", "map": "japigia", "n": 4, "pick": [0, 1, 2, 24], "teams": [0, 1, 0, 1], "secs": 1.5, "pre": "SURV.brk=99;TD.brk=99;itemTimer=99;", "shot": "mappa_japigia"},
+{"mode": "ffa", "map": "bianconatale", "n": 4, "pick": [0, 1, 2, 24], "teams": [0, 1, 0, 1], "secs": 1.5, "pre": "SURV.brk=99;TD.brk=99;itemTimer=99;", "shot": "mappa_bianconatale"},
+{"mode": "survival", "map": "neveagogo", "n": 4, "pick": [0, 1, 2, 24], "teams": [0, 1, 0, 1], "secs": 1.5, "pre": "SURV.brk=99;TD.brk=99;itemTimer=99;", "shot": "mappa_neveagogo"}
 ]

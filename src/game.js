@@ -3135,7 +3135,7 @@ function paintFloor(d,key){
   if(d.post){ const k=MAPS[key]?.basketOnly?W/30:1;
     if(k!==1){ const w0=W,h0=H; W=30; H=20; g.save(); g.scale(k,k); try{ d.post(g,S); } finally{ g.restore(); W=w0; H=h0; } } else d.post(g,S); }
   for(const [x,y,w,h,c] of d.decor)paintRug(g,S,x,y,w,h,c);
-  for(let j=0;j<H;j++)for(let i=0;i<W;i++){ // ombre ambientali vicino ai muri
+  if(!d.liscio) for(let j=0;j<H;j++)for(let i=0;i<W;i++){ // ombre ambientali vicino ai muri (liscio: niente, le case sono girate rispetto alle caselle)
     if(!d.grid[j][i]||d.grid[j][i]==='X')continue;const px=i*S,py=j*S,L=18;
     const side=(wall,x0,y0,x1,y1,rx,ry,rw,rh)=>{if(!wall)return;const gr=g.createLinearGradient(x0,y0,x1,y1);gr.addColorStop(0,'rgba(0,0,0,.38)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(rx,ry,rw,rh);};
     side(!d.grid[j-1]?.[i],px,py,px,py+L,px,py,S,L);side(!d.grid[j+1]?.[i],px,py+S,px,py+S-L,px,py+S-L,S,L);
@@ -6146,6 +6146,7 @@ Object.assign(PROJ,{
       b.mesh.position.y=Math.sin(Math.min(1,b.t/.85)*Math.PI)*.12; b.tr=(b.tr||0)+1; if(qLevel>0&&b.tr%3===0) SPK.burst(b.x-b.dx*.6,.72,b.z-b.dz*.6,2,0x4fc3f7,.6,.5);},
     end:b=>{ if(b.rope) scene.remove(b.rope); splash(b.x,b.z,b.owner,1.5,15); }},
   acid:{speed:8,life:1.3,r:.3,dmg:12,mesh:()=>mk(g=>{sp(g,0xc6ff00,.2,0,.6,0,true);sp(g,0x76ff03,.12,0,.6,-.25,true);}),end:b=>fxAdd(b.x,b.z,.5,0x76ff03,.4,.3)},
+  snowb:{speed:8,life:1.3,r:.3,dmg:12,mesh:()=>mk(g=>{sp(g,0xffffff,.24,0,.6,0);sp(g,0x4f9de6,.2,0,.6,-.2);sp(g,0x2f7fd0,.13,0,.6,-.42);}),end:b=>fxAdd(b.x,b.z,.5,0xeaf6ff,.5,.3)},   // NEVE A GO GO: come l'acido, ma di neve
   lavaspit:{speed:9,life:.55,r:.45,dmg:3,pierce:1,burn:1,burnT:4,mesh:()=>mk(g=>{sp(g,0xff3d00,.3,0,.7,0,true);sp(g,0xffab00,.18,0,.7,0,true);}),tick:b=>{b.mesh.scale.setScalar(.6+b.t*3.2);}},
   flame:{speed:11,life:.46,r:.45,dmg:7,pierce:1,burn:1,burnT:2,mesh:chadHead,tick:b=>{b.mesh.scale.setScalar(.75+b.t*1.5); const f=b.mesh.userData.fl; for(let i=0;i<f.length;i++) f[i].scale.y=1+.35*Math.sin(b.t*40+i*1.7);}},
   snake:{speed:10,life:2.2,r:.45,dmg:33,pierce:1,mesh:()=>mk(g=>{[0xf44336,0xff9800,0xffeb3b,0x4caf50,0x2196f3,0x9c27b0].forEach((c,i)=>sp(g,c,.22,0,.4,-i*.34,true));}),tick:b=>{b.mesh.children.forEach((c,i)=>{c.position.x=Math.sin(b.t*16-i*.8)*.42; c.position.y=.4+Math.sin(b.t*12+i)*.18;});}},
@@ -7741,13 +7742,15 @@ function makeRoach(){
 }
 // ottimizzazione: ogni tipo di nemico si costruisce una volta sola, si fonde in 3-4 mesh e poi si clona (le geometrie sono condivise)
 const MIN_TPL={};
+const HATS=()=>!!MAPS[mapKey]?.cappelli;   // NEVE A GO GO: alieni col cappello di Babbo Natale
 function makeMinion(type='k'){
-  if(type==='t') return GFX.stylize(moleMesh());   // talpa blu
-  if(type==='v') return GFX.stylize(cavemanMesh());   // cavernicolo rasta
+  if(type==='t'){ const g=moleMesh(); if(HATS()) g.userData.mole.add(NATALE.hat(.98,.3)); return GFX.stylize(g); }   // talpa blu
+  if(type==='v'){ const g=cavemanMesh(); if(HATS()) g.userData.body.add(NATALE.hat(.78,.12)); return GFX.stylize(g); }   // cavernicolo rasta
   if(type==='u') return GFX.stylize(guappoMesh()); if(type==='i') return GFX.stylize(piantaMesh());   // aiutanti dei boss
   if(type==='c'||type==='m'||type==='g'||type==='p'||type==='k'||type==='b'||type==='s'){
-    let t=MIN_TPL[type]; if(!t){ t=makeMinionRaw(type); const legs=t.userData.legs||[]; t.userData.tip.name='tip'; t.userData.ring.name='ring'; legs.forEach((l,k)=>l.name='leg'+k);
-      t.userData.tip.userData.dyn=1; mergeStatic(t,true); GFX.stylize(t,undefined,'kbs'.includes(type)?.3:0); t.userData={dyn:1,nl:legs.length}; MIN_TPL[type]=t; }
+    const hat=HATS()&&'kbs'.includes(type), key=type+(hat?'h':'');
+    let t=MIN_TPL[key]; if(!t){ t=makeMinionRaw(type); if(hat){ t.add(NATALE.hat(.95,.24)); t.userData.tip.position.set(.14,1.4,0); } const legs=t.userData.legs||[]; t.userData.tip.name='tip'; t.userData.ring.name='ring'; legs.forEach((l,k)=>l.name='leg'+k);
+      t.userData.tip.userData.dyn=1; mergeStatic(t,true); GFX.stylize(t,undefined,'kbs'.includes(type)?.3:0); t.userData={dyn:1,nl:legs.length}; MIN_TPL[key]=t; }
     const g=t.clone(), ring=g.getObjectByName('ring'); ring.material=ring.material.clone();
     g.userData.tip=g.getObjectByName('tip'); g.userData.ring=ring; if(t.userData.nl) g.userData.legs=Array.from({length:t.userData.nl},(_,k)=>g.getObjectByName('leg'+k));
     if(qLevel<2) g.traverse(o=>{if(o.isMesh)o.castShadow=false;});
@@ -7878,7 +7881,7 @@ function minionsUpdate(dt){
       if(!direct&&m.pp){ const dx=m.pp[0]-m.x, dz=m.pp[1]-m.z, l=Math.hypot(dx,dz)||1; vx=dx/l; vz=dz/l; }
       if(m.type==='s'){ const low=m.hp<m.hp0*.35;   // lo sputatore tiene la distanza, gira intorno e scappa se e' quasi morto
         if(bd<4||low&&bd<7){vx=-ux;vz=-uz;} else if(bd<6.5){vx=-uz*m.side;vz=ux*m.side;sp=.75;}
-        if(m.atkT<=0&&bd<9&&!low){m.atkT=2.2; if(!tq.hurt) tdHit(tq,8); const b=spawn('acid',m.x+ux*.5,m.z+uz*.5,Math.atan2(ux,uz)+(Math.random()-.5)*.1,null);b.alien=true;SFX.play('hiss');} }
+        if(m.atkT<=0&&bd<9&&!low){m.atkT=2.2; if(!tq.hurt) tdHit(tq,8); const sn=HATS(), b=spawn(sn?'snowb':'acid',m.x+ux*.5,m.z+uz*.5,Math.atan2(ux,uz)+(Math.random()-.5)*.1,null);b.alien=true;SFX.play(sn?'throw':'hiss');} }
       else if(bd<3.6&&direct){ // vicino: aggira il bersaglio a zig-zag invece di arrivare in fila indiana
         const w=m.type==='c'||m.type==='m'||m.type==='g'?Math.sin(m.t*7)*.9:m.side*.45*Math.sin(m.t*2.3+m.side); vx+=-uz*w; vz+=ux*w; }
       if(m.canDash&&m.type==='k'&&bd<4.5&&direct&&m.dashT<=0){ m.dashT=3+Math.random()*2; m.dash=.45; }       // scatto finale (solo alcuni kamikaze)
@@ -8202,8 +8205,9 @@ function mcdWorkerMesh(){ const g=new THREE.Group();   // dipendente del McDonal
   g.userData.cup=b; g.scale.setScalar(1.25); shadowize(g); return g; }
 const NPC={on:0,t:18,m:null,key:null};
 const NPC_K={
-  valzombie:{at:'bar',mk:baristaMesh,boost:1,msg:'☕ DANIELE PICCOLO esce dal Bar di Piccolo col caffè: il primo che arriva recupera tutta la vita!',got:p=>`☕ Daniele Piccolo offre il caffè a ${CHARS[p.ci].n}: VITA PIENA e +5% di velocità!`},
-  mungi:{at:'mcd',mk:mcdWorkerMesh,msg:'🍔 Un dipendente esce dal McDonald\'s con un hamburger: il primo che arriva recupera tutta la vita!',got:p=>`🍔 ${CHARS[p.ci].n} si mangia l'hamburger: VITA PIENA!`}};
+  neveagogo:{at:'casa',mk:()=>NATALE.babbo(),ic:'🎅',boost:1,msg:'🎅 BABBO NATALE esce di casa con un mattone di neve: il primo che arriva recupera tutta la vita!',got:p=>`🎅 Babbo Natale dà il mattone di neve a ${CHARS[p.ci].n}: VITA PIENA e +5% di velocità!`},
+  valzombie:{at:'bar',mk:baristaMesh,ic:'☕',boost:1,msg:'☕ DANIELE PICCOLO esce dal Bar di Piccolo col caffè: il primo che arriva recupera tutta la vita!',got:p=>`☕ Daniele Piccolo offre il caffè a ${CHARS[p.ci].n}: VITA PIENA e +5% di velocità!`},
+  mungi:{at:'mcd',mk:mcdWorkerMesh,ic:'🍔',msg:'🍔 Un dipendente esce dal McDonald\'s con un hamburger: il primo che arriva recupera tutta la vita!',got:p=>`🍔 ${CHARS[p.ci].n} si mangia l'hamburger: VITA PIENA!`}};
 const npcPos=()=>{ const K=NPC_K[mapKey], M=MAPS[mapKey]; return K&&M&&M.poi&&M.poi[K.at]; };
 function npcShow(on){ const K=NPC_K[mapKey], pos=npcPos(); if(!K||!pos) return;
   if(on){ if(!NPC.m||NPC.key!==mapKey){ if(NPC.m) scene.remove(NPC.m); NPC.m=K.mk(); mergeStatic(NPC.m,true); GFX.stylize(NPC.m); NPC.key=mapKey; scene.add(NPC.m); } NPC.m.position.set(pos[0],0,pos[1]); NPC.m.visible=true; NPC.on=10; ringAdd(pos[0],pos[1],1.3,0x66bb6a); }
@@ -8212,8 +8216,8 @@ function npcClear(){ if(NPC.m){ scene.remove(NPC.m); NPC.m=null; } NPC.on=0; NPC
 function npcUpdate(dt,ev){ const K=NPC_K[mapKey], pos=npcPos(); if(!K||!pos) return; const host=!NETON();
   if(NPC.on>0){ NPC.on-=dt; const T=NPC.m, t=performance.now(); if(T){ T.rotation.y=Math.sin(t*.003)*.4; T.position.y=Math.abs(Math.sin(t*.006))*.05; T.userData.cup.position.y=(K.boost?1.02:.95)+Math.sin(t*.008)*.04; }
     if(host){ const p=players.find(q=>q.active&&!q.dead&&Math.hypot(q.x-pos[0],q.z-pos[1])<1.3);
-      if(p){ p.hp=p.maxHp; if(K.boost) p.boostT=3; hud(); fxAdd(p.x,p.z,1.2,0x66bb6a,.8,.5); ringAdd(p.x,p.z,1.6,0x66bb6a); popText(p.x,2.2,p.z,K.boost?'☕ VITA PIENA!':'🍔 VITA PIENA!','#b2ff59'); SFX.play('pickup');
-        say(K.got(p),2200); feed(`${K.boost?'☕':'🍔'} ${pname(p)} recupera tutta la vita`); netEv('npc',0); npcShow(false); return; }
+      if(p){ p.hp=p.maxHp; if(K.boost) p.boostT=3; hud(); fxAdd(p.x,p.z,1.2,0x66bb6a,.8,.5); ringAdd(p.x,p.z,1.6,0x66bb6a); popText(p.x,2.2,p.z,K.ic+' VITA PIENA!','#b2ff59'); SFX.play('pickup');
+        say(K.got(p),2200); feed(`${K.ic} ${pname(p)} recupera tutta la vita`); netEv('npc',0); npcShow(false); return; }
       if(NPC.on<=0){ netEv('npc',0); npcShow(false); } } }
   else if(ev&&host&&MODE==='survival'){ NPC.t-=dt; if(NPC.t<=0){ netEv('npc',1); npcShow(true); SFX.play('horn'); say(K.msg,2600); } } }
 
@@ -8385,7 +8389,7 @@ function mgNetEv(k,pid){ if(mapKey!=='mungi') return; if(k===1) mgVanStart(); el
 function vzReset(){ npcClear(); betClear(); }
 function vzUpdate(dt,ev){ npcUpdate(dt,ev); betUpdate(dt,ev); }
 HOOKS.vz={reset:vzReset,clear:vzReset,update:vzUpdate}; HOOKS.mg={reset:mgReset,clear:mgReset,update:mgHookUpdate};
-Object.assign(HOOKS,NATALE.hooks); MAPS.valzombie.hook='vz'; if(MAPS.mungi) MAPS.mungi.hook='mg';
+Object.assign(HOOKS,NATALE.hooks,{babbo:{reset:npcClear,clear:npcClear,update:npcUpdate}}); MAPS.valzombie.hook='vz'; if(MAPS.mungi) MAPS.mungi.hook='mg';
 
 // ================= NUMERI DEL DANNO =================
 const DMGN=[];let dmgI=0;
@@ -8921,6 +8925,7 @@ const SURV={wave:0,brk:4,queue:[],qT:0,mod:'',moved:false};
 function edgeSpot(){
   const act=players.filter(p=>p.active&&!p.dead);
   const ok=([x,z])=>act.every(p=>Math.hypot(p.x-x,p.z-z)>6.5)&&!(MODE==='tower'&&TD.core&&Math.hypot(x-TD.core.x,z-TD.core.z)<9);
+  const gt=(MAPS[mapKey].gates||[]).filter(ok); if(gt.length) return gt[Math.random()*gt.length|0];   // mappe con gli ingressi: archi e miniera
   const edge=SPOTS.filter(([x,z])=>(x<5||x>W-5||z<4||z>H-4)&&ok([x,z]));
   if(edge.length) return edge[Math.random()*edge.length|0];
   const far=[...SPOTS].sort((a,b)=>Math.min(...act.map(p=>Math.hypot(p.x-b[0],p.z-b[1])))-Math.min(...act.map(p=>Math.hypot(p.x-a[0],p.z-a[1]))));
@@ -9079,7 +9084,7 @@ function tdClientSnap(D){
     for(const id in G) if(!seen.has(+id)){ scene.remove(G[id].m); delete G[id]; } }
   if(D.fl&&!TD.flood) beerFlood(); if(D.ch&&!TD.cheer) beerCheer();
 }
-function vzClientFrame(dt){ if(mapKey==='valzombie'||mapKey==='mungi'){ npcUpdate(dt,false); if(mapKey==='valzombie') betUpdate(dt,false); else mgUpdate(dt,false,false); } }
+function vzClientFrame(dt){ if(mapKey==='neveagogo') npcUpdate(dt,false); if(mapKey==='valzombie'||mapKey==='mungi'){ npcUpdate(dt,false); if(mapKey==='valzombie') betUpdate(dt,false); else mgUpdate(dt,false,false); } }
 function tdClientFrame(dt){ if(!TD.core) return; tdUpdate(dt,false); }
 
 // ================= BOSS DI "DIFENDI LA TORRE": animali esotici antropomorfi vestiti eleganti =================
@@ -10195,7 +10200,7 @@ addEventListener('keydown',e=>{
 const FPS=makeFps({canvas:renderer.domElement,scene,GFX,down,pads,TOUCH,collides,items,minions,SURV,WEAPONS,CHARS,thumbOf,weaponMesh,melee:new Set(['axe','nose','katana','raptor','beauty']),
   get me(){ return players[0]; }, get touch(){ return MOBILE; }, get busy(){ return paused||over||SLOT.open||!started; }, get spots(){ return SPOTS; }, get mapKey(){ return mapKey; }, get shake(){ return shakeA; },
   pause(){ paused=true; pauseEl.style.display='flex'; down.clear(); },
-  spotsOfInterest(){ const L=[], n=npcPos(); if(SLOT.m) L.push(['slot','🎰',SLOT.x,SLOT.z]); if(MORE.ton?.visible) L.push(['ton','👨‍🍳',MORE.ton.position.x,MORE.ton.position.z]); if(NPC.on>0&&n) L.push(['npc',NPC_K[mapKey].boost?'☕':'🍔',n[0],n[1]]); return L; }});
+  spotsOfInterest(){ const L=[], n=npcPos(); if(SLOT.m) L.push(['slot','🎰',SLOT.x,SLOT.z]); if(MORE.ton?.visible) L.push(['ton','👨‍🍳',MORE.ton.position.x,MORE.ton.position.z]); if(NPC.on>0&&n) L.push(['npc',NPC_K[mapKey].ic,n[0],n[1]]); return L; }});
 
 // ================= LOOP =================
 let last=performance.now();

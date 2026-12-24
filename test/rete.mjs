@@ -11,7 +11,7 @@ const until = async (p, e, ms = 8000) => { const t = Date.now(); while (Date.now
 await tel.ev(`titleClose();${CONN('t2h', 'h2t')}NET.conn=__c;NET.client=true;__c.on('data',clientData);1`);
 await host.ev(`titleClose();NET_ROLE='host';NET.host=true;NET.ev=[];NET.code='TEST';${CONN('h2t', 't2h')}hostConn(__c);__c.go('open');1`);
 ok('il telefono riceve il posto', await until(tel, 'NET.slot===1'));
-for (const [mode, map, n, pre] of [['ffa', 'mola', 2, ''], ['ffa', 'ship', 8, ''], ['ffa', 'bianconatale', 2, ''], ['survival', 'mungi', 2, 'SURV.wave=9;SURV.brk=.1;'], ['basket', 'beach', 2, '']].filter(q => !process.env.MAPPE || process.env.MAPPE.split(',').includes(q[1]))) {
+for (const [mode, map, n, pre] of [['ffa', 'mola', 2, ''], ['ffa', 'ship', 8, ''], ['ffa', 'bianconatale', 2, ''], ['survival', 'mungi', 2, 'SURV.wave=9;SURV.brk=.1;'], ['survival', 'neveagogo', 2, 'SURV.brk=99;NPC.t=1;'], ['basket', 'beach', 2, '']].filter(q => !process.env.MAPPE || process.env.MAPPE.split(',').includes(q[1]))) {
   await host.ev(`(()=>{if(started)backToMenu();Object.assign(menu,{mode:'${mode}',map:'${map}',n:${n},teams:null,pick:[2,16,17,4,10,13,14,9].slice(0,${n})});startGame();cdT=0;${pre}return 1})()`);
   ok(`${map}: il telefono entra in partita`, await until(tel, `NET.view&&mapKey==='${map}'&&players[1].active`));
   const x0 = await host.ev('players[1].x+","+players[1].z');
@@ -24,7 +24,11 @@ for (const [mode, map, n, pre] of [['ffa', 'mola', 2, ''], ['ffa', 'ship', 8, ''
     ok('carrello: il personaggio sta sopra', await tel.ev(`Math.hypot(players[1].x-CARRELLI.state.at[1].x,players[1].z-CARRELLI.state.at[1].z)<.1&&players[1].mesh.userData.gy>.3`)); await tel.shot(path.join(OUT, 'rete_carrello_telefono.png'));
     await tel.ev(`__c.send({k:'i',mx:0,mz:0,fire:0,aim:0,aa:0,tap:0,sp:0,pa:0,da:7,em:-1,emN:0});1`); ok('carrello: lo scatto dal telefono fa scendere', await until(tel, '!players[1].cart') && await host.ev('!players[1].cart'));
   }
-  if (mode === 'survival') {   // boss nella seconda fase: il telefono deve rifare il modello nuovo e vedere aiutanti, poteri e copie
+  if (map === 'neveagogo') {   // Babbo Natale, cappelli e palle di neve si vedono anche dal telefono
+    ok('Babbo Natale sul telefono', await until(tel, 'NPC.on>0&&NPC.m?.visible'));
+    await host.ev(`{const p=players[1],m=spawnMinion(p.x+3,p.z,'s',5);p.invT=1e9;m.spd=0;m.atkT=.2;}1`); ok('palle di neve e cappelli sul telefono', await until(tel, `projectiles.some(b=>b.s===PROJ.snowb)&&!!MIN_TPL.sh&&!MIN_TPL.s`)); await tel.shot(path.join(OUT, 'rete_neve_telefono.png')); await host.ev('alienClear();1');
+  }
+  if (map === 'mungi') {   // boss nella seconda fase: il telefono deve rifare il modello nuovo e vedere aiutanti, poteri e copie
     await host.ev(`SURV.queue.length=0;alienClear();players.forEach(p=>p.active&&(p.maxHp=p.hp=90000));for(const k of ['napoli','carciofo','caimano','calamaro','cactus','orso','kong']){const [x,z]=bossFree(4+Math.random()*(W-8),4+Math.random()*(H-8),1),m=spawnBoss(k,x,z,10);m.hp=m.hp0*.45;}1`);
     ok('boss: seconda fase sul telefono', await until(tel, `minions.filter(m=>m.f2).length>=7&&minions.filter(m=>m.type==='u').length===2&&minions.filter(m=>m.type==='i').length===5&&minions.some(m=>m.pw>0)&&OILMAP.k==='honey'`, 20000), await tel.ev(`minions.map(m=>m.type+(m.f2?'*':'')+(m.pw?'!':'')).join(' ')+' '+OILMAP.k`));
     await sleep(1500); await tel.shot(path.join(OUT, 'rete_boss_telefono.png')); await host.ev('alienClear();1');
