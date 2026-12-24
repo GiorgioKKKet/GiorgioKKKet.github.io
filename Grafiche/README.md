@@ -92,7 +92,7 @@ Le misure sono per un singolo modello: i polli arrivano in 4 e i mafiosi in 2.
 | <img src="Nemici/cavernicolo.webp" width="120"> | **Cavernicolo** | 4 | 4 | 2036 |
 | <img src="Nemici/pinguino-in-monopattino-elettrico.webp" width="120"> | **Pinguino in monopattino elettrico** | 4 | 4 | 940 |
 
-## Mappe (20)
+## Mappe (22)
 
 | Render | Nome | Tipo · misure | Draw call | + ombre | Triangoli |
 |---|---|---|---:|---:|---:|
@@ -110,9 +110,11 @@ Le misure sono per un singolo modello: i polli arrivano in 4 e i mafiosi in 2.
 | <img src="Mappe/morioh-cho.webp" width="220"> | **MORIOH-CHO** | gigante · 76×34 m | 86 | 78 | 66.069 |
 | <img src="Mappe/villaggio-amazzonico.webp" width="220"> | **VILLAGGIO AMAZZONICO** | solo Basket · 30×20 m | 135 | 33 | 35.447 |
 | <img src="Mappe/spiaggia-tropicale.webp" width="220"> | **SPIAGGIA TROPICALE** | solo Basket · 30×20 m | 130 | 36 | 22.771 |
-| <img src="Mappe/stadio-tony-sport.webp" width="220"> | **STADIO TONY SPORT** | solo Basket · 30×20 m | 146 | 51 | 26.749 |
+| <img src="Mappe/stadio-tony-sport.webp" width="220"> | **STADIO TONY SPORT** | solo Basket · 30×20 m | 146 | 51 | 26.289 |
 | <img src="Mappe/valenzano.webp" width="220"> | **VALENZANO** | gigante · 76×40 m | 68 | 29 | 23.515 |
 | <img src="Mappe/parco-giochi.webp" width="220"> | **PARCO GIOCHI** | gigante · 54×40 m | 83 | 71 | 59.193 |
 | <img src="Mappe/mungivacca.webp" width="220"> | **MUNGIVACCA** | gigante · 68×40 m | 32 | 26 | 19.405 |
 | <img src="Mappe/villaggio-indiano.webp" width="220"> | **VILLAGGIO INDIANO** | gigante · 46×38 m | 36 | 7 | 17.749 |
 | <img src="Mappe/japigia-45.webp" width="220"> | **JAPIGIA 45** | gigante · 44×40 m | 32 | 23 | 14.427 |
+| <img src="Mappe/bianco-natale.webp" width="220"> | **BIANCO NATALE** | gigante · 44×32 m | 18 | 5 | 31.965 |
+| <img src="Mappe/neve-a-go-go.webp" width="220"> | **NEVE A GO GO** | gigante · 58×45 m | 44 | 38 | 65.793 |

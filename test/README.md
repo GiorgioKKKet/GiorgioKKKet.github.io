@@ -13,9 +13,10 @@ node test/gioco.mjs test/scenari/modalita.json   # regole di Sopravvivenza e bir
 node test/gioco.mjs test/scenari/basket.json     # stamina, skill, palla persa, linee
 node test/gioco.mjs test/scenari/fps.json        # Sopravvivenza FPS: HUD, bussola, mirino, ondate
 node test/gioco.mjs test/scenari/visuale.json    # visuale su PC in Sopravvivenza e birra, frecce verso oggetti e slot
+node test/gioco.mjs test/scenari/natale.json     # mappe di Natale: carrelli, montagna, ingressi degli alieni, palle di neve, Babbo Natale
 node test/fps.mjs                                # Sopravvivenza FPS con mouse, tastiera e dita veri; i pulsanti non coprono l'HUD
 node test/velocita.mjs                           # fotogrammi al secondo senza limite, millisecondi e chiamate di disegno (da lanciare da solo)
-node test/rete.mjs                               # host + telefono nella stessa partita, senza internet
+node test/rete.mjs                               # host + telefono nella stessa partita, senza internet (MAPPE=mola,mungi: solo quelle)
 ```
 
 Ogni scenario salva una schermata in `test/out` (o nella cartella data come ultimo argomento) e fallisce se la pagina dà un errore.

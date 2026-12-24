@@ -31,6 +31,7 @@ Gioco d’azione in 3D nel browser, da 1 a 8 giocatori sullo stesso schermo (tas
 | `index.html` | HTML, stile di base e import map (dice al browser dove trovare three.js) |
 | `src/game.js` | Tutto il gioco, circa 10.000 righe |
 | `src/grafica.js` | L'aspetto del gioco, scritto in TSL (il linguaggio degli shader di three.js): personaggi cartoon, acqua, erba, passaggio finale di colore |
+| `src/natale.js` | Le due mappe di Natale: Bianco Natale (coi carrelli) e Neve a Go Go (con Babbo Natale e i cappelli degli alieni) |
 | `src/fps.js`, `src/fps.css` | Sopravvivenza FPS: telecamera in prima persona, comandi e HUD. Le regole restano quelle di `game.js` |
 | `src/stile.css` | Lo stile dell'interfaccia: caratteri, pulsanti, schede, HUD |
 | `vendor/` | three.js r187, i suoi moduli aggiuntivi e i caratteri |
@@ -71,7 +72,7 @@ Il JavaScript è diviso in sezioni con intestazioni `// ===== NOME =====`, nell�
 - **MENU / MENU COL CONTROLLER**: schermate di scelta; il riquadro del pad prende il colore del giocatore
 - **EVENTI DELLE MAPPE**: T-rex, invasione aliena, Gianni a Mola…
 - **HUD**: barre in alto dei soli giocatori in partita, col loro colore; potenziamenti della sopravvivenza
-- **VALENZANO / MUNGIVACCA**: Goldbet e partita degli zombi (`BET`, `betShow`, `betMatchUpdate`, `betResolve`), Daniele Piccolo e il dipendente del McDonald's (`NPC`, `npcUpdate`); le mappe nuove stanno dopo `const MAPS` come `MAPS.valzombie`, `MAPS.mungi`, `MAPS.villaggio`, `MAPS.japigia`, `MAPS.parcogiochi`, coi punti speciali in `poi`
+- **VALENZANO / MUNGIVACCA**: Goldbet e partita degli zombi (`BET`, `betShow`, `betMatchUpdate`, `betResolve`), Daniele Piccolo e il dipendente del McDonald's (`NPC`, `npcUpdate`); le mappe nuove stanno dopo `const MAPS` come `MAPS.valzombie`, `MAPS.mungi`, `MAPS.villaggio`, `MAPS.japigia`, `MAPS.parcogiochi`, coi punti speciali; quelle di Natale arrivano da `src/natale.js` (`makeNatale`) in `poi`
 - **SOPRAVVIVENZA / DIFENDI LA TORRE**: ondate (`waveQueue`), boss ogni 5 ondate
 - **BOSS DI "DIFENDI LA TORRE"**: `BOSSES`: modelli, attacchi (`think`), movimento con percorso per corpi grandi
 - **SECONDA FASE DEI BOSS**: tabella `F2` (modello, velocità, attacchi e poteri di ogni boss trasformato)
@@ -85,7 +86,7 @@ Il JavaScript è diviso in sezioni con intestazioni `// ===== NOME =====`, nell�
 |---|---|
 | DEATHMATCH | Tutti contro tutti, da 2 a 8 giocatori, o a squadre 2 contro 2 (il fuoco amico fa metà danno): si sceglie appena entrati nella modalità. Poi si sceglie la regola. **A vite**: 4 a testa, vince l'ultimo che resta. **TCT**: vite infinite, con durata (3, 5, 8, 10 minuti o infinita) e uccisioni per vincere (15, 25, 40, 50 o infinite); una delle due deve avere un limite. |
 | RE DELLA COLLINA | Tutti contro tutti, da 2 a 8 giocatori su tutte le mappe. Resta da solo dentro la zona dorata per fare punti: la zona si sposta ogni 30 s. Vince chi arriva a 60 punti. Vite infinite. |
-| SOPRAVVIVENZA | Da 1 a 4 giocatori insieme (fino a 8 nelle mappe giganti) contro ondate di alieni sempre più forti, nelle sue tre mappe: Morioh-cho, Valenzano e Mungivacca. 4 vite a testa, niente fuoco amico; chi viene eliminato rientra da solo dopo 5 ondate. Ogni 4 ondate si cambia mappa. Quante ondate reggete? |
+| SOPRAVVIVENZA | Da 1 a 4 giocatori insieme (fino a 8 nelle mappe giganti) contro ondate di alieni sempre più forti, nelle sue quattro mappe: Morioh-cho, Valenzano, Mungivacca e Neve a Go Go. 4 vite a testa, niente fuoco amico; chi viene eliminato rientra da solo dopo 5 ondate. Ogni 4 ondate si cambia mappa. Quante ondate reggete? |
 | 🎯 SOPRAVVIVENZA FPS | Da solo, in prima persona, nelle mappe della Sopravvivenza e con le stesse regole. PC, controller e telefono. |
 | 📱 MOBILE · SOPRAVVIVENZA | Da solo, sul telefono, contro le ondate di alieni. Joystick sinistro per muoverti, joystick destro per mirare e sparare (trascina e tieni premuto); un tocco veloce a destra spara col mirino automatico. 4 vite. Si gioca in orizzontale. |
 | 🍺 DIFENDI LA BIRRA | Da 1 a 4 giocatori insieme (fino a 8 nelle mappe giganti) difendono la bottiglia di birra al centro della mappa per 10 ondate, con un BOSS ogni 5. Si parte senza difese: ogni nemico ucciso dà monete 💰 da spendere al SEXY SHOP 💗 (alleati, Lino Sassanelli che riempie la birra, potenziamenti fino a 5 livelli, torrette, muretti, vulcani). Più giocatori, più nemici. 4 vite a testa: se la bottiglia si rompe, è un allagamento. |
@@ -107,6 +108,8 @@ Pad: levetta sinistra per muoversi, levetta destra per mirare (spinta a fondo sp
 Skill di palleggio nel Basket: P1 C, P2 il tasto accanto a Shift destro, P3 N, P4 tastierino 9, △ sul pad, SKILL sul telefono.
 
 Sopravvivenza FPS: WASD per muoversi, mouse per guardare, clic sinistro o Q per sparare, clic destro o E per la speciale, Shift o Spazio per lo scatto. Esc libera il mouse e mette in pausa. Pad: levetta destra per guardare, R2 spara, L2 speciale, R1 scatto. Telefono: levetta a sinistra, dito a destra per guardare, pulsanti ◎ ★ ⚡.
+
+Carrelli di Bianco Natale: vai contro un carrello per salirci; da sopra ti giri e spari come sempre. Lo scatto ti fa saltare giù.
 
 Ogni giocatore ha il suo colore: **P1 rosso, P2 blu, P3 verde, P4 giallo, P5 viola, P6 rosa, P7 marrone, P8 grigio**. Lo stesso colore è usato per l’anello sotto i piedi, per le barre in alto, per i nomi nei messaggi e per il riquadro che si muove nel menu col pad.
 
@@ -191,7 +194,7 @@ Arrivano in Sopravvivenza e in Difendi la birra ogni 5 ondate, a rotazione (prim
 
 ## Mappe
 
-Ogni modalità ha le sue mappe: **Sopravvivenza** solo Morioh-cho, Valenzano e Mungivacca; **Difendi la birra** solo Villaggio indiano, Japigia 45 e Parco giochi (la birra sta al centro della zona da difendere e il Sexy Shop è già nella mappa: a Parco giochi è la statua rosa con la scritta SEXY SHOP SIUM); **Basket** i suoi tre campi; **Deathmatch** e **Re della collina** tutte le altre, da 2 a 8 giocatori.
+Ogni modalità ha le sue mappe: **Sopravvivenza** solo Morioh-cho, Valenzano, Mungivacca e Neve a Go Go; **Difendi la birra** solo Villaggio indiano, Japigia 45 e Parco giochi (la birra sta al centro della zona da difendere e il Sexy Shop è già nella mappa: a Parco giochi è la statua rosa con la scritta SEXY SHOP SIUM); **Basket** i suoi tre campi; **Deathmatch** e **Re della collina** tutte le altre, da 2 a 8 giocatori.
 
 | Mappa | Modalità | Misure | Descrizione |
 |---|---|---|---|
@@ -215,6 +218,12 @@ Ogni modalità ha le sue mappe: **Sopravvivenza** solo Morioh-cho, Valenzano e M
 | MUNGIVACCA | solo Sopravvivenza | 68×40 | Solo per Sopravvivenza: l'orda di zombie invade il centro commerciale. Il McDonald's col drive-thru, l'IKEA blu, il grande parcheggio, il parcheggio dei depravati e la strada rialzata del giro. |
 | VILLAGGIO INDIANO | solo Difendi la birra | 46×38 | Solo per Difendi la birra: il villaggio indiano con le tende dipinte, i totem alle quattro porte della palizzata, i segnali di fumo, il campo di mais, l'orto e lo scheletro di gnu. La birra sta nella piazza centrale; il Sexy Shop è la tenda rosa. |
 | JAPIGIA 45 | solo Difendi la birra | 44×40 | Solo per Difendi la birra: il quartiere Japigia di Bari dentro il muro a secco, con le palazzine popolari, la chiesa di San Luca, il parco, gli orti e il Sexy Shop da PMK. Gli alieni entrano dai quattro ingressi: difendi la birra al centro della piazza. |
+| BIANCO NATALE | Deathmatch, Squadre, Re della collina | 44×32 | Mappa gigante fino a 8 giocatori: un villaggio sotto la neve con la casa di Babbo Natale, la casetta di panpepato, il cocktail bar e la miniera. Due carrelli girano sull'anello di binari e un terzo scende dalla montagna alla miniera. In cima si arriva dalle due scale. |
+| NEVE A GO GO | solo Sopravvivenza | 58×45 | Il villaggio di Natale invaso dagli alieni: cinque casette di panpepato, la casa di Babbo Natale, il coffee shop, la miniera e il pupazzo gigante in piazza (solo scenografia: ci si passa attraverso). Gli alieni entrano dai due archi e dalla miniera. |
+
+**Bianco Natale**: su ogni carrello sale un giocatore alla volta. Con qualcuno sopra i due dell'anello vanno il doppio più veloci. Quello della montagna aspetta in cima: parte quando ci sali, ti lascia davanti alla miniera, si butta nel buco e dopo due secondi e mezzo ricompare in cima. Un carrello vuoto sposta di lato chi sta sui binari, senza fargli danno. La montagna è solo più alta da vedere: colpi e distanze funzionano come sul piano.
+
+**Neve a Go Go**: tutti gli alieni portano il cappello di Babbo Natale e quelli gialli tirano palle di neve al posto dell'acido (stesso danno). Ogni tanto **Babbo Natale** esce di casa con un mattone di neve: il primo che lo raggiunge recupera tutta la vita e corre il 5% in più per 3 secondi.
 
 **Valenzano**: nelle ondate multiple di 5 (dalla 5) davanti al **Goldbet** si gioca una schedina (senza puntare niente) sulla partita ZOMBI TONY SPORT (rossi) contro ZOMBI CAPURSESI (blu). Facile: over/under 1,5 gol (premio: potenziamento comune). Media: 1, X o 2 (raro). Difficile: risultato esatto tra quelli con al massimo 5 gol (molto raro). Finita l'ondata si gioca nello stadio: 5 azioni, risultato casuale, tabellone live e scritte sopra lo stadio ("… HA SEGNATO!" / "… HA CACATO"). Ogni tanto **Daniele Piccolo** esce dal Bar di Piccolo col caffè: il primo che lo raggiunge recupera tutta la vita e corre il 5% in più per 3 secondi. **Mungivacca**: ogni tanto un dipendente esce dal **McDonald's** con un hamburger che ridà tutta la vita. Le **macchine** entrano dalla rotonda, fanno il giro, si fermano qualche secondo al drive del McDonald's (la pensilina diventa trasparente) e se ne vanno: chi viene investito perde 18 di vita e viene spinto via, gli alieni 50. Ogni tanto il **furgone dei depravati** si parcheggia nel loro parcheggio a destra e aspetta: chi gli passa vicino viene rapito, portato via e scaricato dall'altra parte della mappa con 25 di vita in meno.
 
@@ -321,6 +330,7 @@ Controllati il codice e tutta la storia git: **non ci sono chiavi API né passwo
 ## Novità di questa versione
 
 ### Ultime modifiche (24 dicembre 2026)
+- **Due mappe di Natale**: Bianco Natale per il Deathmatch, coi carrelli su cui salire, e Neve a Go Go per la Sopravvivenza (PC, telefono e prima persona), con Babbo Natale e gli alieni col cappello.
 - **Nuova modalità Sopravvivenza FPS**, in prima persona, con il suo HUD.
 - **Seconda fase per tutti i boss** (vedi Boss). Il Blattonoide è più veloce e carica il laser in 1 secondo.
 - **Personaggi**: speciali più rapide da caricare per tutti; squalo, Travis e Fiorino hanno una vita propria; ritocchi ad Azzone, Marcow, Tuna, Claudio, Il Bello, il Cuoco e Piadelloski (vedi Personaggi). L'esplosione del Fiorino ferisce chi è vicino.
