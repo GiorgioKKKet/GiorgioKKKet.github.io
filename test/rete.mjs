@@ -23,6 +23,12 @@ for (const [mode, map, n, pre] of [['ffa', 'mola', 2, ''], ['ffa', 'ship', 8, ''
     ok('boss: seconda fase sul telefono', await until(tel, `minions.filter(m=>m.f2).length>=7&&minions.filter(m=>m.type==='u').length===2&&minions.filter(m=>m.type==='i').length===5&&minions.some(m=>m.pw>0)&&OILMAP.k==='honey'`, 20000), await tel.ev(`minions.map(m=>m.type+(m.f2?'*':'')+(m.pw?'!':'')).join(' ')+' '+OILMAP.k`));
     await sleep(1500); await tel.shot(path.join(OUT, 'rete_boss_telefono.png')); await host.ev('alienClear();1');
   }
+  if (mode === 'basket') {   // il pulsante SKILL del telefono: l'host fa partire la skill, il telefono vede posa e stamina
+    await until(host, 'NET.rin[1].sk>0&&!(players[1].dashT>0)'); await sleep(300); await host.ev(`BK.pause=0;players[1].bkSt=1;bkGive(players[1]);1`); await tel.ev(`document.getElementById('tSk').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true}));1`);
+    ok('basket: skill dal telefono', await until(tel, 'players[1].bkSk?.k===0&&players[1].bkSt<.7'), await tel.ev('players[1].bkSt'));
+    ok('basket: il pulsante SKILL si vede', await tel.ev(`getComputedStyle(document.getElementById('tSk')).display==='block'`));
+    await tel.shot(path.join(OUT, 'rete_skill_telefono.png'));
+  }
   await sleep(400); const d = await Promise.all([host, tel].map(p => p.ev('JSON.stringify(players.filter(p=>p.active).map(p=>[p.ci,+p.x.toFixed(1),+p.z.toFixed(1)]))'))), [a, b] = d.map(JSON.parse);
   ok(`${map}: stessi giocatori e posizioni`, a.length === b.length && a.every((p, i) => p[0] === b[i][0] && Math.hypot(p[1] - b[i][1], p[2] - b[i][2]) < 1.2), d.join(' | ').slice(0, 160));
 }

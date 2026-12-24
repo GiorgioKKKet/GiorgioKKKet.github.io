@@ -70,6 +70,8 @@
   #bigtx{position:fixed;inset:0;z-index:7;display:flex;align-items:center;justify-content:center;text-align:center;pointer-events:none;font-size:clamp(34px,8vw,96px);font-weight:900;color:#fff;letter-spacing:3px;line-height:1.05;text-shadow:0 0 30px #ff6d00,0 6px 0 #b71c1c,0 10px 30px #000;opacity:0}
   #bigtx.on{animation:bigtx 2.4s ease-out forwards} @keyframes bigtx{0%{opacity:0;transform:scale(2.6) rotate(-6deg)}12%{opacity:1;transform:scale(1) rotate(-3deg)}80%{opacity:1;transform:scale(1.05) rotate(-3deg)}100%{opacity:0;transform:scale(1.3) rotate(-3deg)}}
   #tPass{position:absolute;right:calc(96px + env(safe-area-inset-right,0px));bottom:calc(190px + env(safe-area-inset-bottom,0px));width:64px;height:64px;border-radius:50%;border:3px solid #ff9100;background:rgba(230,81,0,.55);color:#fff;font-size:13px;font-weight:900;pointer-events:auto;touch-action:none;display:none} body.basket #tPass{display:block}
+  #tSk{position:absolute;right:calc(96px + env(safe-area-inset-right,0px));bottom:calc(264px + env(safe-area-inset-bottom,0px));width:64px;height:64px;border-radius:50%;border:3px solid #ffd54f;background:rgba(140,90,0,.6);color:#fff;font-size:13px;font-weight:900;pointer-events:auto;touch-action:none;display:none} body.basket #tSk{display:block}
+  .p .stb i{background:linear-gradient(180deg,#ffe27a,#ffb300)!important} .p .stb{position:relative} .p .stb::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent 33%,#000a 33% 34%,transparent 34% 66.3%,#000a 66.3% 67.3%,transparent 67.3%)}
   #tDash{position:absolute;right:calc(96px + env(safe-area-inset-right,0px));bottom:calc(190px + env(safe-area-inset-bottom,0px));width:60px;height:60px;border-radius:50%;border:3px solid #80d8ff;background:rgba(2,119,189,.55);color:#e1f5fe;font-size:26px;font-weight:900;pointer-events:auto;touch-action:none;opacity:.45} #tDash.ready{opacity:1;box-shadow:0 0 16px #40c4ff} body.basket #tDash{right:calc(174px + env(safe-area-inset-right,0px))}
   #shopov{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 30% 40%,rgba(255,64,170,.55),rgba(40,0,30,.93))}
   #shopov .shw{background:#2a0020;border:4px solid #ff4fd8;border-radius:18px;padding:24px;display:flex;flex-direction:column;gap:8px;text-align:center;font-size:20px}
@@ -128,7 +130,7 @@
   #netPanel b{font-size:22px;letter-spacing:4px;color:#ffd54f} #netPanel.small{opacity:.75;padding:4px 8px} #netPanel.small b{font-size:14px;letter-spacing:2px}
   .netcode{font:700 28px ui-monospace,monospace;letter-spacing:8px;text-transform:uppercase;width:5.2em;text-align:center;padding:8px;border-radius:8px;border:3px solid #5c6bc0;background:#1c2438;color:#ffd54f}
   .chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:900px} .chip{font:inherit;font-size:12px;color:#fff;background:#2b3556;border:2px solid #5c6bc0;border-radius:16px;padding:6px 10px;cursor:pointer}
-  .chip.on{background:#3949ab;border-color:#ffd54f} .netst{font-size:14px;text-align:center;max-width:640px}
+  .netst{font-size:14px;text-align:center;max-width:640px}
   #pause #pNet{display:none} body.nethost #pause #pNet{display:inline-block}
   #netExit{display:none;position:fixed;z-index:6;left:calc(8px + env(safe-area-inset-left,0px));top:calc(70px + env(safe-area-inset-top,0px));font-size:13px;padding:6px 10px} body.netc #netExit{display:block} body.mobile.netc #netExit{top:calc(4px + env(safe-area-inset-top,0px));padding:4px 8px;font-size:12px}
   body.netc #hud .p.off{display:none} body.netc #help{display:none}
@@ -150,7 +152,7 @@
   @media (max-height:520px){ #menu{gap:8px !important;padding:8px !important} #menu h1{font-size:22px} #menu h2{font-size:14px}
     #menu .card.mode{width:260px;padding:10px 12px} #menu .card.mode b{font-size:15px} .card{width:150px;padding:6px 10px} .card.map{width:220px} .btn{padding:8px 12px} }
   .setg{display:grid;grid-template-columns:auto auto;gap:10px 16px;align-items:center;text-align:left;max-width:680px}
-  .seg{display:flex;flex-wrap:wrap;gap:6px} .seg .btn{padding:6px 12px} .btn.on{background:#3949ab;border-color:#ffd54f}
+  .seg{display:flex;flex-wrap:wrap;gap:6px} .seg .btn{padding:6px 12px}
   .recl{padding:3px 0;font-size:13px}
   .card canvas.mini{width:100%;height:118px;border-radius:5px;margin-bottom:4px;background:radial-gradient(ellipse at 50% 70%,#46558c,#1c2438 75%)}
   .card:disabled canvas.mini{filter:grayscale(1)}
@@ -166,7 +168,7 @@
 <div id="banner"></div>
 <div id="feed"></div>
 <div id="pause"><b>PAUSA</b><span class="pk">Esc, P o Start per riprendere · R per tornare al menu</span><div class="pbtn"><button class="btn" id="pResume">▶ Riprendi</button><button class="btn" id="pMenu">⌂ Menu</button><button class="btn" id="pNet">🚪 Chiudi la stanza</button></div></div>
-<div id="touch"><div class="stick" id="stL"><i></i><em>MUOVI</em></div><div class="stick" id="stR"><i></i><em>MIRA · SPARA</em></div><button id="tPause" aria-label="Pausa">❚❚</button><button id="tSp" aria-label="Mossa speciale">★</button><button id="tDash" aria-label="Scatto">⚡</button><button id="tPass" aria-label="Passaggio">PASSA</button><button id="tOk" aria-label="Piazza">✔</button><button id="tNo" aria-label="Annulla">✖</button><div id="tHint">Tocco veloce a destra = mira automatica</div></div>
+<div id="touch"><div class="stick" id="stL"><i></i><em>MUOVI</em></div><div class="stick" id="stR"><i></i><em>MIRA · SPARA</em></div><button id="tPause" aria-label="Pausa">❚❚</button><button id="tSp" aria-label="Mossa speciale">★</button><button id="tDash" aria-label="Scatto">⚡</button><button id="tPass" aria-label="Passaggio">PASSA</button><button id="tSk" aria-label="Skill di palleggio">SKILL</button><button id="tOk" aria-label="Piazza">✔</button><button id="tNo" aria-label="Annulla">✖</button><div id="tHint">Tocco veloce a destra = mira automatica</div></div>
 <div id="rotate"><b>↻</b>Gira il telefono in orizzontale</div>
 <div id="netPanel"></div><button class="btn" id="netExit">🚪 Esci dalla stanza</button>
 <div id="menu"></div>

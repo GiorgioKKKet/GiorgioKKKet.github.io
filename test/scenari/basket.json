@@ -1,0 +1,262 @@
+[
+ {
+  "name": "basket: tre skill svuotano la stamina, la quarta no",
+  "mode": "basket",
+  "map": "amaz",
+  "n": 2,
+  "teams": [
+   0,
+   1
+  ],
+  "pick": [
+   14,
+   7
+  ],
+  "secs": 0.2,
+  "pre": "itemTimer=1e9;const p=players[0],q=players[1];BK.pause=0;q.x=22;q.z=14;p.x=15;p.z=10;bkGive(p);window.__r=[];for(let i=0;i<4;i++){bkSkill(p,0,0);window.__r.push(p.bkSk?1:0);p.bkSk=null;}window.__r.push(+p.bkSt.toFixed(3));1",
+  "post": "JSON.stringify(window.__r)",
+  "expect": "JSON.stringify(window.__r)==='[1,1,1,0,0]'"
+ },
+ {
+  "name": "basket: la stamina torna da sola",
+  "mode": "basket",
+  "map": "amaz",
+  "n": 2,
+  "teams": [
+   0,
+   1
+  ],
+  "pick": [
+   14,
+   7
+  ],
+  "secs": 2.5,
+  "pre": "itemTimer=1e9;const p=players[0],q=players[1];BK.pause=0;q.x=22;q.z=14;p.bkSt=0;p.bkStW=.7;1",
+  "post": "players[0].bkSt.toFixed(2)",
+  "expect": "players[0].bkSt>.15&&players[0].bkSt<.5"
+ },
+ {
+  "name": "basket: skill diversa per direzione",
+  "mode": "basket",
+  "map": "amaz",
+  "n": 2,
+  "teams": [
+   0,
+   1
+  ],
+  "pick": [
+   14,
+   7
+  ],
+  "secs": 0.2,
+  "pre": "itemTimer=1e9;const p=players[0],q=players[1];BK.pause=0;q.x=22;q.z=14;p.x=15;p.z=10;bkGive(p);window.__r=[[0,0],[1,0],[-1,0],[0,1],[0,-1]].map(([x,z])=>{p.bkSt=1;p.bkSk=null;bkSkill(p,x,z);const k=p.bkSk.k;p.bkSk=null;return k;});1",
+  "post": "JSON.stringify(window.__r)",
+  "expect": "window.__r[0]===0&&window.__r[1]===1&&window.__r[2]===2&&new Set(window.__r).size===5"
+ },
+ {
+  "name": "basket: durante la skill non si perde palla, dopo si'",
+  "mode": "basket",
+  "map": "amaz",
+  "n": 2,
+  "teams": [
+   0,
+   1
+  ],
+  "pick": [
+   14,
+   7
+  ],
+  "secs": 0.2,
+  "pre": "itemTimer=1e9;const p=players[0],q=players[1];BK.pause=0;q.x=22;q.z=14;p.x=15;p.z=10;bkGive(p);bkSkill(p,1,0);const hit=n=>{for(let i=0;i<n;i++){p.bkHitCd=0;p.hurt(10,q);}};hit(6);const a=BK.ball.holder===p;p.bkSk=null;hit(2);window.__r=[a,BK.ball.holder===p];1",
+  "post": "JSON.stringify(window.__r)",
+  "expect": "window.__r[0]&&!window.__r[1]"
+ },
+ {
+  "name": "basket: colpi per perdere palla 2, 3 e 4",
+  "mode": "basket",
+  "map": "amaz",
+  "n": 2,
+  "teams": [
+   0,
+   1
+  ],
+  "pick": [
+   14,
+   7
+  ],
+  "secs": 0.2,
+  "pre": "itemTimer=1e9;const p=players[0],q=players[1];BK.pause=0;q.x=22;q.z=14;window.__r=[14,1,10].map(ci=>{p.setChar(ci);p.team=0;p.bkHits=0;p.bkHitT=0;bkGive(p);let n=0;while(BK.ball.holder===p&&n<9){p.bkHitCd=0;p.hurt(10,q);n++;}return n;});1",
+  "post": "JSON.stringify(window.__r)",
+  "expect": "JSON.stringify(window.__r)==='[2,3,4]'"
+ },
+ {
+  "name": "basket: lo scatto consuma un quarto e si ripete",
+  "mode": "basket",
+  "map": "amaz",
+  "n": 2,
+  "teams": [
+   0,
+   1
+  ],
+  "pick": [
+   14,
+   7
+  ],
+  "secs": 0.2,
+  "pre": "itemTimer=1e9;const p=players[0],q=players[1];BK.pause=0;q.x=22;q.z=14;p.x=12;p.z=10;window.__r=[];for(let i=0;i<5;i++){p.dashT=0;dashTry(p,1,0);window.__r.push(p.dashT>0?1:0);}window.__r.push(+p.bkSt.toFixed(2),p.dashCd);p.dashT=0;1",
+  "post": "JSON.stringify(window.__r)",
+  "expect": "JSON.stringify(window.__r)==='[1,1,1,1,0,0,0]'"
+ },
+ {
+  "name": "basket skill ferma",
+  "mode": "basket",
+  "map": "amaz",
+  "n": 2,
+  "teams": [
+   0,
+   1
+  ],
+  "pick": [
+   14,
+   7
+  ],
+  "secs": 0.35,
+  "pre": "itemTimer=1e9;const p=players[0],q=players[1];BK.pause=0;q.x=22;q.z=14;cam.zoom=2.6;cam.updateProjectionMatrix();p.x=15;p.z=10;p.angle=Math.PI/2;bkGive(p);window.__p0=[p.x,p.z];const st=bkSkStep;bkSkill(p,0,0);BK_SK[0].T*=2;1",
+  "post": "const p=players[0];BK_SK[0].T/=2;cam.zoom=1;cam.updateProjectionMatrix();(p.bkSk?p.bkSk.k+' '+p.bkSk.t.toFixed(2):'finita')",
+  "shot": "sk_0"
+ },
+ {
+  "name": "basket skill crossover",
+  "mode": "basket",
+  "map": "amaz",
+  "n": 2,
+  "teams": [
+   0,
+   1
+  ],
+  "pick": [
+   14,
+   7
+  ],
+  "secs": 0.35,
+  "pre": "itemTimer=1e9;const p=players[0],q=players[1];BK.pause=0;q.x=22;q.z=14;cam.zoom=2.6;cam.updateProjectionMatrix();p.x=15;p.z=10;p.angle=Math.PI/2;bkGive(p);window.__p0=[p.x,p.z];const st=bkSkStep;bkSkill(p,1,0);BK_SK[1].T*=2;1",
+  "post": "const p=players[0];BK_SK[1].T/=2;cam.zoom=1;cam.updateProjectionMatrix();(p.bkSk?p.bkSk.k+' '+p.bkSk.t.toFixed(2):'finita')",
+  "shot": "sk_1"
+ },
+ {
+  "name": "basket skill step back",
+  "mode": "basket",
+  "map": "amaz",
+  "n": 2,
+  "teams": [
+   0,
+   1
+  ],
+  "pick": [
+   14,
+   7
+  ],
+  "secs": 0.35,
+  "pre": "itemTimer=1e9;const p=players[0],q=players[1];BK.pause=0;q.x=22;q.z=14;cam.zoom=2.6;cam.updateProjectionMatrix();p.x=15;p.z=10;p.angle=Math.PI/2;bkGive(p);window.__p0=[p.x,p.z];const st=bkSkStep;bkSkill(p,-1,0);BK_SK[2].T*=2;1",
+  "post": "const p=players[0];BK_SK[2].T/=2;cam.zoom=1;cam.updateProjectionMatrix();(p.bkSk?p.bkSk.k+' '+p.bkSk.t.toFixed(2):'finita')",
+  "shot": "sk_2"
+ },
+ {
+  "name": "basket skill virata",
+  "mode": "basket",
+  "map": "amaz",
+  "n": 2,
+  "teams": [
+   0,
+   1
+  ],
+  "pick": [
+   14,
+   7
+  ],
+  "secs": 0.35,
+  "pre": "itemTimer=1e9;const p=players[0],q=players[1];BK.pause=0;q.x=22;q.z=14;cam.zoom=2.6;cam.updateProjectionMatrix();p.x=15;p.z=10;p.angle=Math.PI/2;bkGive(p);window.__p0=[p.x,p.z];const st=bkSkStep;bkSkill(p,0,1);BK_SK[3].T*=2;1",
+  "post": "const p=players[0];BK_SK[3].T/=2;cam.zoom=1;cam.updateProjectionMatrix();(p.bkSk?p.bkSk.k+' '+p.bkSk.t.toFixed(2):'finita')",
+  "shot": "sk_3"
+ },
+ {
+  "name": "basket skill dietro la schiena",
+  "mode": "basket",
+  "map": "amaz",
+  "n": 2,
+  "teams": [
+   0,
+   1
+  ],
+  "pick": [
+   14,
+   7
+  ],
+  "secs": 0.35,
+  "pre": "itemTimer=1e9;const p=players[0],q=players[1];BK.pause=0;q.x=22;q.z=14;cam.zoom=2.6;cam.updateProjectionMatrix();p.x=15;p.z=10;p.angle=Math.PI/2;bkGive(p);window.__p0=[p.x,p.z];const st=bkSkStep;bkSkill(p,0,-1);BK_SK[4].T*=2;1",
+  "post": "const p=players[0];BK_SK[4].T/=2;cam.zoom=1;cam.updateProjectionMatrix();(p.bkSk?p.bkSk.k+' '+p.bkSk.t.toFixed(2):'finita')",
+  "shot": "sk_4"
+ },
+ {
+  "name": "campo amaz 1v1",
+  "mode": "basket",
+  "map": "amaz",
+  "n": 2,
+  "teams": [
+   0,
+   1
+  ],
+  "pick": [
+   7,
+   14
+  ],
+  "secs": 0.6,
+  "pre": "players[0].bkSt=.4;players[0].bkStW=9;1",
+  "shot": "court_amaz2"
+ },
+ {
+  "name": "campo spiaggia 2v2",
+  "mode": "basket",
+  "map": "beach",
+  "n": 4,
+  "pick": [
+   7,
+   14,
+   3,
+   6
+  ],
+  "teams": [
+   0,
+   1,
+   0,
+   1
+  ],
+  "secs": 0.6,
+  "shot": "court_beach4",
+  "expect": "BK.arcs.children.every(o=>o.material.transparent)"
+ },
+ {
+  "name": "campo tony 3v3",
+  "mode": "basket",
+  "map": "tony",
+  "n": 6,
+  "pick": [
+   7,
+   14,
+   3,
+   6,
+   10,
+   12
+  ],
+  "teams": [
+   0,
+   1,
+   0,
+   1,
+   0,
+   1
+  ],
+  "secs": 0.6,
+  "shot": "court_tony6"
+ }
+]

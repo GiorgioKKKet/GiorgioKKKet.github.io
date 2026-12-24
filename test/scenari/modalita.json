@@ -110,5 +110,98 @@
   "post": "window.__m.ph+' '+window.__m.type",
   "expect": "typeof MOLE_WARNS==='undefined'&&['warn','up'].includes(window.__m.ph)",
   "shot": "mod_talpa_blu_senza_cerchio_ross"
+ },
+ {
+  "name": "menu: 2v2 dentro il classico, descrizioni intere",
+  "secs": 0.5,
+  "pre": "const C=q=>{const e=document.querySelector(q);if(!e)throw Error('manca '+q);e.click();};if(started)backToMenu();else{menu.mode=null;menu.kind=menu.rule=null;menu.map=null;menu.n=0;menu.pick=[];showMenu();}SET.tctTime=5;SET.tctKills=25;window.__r=[!!document.querySelector('[data-mode=team]'),[...document.querySelectorAll('.card.mode')].filter(c=>c.scrollHeight>c.clientHeight+1||c.querySelector('span').scrollHeight>c.querySelector('span').clientHeight+1).map(c=>c.dataset.mode)];1",
+  "post": "JSON.stringify(window.__r)",
+  "expect": "window.__r[0]===false&&window.__r[1].length===0",
+  "shot": "mod_menu_2v2_dentro_il_classico_"
+ },
+ {
+  "name": "menu: scelta tutti contro tutti o 2v2",
+  "secs": 0.3,
+  "pre": "const C=q=>{const e=document.querySelector(q);if(!e)throw Error('manca '+q);e.click();};if(started)backToMenu();else{menu.mode=null;menu.kind=menu.rule=null;menu.map=null;menu.n=0;menu.pick=[];showMenu();}C('[data-mode=ffa]');1",
+  "expect": "document.querySelectorAll('.card.mode').length===2",
+  "shot": "mod_menu_scelta_tutti_contro_tut"
+ },
+ {
+  "name": "menu: scelta vite o TCT",
+  "secs": 0.3,
+  "pre": "document.querySelector('[data-v=team]').click();1",
+  "expect": "menu.mode==='team'&&!!document.querySelector('[data-v=set]')",
+  "shot": "mod_menu_scelta_vite_o_tct"
+ },
+ {
+  "name": "menu: TCT mai tutti e due infiniti",
+  "secs": 0.3,
+  "pre": "const C=q=>document.querySelector(q).click();C('[data-v=set]');C('[data-set=tctTime][data-n=\"0\"]');window.__r=[SET.tctTime,document.querySelector('[data-set=tctKills][data-n=\"0\"]').disabled];C('[data-set=tctKills][data-n=\"0\"]');window.__r.push(SET.tctKills);1",
+  "post": "JSON.stringify(window.__r)",
+  "expect": "JSON.stringify(window.__r)==='[0,true,25]'",
+  "shot": "mod_menu_tct_mai_tutti_e_due_inf"
+ },
+ {
+  "name": "menu: dal TCT alla mappa e indietro",
+  "secs": 0.3,
+  "pre": "const C=q=>document.querySelector(q).click();SET.tctTime=3;C('#go');const a=!!document.querySelector('[data-m=iper]');C('#back');const b=!!document.getElementById('go');C('#back');C('#back');C('#back');window.__r=[a,b,menu.mode];1",
+  "post": "JSON.stringify(window.__r)",
+  "expect": "JSON.stringify(window.__r)==='[true,true,null]'"
+ },
+ {
+  "name": "TCT: si rinasce sempre, vince chi arriva alle kill",
+  "mode": "ffa",
+  "map": "iper",
+  "n": 3,
+  "pick": [
+   3,
+   6,
+   10
+  ],
+  "secs": 0.6,
+  "pre": "SET.tctTime=0;SET.tctKills=15;menu.rule='tct';TCT={time:SET.tctTime*60||Infinity,kills:SET.tctKills||Infinity};players.forEach(p=>{if(p.active)p.lives=99;});itemTimer=1e9;busT=1e9;const[a,b]=players;for(let i=0;i<14;i++){b.dead=false;b.hp=1;b.invT=0;b.hurt(999,a);}window.__r=[a.kills,b.lives,over];b.dead=false;b.hp=1;b.invT=0;1",
+  "post": "players[1].hurt(999,players[0]);JSON.stringify([...window.__r,players[0].kills,over,lastResult.title])",
+  "expect": "window.__r[0]===14&&window.__r[1]===99&&!window.__r[2]&&over&&lastResult.rows[0].win",
+  "shot": "mod_tct_si_rinasce_sempre_vince_"
+ },
+ {
+  "name": "TCT: allo scadere vince chi ha piu' kill",
+  "mode": "ffa",
+  "map": "iper",
+  "n": 2,
+  "pick": [
+   3,
+   6
+  ],
+  "secs": 1,
+  "pre": "SET.tctTime=3;SET.tctKills=0;menu.rule='tct';TCT={time:SET.tctTime*60||Infinity,kills:SET.tctKills||Infinity};players.forEach(p=>{if(p.active)p.lives=99;});itemTimer=1e9;busT=1e9;players[1].kills=4;players[0].kills=2;matchT=179.6;1",
+  "post": "bannerEl.textContent+' | '+lastResult.title",
+  "expect": "over&&lastResult.rows[1].win&&!lastResult.rows[0].win",
+  "ferma": true
+ },
+ {
+  "name": "TCT 2 contro 2: contano le kill di squadra",
+  "mode": "team",
+  "map": "iper",
+  "n": 4,
+  "pick": [
+   3,
+   6,
+   10,
+   12
+  ],
+  "teams": [
+   0,
+   1,
+   0,
+   1
+  ],
+  "secs": 1,
+  "pre": "SET.tctTime=3;SET.tctKills=0;menu.rule='tct';TCT={time:SET.tctTime*60||Infinity,kills:SET.tctKills||Infinity};players.forEach(p=>{if(p.active)p.lives=99;});itemTimer=1e9;busT=1e9;players[0].kills=3;players[2].kills=3;players[1].kills=5;matchT=179.4;hud();1",
+  "during": "if(!over)window.__b=bannerEl.textContent;1",
+  "post": "window.__b+' | '+(lastResult&&lastResult.title)",
+  "expect": "over&&/ROSS/.test(lastResult.title)||over&&lastResult.rows[0].win&&lastResult.rows[2].win",
+  "ferma": true,
+  "shot": "mod_tct_2_contro_2_contano_le_ki"
  }
 ]

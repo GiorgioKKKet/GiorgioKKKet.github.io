@@ -23,10 +23,10 @@ const GIORGIO_V2=GIORGIO_STYLE!=='vecchio';
 let W = 30, H = 20;   // 30m x 20m, 1 cella = 1m (le mappe giganti sono piu' grandi: vedi MAPS[k].size)
 const WALL_H = 1.5, SPEED = 5;
 const KEYS = [
-  {name:'WASD+Q',      up:'KeyW', down:'KeyS', left:'KeyA', right:'KeyD', fire:'KeyQ', sp:'KeyE', pass:'KeyF', dash:'ShiftLeft', emo:['Digit1','Digit2','Digit3','Digit4']},
-  {name:'Frecce+Invio', up:'ArrowUp', down:'ArrowDown', left:'ArrowLeft', right:'ArrowRight', fire:'Enter', sp:'ShiftRight', pass:'ControlRight', dash:'End', emo:['Digit7','Digit8','Digit9','Digit0']},
-  {name:'IJKL+U',       up:'KeyI', down:'KeyK', left:'KeyJ', right:'KeyL', fire:'KeyU', sp:'KeyO', pass:'KeyY', dash:'KeyH'},
-  {name:'Num 8456+0',   up:'Numpad8', down:'Numpad5', left:'Numpad4', right:'Numpad6', fire:'Numpad0', sp:'NumpadAdd', pass:'NumpadDecimal', dash:'NumpadEnter'},
+  {name:'WASD+Q',      up:'KeyW', down:'KeyS', left:'KeyA', right:'KeyD', fire:'KeyQ', sp:'KeyE', pass:'KeyF', dash:'ShiftLeft', skill:'KeyC', emo:['Digit1','Digit2','Digit3','Digit4']},
+  {name:'Frecce+Invio', up:'ArrowUp', down:'ArrowDown', left:'ArrowLeft', right:'ArrowRight', fire:'Enter', sp:'ShiftRight', pass:'ControlRight', dash:'End', skill:'Slash', emo:['Digit7','Digit8','Digit9','Digit0']},
+  {name:'IJKL+U',       up:'KeyI', down:'KeyK', left:'KeyJ', right:'KeyL', fire:'KeyU', sp:'KeyO', pass:'KeyY', dash:'KeyH', skill:'KeyN'},
+  {name:'Num 8456+0',   up:'Numpad8', down:'Numpad5', left:'Numpad4', right:'Numpad6', fire:'Numpad0', sp:'NumpadAdd', pass:'NumpadDecimal', dash:'NumpadEnter', skill:'Numpad9'},
   {name:'Pad 5 / rete'},{name:'Pad 6 / rete'},{name:'Pad 7 / rete'},{name:'Pad 8 / rete'},   // dal 5 in su: solo pad o telefono collegato
 ];
 const SSJ_DMG = 150, SSJ_TIME = 18;   // super sayan: dopo 150 danni causati, 18s, +20% velocita e danno
@@ -933,17 +933,6 @@ function tonyPost(g,S){
   // campo: erba secca a strisce
   for(let k=0;k<10;k++){g.fillStyle=k%2?'#b4ba84':'#aab07a';g.fillRect((5+k*2)*S,4*S,2*S,12*S);}
   for(let k=0;k<3000;k++){g.fillStyle=`rgba(${Math.random()<.5?'120,110,70':'230,225,190'},${.1+Math.random()*.15})`;g.fillRect((5+Math.random()*20)*S,(4+Math.random()*12)*S,2,2+Math.random()*3);}
-  // righe (bianche con bordino scuro)
-  const a=Math.acos(1.1/1.8);
-  const lines=(col,lw,dot)=>{g.strokeStyle=col;g.lineWidth=lw;g.lineCap='butt';
-    g.strokeRect(5.15*S,4.15*S,19.7*S,11.7*S); g.beginPath();g.moveTo(15*S,4.15*S);g.lineTo(15*S,15.85*S);g.stroke();
-    g.beginPath();g.arc(15*S,10*S,1.8*S,0,7);g.stroke();
-    g.strokeRect(5.15*S,6.4*S,3.25*S,7.2*S); g.strokeRect(21.6*S,6.4*S,3.25*S,7.2*S);
-    g.strokeRect(5.15*S,7.6*S,1.15*S,4.8*S); g.strokeRect(23.7*S,7.6*S,1.15*S,4.8*S);
-    g.beginPath();g.arc(7.3*S,10*S,1.8*S,-a,a);g.stroke(); g.beginPath();g.arc(22.7*S,10*S,1.8*S,Math.PI-a,Math.PI+a);g.stroke();
-    [[5.15,4.15,0],[24.85,4.15,1],[24.85,15.85,2],[5.15,15.85,3]].forEach(([u,v,q])=>{g.beginPath();g.arc(u*S,v*S,.45*S,q*Math.PI/2,(q+1)*Math.PI/2);g.stroke();});
-    g.fillStyle=col;[[15,10],[7.3,10],[22.7,10]].forEach(([u,v])=>{g.beginPath();g.arc(u*S,v*S,dot,0,7);g.fill();}); };
-  lines('#000000',4,5);
 }
 // ---- VILLA MARCONI: parco di Valenzano con l'ufficio postale giallo a sinistra (nord in alto, leggermente schiacciata in altezza) ----
 // legenda: r strada · m marciapiede · q parcheggio · d terra del parco · p vialetto · g prato · G campetto in erba · s sabbia · t palco/pietra · u rudere
@@ -3810,7 +3799,7 @@ class Player{
     const hk=this.hitT/.18; const G=this.gs*(this.spGs||1); if(this.look) this.look.flash=Math.min(1,hk)*.75; this.mesh.scale.set(G*(1+hk*.22),G*(1-hk*.18),G*(1+hk*.22));   // "schiacciamento" quando viene colpito
     this.bar.position.set(this.x,this.top*this.gs-(this.gs-1)*.3,this.z-.15); this.bar.scale.setScalar(this.gs>1.05?1.35:1);
     if(this.giantFx){ this.giantFx.visible=this.gs>1.05; if(this.giantFx.visible){const t=performance.now()*.001; this.giantFx.children.forEach((c,i)=>flickerFlame(c,t,i*1.9));} }
-    const hk_=Math.max(0,this.hp)/this.maxHp, w=.86*hk_; this.fill.material.color.setHex(hk_>.5?0x62f04a:hk_>.25?0xffc21f:0xff3b3b); this.fill.scale.set(Math.max(w,.001),.12,.14); this.fill.position.set(-(.86-w)/2,0,.02);
+    const bk=MODE==='basket', hk_=bk?this.bkSt??1:Math.max(0,this.hp)/this.maxHp, w=.86*hk_; this.fill.material.color.setHex(bk?(hk_>=BK_ST.skill-.01?0xffd54f:0xff7043):hk_>.5?0x62f04a:hk_>.25?0xffc21f:0xff3b3b); this.fill.scale.set(Math.max(w,.001),.12,.14); this.fill.position.set(-(.86-w)/2,0,.02);
     this.bar.visible=this.mesh.visible=this.active&&!this.dead&&!(this.kidT>0); if(this.spHp>0) this.bar.visible=false;   // kidT: rapito dai depravati (dentro il furgone)   // se la speciale ha la sua vita si vede la barra della speciale
     if(this.invT>0&&this.mesh.visible) this.mesh.visible=Math.sin(performance.now()*.05)>-.3;   // lampeggia mentre e' invincibile
     if(this.aura){this.aura.visible=this.ssjT>0;this.aura.scale.setScalar(1+Math.sin(performance.now()*.012)*.08);}
@@ -3874,7 +3863,7 @@ class Player{
     if(this.st){ this.st.taken+=applied; if(by&&by!==this&&by.st){ if(mate) by.st.ff+=applied; else by.st.dmg+=applied; } }
     if(by&&by!==this&&!mate){ by.dealt+=d; if(by.dealt>=SSJ_DMG&&!(by.ssjT>0)) by.goSSJ(); if(!SPX) spCharge(by,applied); }
     if(this.hp<=0){
-      this.hp=0; this.dead=true; this.burstQ=0; this.burnT=0; this.poisT=0; this.stunT=0; this.rt=2.5; this.lives--; if(by&&by!==this&&!mate) by.kills++;
+      this.hp=0; this.dead=true; this.burstQ=0; this.burnT=0; this.poisT=0; this.stunT=0; this.rt=2.5; if(!TCT) this.lives--; if(by&&by!==this&&!mate) by.kills++;
       feedKill(by,this,mate);
       if(this.st){ this.st.deaths++; this.st.streak=0; if(!by) this.st.env++;
         if(by&&by!==this&&!mate&&by.st){ by.st.streak++; by.st.best=Math.max(by.st.best,by.st.streak); } }
@@ -5686,7 +5675,7 @@ addEventListener('blur',()=>{ down.clear(); fresh.clear(); });
 // sinistra: joystick che compare dove appoggi il pollice · destra: trascina per mirare e sparare, tocco veloce = mira automatica
 let MOBILE=false;
 const IS_TOUCH=matchMedia('(pointer: coarse)').matches||('ontouchstart' in window);
-const TOUCH={mx:0,mz:0,aim:false,aa:0,fire:false,tap:0,L:null,R:null,spN:0,placeN:0,cancelN:0,passN:0,dashN:0};
+const TOUCH={mx:0,mz:0,aim:false,aa:0,fire:false,tap:0,L:null,R:null,spN:0,placeN:0,cancelN:0,passN:0,dashN:0,skN:0};
 const touchEl=document.getElementById('touch'), stL=document.getElementById('stL'), stR=document.getElementById('stR');
 const STICK_R=48;
 function stickHome(){ const b=Math.min(innerHeight*.24,96); stL.style.left=(b+20)+'px'; stL.style.top=(innerHeight-b)+'px'; stR.style.left=(innerWidth-b-20)+'px'; stR.style.top=(innerHeight-b)+'px';
@@ -5718,6 +5707,7 @@ function touchEnd(e){
 }
 touchEl.addEventListener('pointerup',touchEnd); touchEl.addEventListener('pointercancel',touchEnd);
 document.getElementById('tPass').addEventListener('pointerdown',e=>{ e.stopPropagation(); e.preventDefault(); TOUCH.passN++; });
+document.getElementById('tSk').addEventListener('pointerdown',e=>{ e.stopPropagation(); e.preventDefault(); TOUCH.skN++; });
 document.getElementById('tOk').addEventListener('pointerdown',e=>{ e.stopPropagation(); e.preventDefault(); TOUCH.placeN++; });
 document.getElementById('tNo').addEventListener('pointerdown',e=>{ e.stopPropagation(); e.preventDefault(); TOUCH.cancelN++; });
 document.getElementById('tSp').addEventListener('pointerdown',e=>{ e.stopPropagation(); e.preventDefault(); TOUCH.spN++; });
@@ -5760,7 +5750,7 @@ function camFollow(dt,p=players[0]){
 }
 function readInput(p){
   if(MOBILE&&p.id===0){ p.dashIn=TOUCH.dashN!==p.dashSeen; p.dashSeen=TOUCH.dashN; p.spIn=TOUCH.spN!==p.spSeen; p.spSeen=TOUCH.spN; p.passIn=TOUCH.passN!==p.passSeen; p.passSeen=TOUCH.passN; p.emoIn=-1; return [TOUCH.mx,TOUCH.mz,TOUCH.fire]; }
-  if(NET.host&&NET.isRemote(p.id)){ const r=NET.rin[p.id]||{}; p.dashIn=(r.da||0)!==(p.daSeen||0); p.daSeen=r.da||0; p.spIn=(r.sp||0)!==(p.spSeen||0); p.spSeen=r.sp||0; p.emoIn=r.em>=0&&r.emN!==p.emoSeen?r.em:-1; p.emoSeen=r.emN; p.passIn=(r.pa||0)!==(p.paSeen||0); p.paSeen=r.pa||0; return [r.mx||0,r.mz||0,!!r.fire]; }
+  if(NET.host&&NET.isRemote(p.id)){ const r=NET.rin[p.id]||{}; p.dashIn=(r.da||0)!==(p.daSeen||0); p.daSeen=r.da||0; p.spIn=(r.sp||0)!==(p.spSeen||0); p.spSeen=r.sp||0; p.emoIn=r.em>=0&&r.emN!==p.emoSeen?r.em:-1; p.emoSeen=r.emN; p.passIn=(r.pa||0)!==(p.paSeen||0); p.paSeen=r.pa||0; p.skIn=(r.sk||0)!==(p.skSeen||0); p.skSeen=r.sk||0; return [r.mx||0,r.mz||0,!!r.fire]; }
   // i comandi locali vanno ai posti NON occupati dai telefoni, in ordine: 1° posto locale = WASD+Q e pad 1, 2° = frecce+Invio e pad 2, ecc.
   const li=localIdx(p.id), k=KEYS[li]||{}; let dx=0,dz=0,fire=!!k.fire&&down.has(k.fire);
   if(k.left){ if(down.has(k.left))dx-=1; if(down.has(k.right))dx+=1; if(down.has(k.up))dz-=1; if(down.has(k.down))dz+=1; }
@@ -5769,6 +5759,7 @@ function readInput(p){
   // speciale ed emote: solo sul fronte di pressione
   const spNow=!!(k.sp&&down.has(k.sp))||!!(pr?.sp); p.spIn=spNow&&!p.spHeld; p.spHeld=spNow;
   const paNow=!!(k.pass&&down.has(k.pass))||!!(pr?.pass); p.passIn=paNow&&!p.paHeld; p.paHeld=paNow;
+  const skNow=!!(k.skill&&down.has(k.skill))||!!(pr?.skill); p.skIn=skNow&&!p.skHeld; p.skHeld=skNow;
   const daNow=!!(k.dash&&down.has(k.dash))||!!(pr?.dash); p.dashIn=daNow&&!p.daHeld; p.daHeld=daNow;
   let em=-1; if(k.emo) k.emo.forEach((c,i)=>{ if(down.has(c)) em=i; }); if(pr&&pr.emo>=0) em=pr.emo; p.emoIn=em>=0&&em!==p.emoHeld?em:-1; p.emoHeld=em;
   return [dx,dz,fire];
@@ -5785,7 +5776,7 @@ function readPad(gp){
   r.sp=!!(B[6]?.pressed||(B[6]?.value||0)>.4); r.pass=!!B[1]?.pressed; r.emo=B[12]?.pressed?0:B[15]?.pressed?1:B[13]?.pressed?2:B[14]?.pressed?3:-1;   // L2 speciale · frecce: su/destra/giu'/sinistra = balletti
   const rx=A[2]||0, rz=A[3]||0, rm=Math.hypot(rx,rz);
   if(rm>.3){ r.aim=true; r.aa=Math.atan2(rx,rz); if(rm>.6) r.fire=true; }
-  r.dash=!!B[5]?.pressed;   // R1: scatto
+  r.dash=!!B[5]?.pressed; r.skill=!!B[3]?.pressed;   // R1: scatto · triangolo: skill di palleggio nel Basket
   if(B[7]?.pressed||(B[7]?.value||0)>.3||B[0]?.pressed) r.fire=true;
   return r;
 }
@@ -6855,7 +6846,7 @@ const SPECIALS={
       p.spAcc=(p.spAcc||0)+dt; if(p.spAcc>.7){ p.spAcc=0; SFX.play('saw'); } },
     vis(p,on){ if(on){ const c=chainsawMesh(); c.position.y=.75; p.mesh.add(c); p.spX=c; } },
     anim(p,dt,k){ if(p.spX){ p.spX.rotation.y=(p.spA0||0)+k*SAW_W-p.angle; sawChain(p.spX.userData.th,k); } } },
-  'Il Divino e il Velociraptor':{need:440,dur:2,start(p){ p.lives++; hud(); SFX.play('choir'); say(`😇 ${CHARS[p.ci].n} ottiene una VITA IN PIÙ!`,2000); feed(`😇 ${pname(p)} +1 vita`); },
+  'Il Divino e il Velociraptor':{need:440,dur:2,start(p){ if(TCT){ p.hp=p.maxHp; hud(); SFX.play('choir'); say(`😇 ${CHARS[p.ci].n} recupera TUTTA LA VITA!`,2000); return; } p.lives++; hud(); SFX.play('choir'); say(`😇 ${CHARS[p.ci].n} ottiene una VITA IN PIÙ!`,2000); feed(`😇 ${pname(p)} +1 vita`); },
     vis(p,on){ if(on){ const h=haloFx(p); scene.add(h); h.position.set(p.x,0,p.z); p.spX=h; p.spXw=1; } },
     anim(p,dt,k){ if(!p.spX) return; p.spX.position.set(p.x,0,p.z); const U=p.spX.userData; U.h.position.y=6-Math.min(1,k/1.2)*(6-p.top*p.gs-.1); U.L.material.opacity=.35*Math.min(1,k*3,(2-k)*2); U.h.rotation.z=k*3; } },
 };
@@ -6879,8 +6870,9 @@ function spClient(p,on,dt){ if(on&&!(p.spOn>0)){ p.spOn=99; p.spK=0; p.spA0=p.an
 // ================= SCATTO (Shift sinistro / Fine / H / Invio del tastierino, R1 sul pad, ⚡ sul telefono) =================
 // 3 caselle in un lampo nella direzione in cui ti muovi (o in cui guardi); si ricarica in 10 secondi
 const DASH={len:3,time:.16,cd:10};
-function dashTry(p,dx,dz){ if(!p.active||p.dead||over||p.dashCd>0||p.stunT>0||p.spRoot||p.onTur||p.place||p.bkDunk||p.dashT>0) return;
-  const l=Math.hypot(dx,dz), a=l>.25?Math.atan2(dx,dz):p.angle; p.angle=a; p.dashV=[Math.sin(a),Math.cos(a)]; p.dashT=DASH.time; p.dashCd=DASH.cd;
+function dashTry(p,dx,dz){ if(!p.active||p.dead||over||p.dashCd>0||p.stunT>0||p.spRoot||p.onTur||p.place||p.bkDunk||p.bkSk||p.dashT>0) return;
+  const bk=MODE==='basket'; if(bk&&!bkSpend(p,BK_ST.dash)) return;   // nel Basket niente ricarica a tempo: consuma stamina
+  const l=Math.hypot(dx,dz), a=l>.25?Math.atan2(dx,dz):p.angle; p.angle=a; p.dashV=[Math.sin(a),Math.cos(a)]; p.dashT=DASH.time; p.dashCd=bk?0:DASH.cd;
   SFX.play('whoosh'); fxAdd(p.x,p.z,.7,0x80d8ff,.6,.25); if(!NETON()) netEv('dash',p.id); hud(); }
 function dashStep(p,dt){ const st=Math.min(dt,p.dashT), v=DASH.len/DASH.time*st, n=Math.max(1,Math.ceil(v/.2)); p.dashT-=dt; p.mv=1; p.ph+=dt*14;
   const r=p.rageTimer>0?Math.min(.46,p.rad*1.2):p.rad;
@@ -7352,7 +7344,7 @@ function penguinMesh(){ const g=new THREE.Group(); ell(g,0x212121,.2,.3,.18,0,.5
 
 // ================= BASKET (1v1, 2v2, 3v3): BALLERS contro HOOPERS =================
 // Palla: la prendi passandoci sopra. Con la palla puoi solo passare o tirare: tieni premuto lo sparo per caricare, rilascia nel punto giusto della barra
-// (la direzione verso il canestro e' automatica). 2 punti da dentro l'arco, 3 da fuori. Nessuno muore e nessuno viene stordito: il primo colpo rallenta, il secondo fa perdere la palla.
+// (la direzione verso il canestro e' automatica). 2 punti da dentro l'arco, 3 da fuori. Nessuno muore e nessuno viene stordito: i colpi rallentano e, dopo 2-4 colpi secondo la velocita' del personaggio, fanno perdere la palla.
 // La speciale si carica segnando, con gli assist e rubando palla: con la palla in mano diventa una schiacciata spettacolare.
 const BK_TEAM=['BALLERS','HOOPERS'], BK_COL=[0xff9100,0x00b0ff];
 // il campo si ingrandisce con il numero di giocatori: 1v1 30x20, 2v2 36x24, 3v3 42x28 (tutto il disegno della mappa viene scalato)
@@ -7381,12 +7373,16 @@ function bkHoopMesh(side){ const g=new THREE.Group(), d=side?-1:1, RY=2.95;
   const net=new THREE.Mesh(new THREE.CylinderGeometry(.3,.17,.5,14,3,true),new THREE.MeshBasicMaterial({color:0xffffff,wireframe:true,transparent:true,opacity:.85})); net.position.set(0,RY-.26,0); g.add(net);
   g.userData={rim,net}; shadowize(g); return g; }
 function bkBallMesh(){ const m=new THREE.Mesh(sphU,new THREE.MeshStandardMaterial({roughness:.6,map:ctex(128,(g,s)=>{g.fillStyle='#e8661c';g.fillRect(0,0,s,s);g.strokeStyle='#2a1200';g.lineWidth=4;g.beginPath();g.moveTo(0,s/2);g.lineTo(s,s/2);g.moveTo(s/2,0);g.lineTo(s/2,s);g.stroke();g.beginPath();g.arc(0,s/2,s*.4,-1.2,1.2);g.arc(s,s/2,s*.4,Math.PI-1.2,Math.PI+1.2);g.stroke();for(let k=0;k<500;k++){g.fillStyle='rgba(0,0,0,.08)';g.fillRect(Math.random()*s,Math.random()*s,2,2);}})})); m.scale.setScalar(.27); m.castShadow=true; return m; }
-// righe del campo (area dei 3 punti) disegnate per terra
-function bkLines(){ const g=new THREE.Group(), M=new THREE.MeshBasicMaterial({color:0x000000,depthWrite:false,side:THREE.DoubleSide});
-  BK_GEOM.H.forEach(([hx,hz],k)=>{ const s=k?-1:1, a=new THREE.Mesh(new THREE.RingGeometry(BK_GEOM.R3-.05,BK_GEOM.R3+.05,48,1,-Math.PI/2,Math.PI),M); a.rotation.x=-Math.PI/2; a.rotation.z=k?Math.PI:0; a.position.set(hx,.035,hz); g.add(a);
-    const key=new THREE.Mesh(new THREE.PlaneGeometry(3.2,2.8),new THREE.MeshBasicMaterial({color:BK_COL[k],transparent:true,opacity:.22,depthWrite:false})); key.rotation.x=-Math.PI/2; key.position.set(hx+s*1.4,.03,hz); g.add(key); });
-  const c=new THREE.Mesh(new THREE.RingGeometry(1.7,1.8,40),M); c.rotation.x=-Math.PI/2; c.position.set(BK_GEOM.C[0],.035,BK_GEOM.C[1]); g.add(c);
-  const ml=new THREE.Mesh(new THREE.PlaneGeometry(.1,BK_GEOM.F[3]-BK_GEOM.F[2]),M); ml.rotation.x=-Math.PI/2; ml.position.set(BK_GEOM.C[0],.035,BK_GEOM.C[1]); g.add(ml); return g; }
+// righe del campo, nere e larghe. transparent: cosi' si disegnano dopo il pavimento (opache e senza profondita' finivano coperte)
+function bkLines(){ const g=new THREE.Group(), M=new THREE.MeshBasicMaterial({color:0x000000,transparent:true,depthWrite:false,side:THREE.DoubleSide}), T=.15, k=BKS, [x0,x1,z0,z1]=[BK_GEOM.F[0]+.22,BK_GEOM.F[1]-.22,BK_GEOM.F[2]+.22,BK_GEOM.F[3]-.22], [cx,cz]=BK_GEOM.C, R3=BK_GEOM.R3;
+  const flat=(geo,x,z,m=M,y=.035,rz=0)=>{ const o=new THREE.Mesh(geo,m); o.rotation.set(-Math.PI/2,0,rz); o.position.set(x,y,z); o.renderOrder=1; g.add(o); return o; };
+  const bar=(ax,az,bx_,bz)=>flat(new THREE.PlaneGeometry(Math.abs(bx_-ax)+T,Math.abs(bz-az)+T),(ax+bx_)/2,(az+bz)/2), ring=(r_,x,z,a=0,l=Math.PI*2,rz=0)=>flat(new THREE.RingGeometry(r_-T/2,r_+T/2,56,1,a,l),x,z,M,.035,rz);
+  bar(x0,z0,x1,z0); bar(x0,z1,x1,z1); bar(x0,z0,x0,z1); bar(x1,z0,x1,z1); bar(cx,z0,cx,z1); ring(1.8*k,cx,cz);   // bordo, meta' campo, cerchio di centro
+  BK_GEOM.H.forEach(([hx,hz],q)=>{ const s=q?-1:1, xb=q?x1:x0, xf=hx+s*2.9*k, w=1.75*k;
+    flat(new THREE.PlaneGeometry(Math.abs(xf-xb),w*2),(xb+xf)/2,hz,new THREE.MeshBasicMaterial({color:BK_COL[q],transparent:true,opacity:.28,depthWrite:false}),.03);
+    bar(xb,hz-w,xf,hz-w); bar(xb,hz+w,xf,hz+w); bar(xf,hz-w,xf,hz+w); ring(1.3*k,xf,hz,-Math.PI/2,Math.PI,q?Math.PI:0);   // area e lunetta dei tiri liberi
+    ring(R3,hx,hz,-Math.PI/2,Math.PI,q?Math.PI:0); [-1,1].forEach(v=>bar(xb,hz+v*R3,hx,hz+v*R3)); });   // arco dei 3 punti
+  return g; }
 // filo spinato attorno al campo: la palla ci rimbalza sopra senza perdere velocita' e non esce; non fa danno e non rallenta nessuno
 function bkWire(){ const g=new THREE.Group(), [x0,x1,z0,z1]=[BK_GEOM.F[0]+.05,BK_GEOM.F[1]-.05,BK_GEOM.F[2]+.05,BK_GEOM.F[3]-.05], ST=[.35,.7,1.05], pm=new THREE.MeshStandardMaterial({color:0x3a3a3a,roughness:.6,metalness:.5}), wm=new THREE.MeshStandardMaterial({color:0x9e9e9e,roughness:.35,metalness:.8}), pts=[];
   const side=(ax,az,bx_,bz)=>{ const L=Math.hypot(bx_-ax,bz-az), n=Math.max(1,Math.round(L/2.5));
@@ -7400,9 +7396,9 @@ function bkStart(){ bkStop(); Object.assign(BK,{score:[0,0],t:(SET.bkTime||3)*60
   bkGeomSet(W/30); BK.hoops=BK_GEOM.H.map(([x,z],k)=>{ const m=bkHoopMesh(k); m.position.set(x,0,z); scene.add(m); return m; });
   BK.arcs=bkLines(); scene.add(BK.arcs); BK.wire=bkWire(); scene.add(BK.wire);
   BK.ball={x:BK_GEOM.C[0],z:BK_GEOM.C[1],y:.3,vx:0,vz:0,vy:0,holder:null,st:'free',mesh:bkBallMesh()}; scene.add(BK.ball.mesh);
-  for(const p of players){ p.bkHits=0; p.bkHitT=0; p.bkHitCd=0; p.bkNoGrab=0; p.bkCh=0; p.bkCharging=false; p.bkBig=0; if(p.st) Object.assign(p.st,{pts:0,ast:0,stl:0,fga:0,fgm:0,tri:0,dunk:0}); }
+  for(const p of players){ p.bkHits=0; p.bkHitT=0; p.bkHitCd=0; p.bkNoGrab=0; p.bkCh=0; p.bkCharging=false; p.bkBig=0; p.bkSt=1; p.bkStW=0; p.bkSk=null; if(p.st) Object.assign(p.st,{pts:0,ast:0,stl:0,fga:0,fgm:0,tri:0,dunk:0}); }
   setView(...BK_GEOM.view); bkTip(); bkScoreEl(true); }
-function bkStop(){ if(BK.ball){ scene.remove(BK.ball.mesh); BK.ball=null; } BK.hoops.forEach(h=>scene.remove(h)); BK.hoops=[]; if(BK.arcs){ scene.remove(BK.arcs); BK.arcs=null; } if(BK.wire){ scene.remove(BK.wire); BK.wire=null; } bkInvClear(); bkScoreEl(false); for(const p of players){ p.bkBig=0; p.spGs=1; } }
+function bkStop(){ if(BK.ball){ scene.remove(BK.ball.mesh); BK.ball=null; } BK.hoops.forEach(h=>scene.remove(h)); BK.hoops=[]; if(BK.arcs){ scene.remove(BK.arcs); BK.arcs=null; } if(BK.wire){ scene.remove(BK.wire); BK.wire=null; } bkInvClear(); bkScoreEl(false); for(const p of players){ p.bkBig=0; p.spGs=1; p.bkSk=null; bkPose(p); } }
 // palla a due a centrocampo
 function bkTip(){ const [cx,cz]=BK_GEOM.C, B=BK.ball; B.holder=null; B.st='free'; B.x=cx; B.z=cz; B.y=2.6; B.vx=B.vz=0; B.vy=3;
   for(const t of [0,1]){ const ps=players.filter(p=>p.active&&p.team===t); ps.forEach((p,k)=>{ p.x=cx+(t?1:-1)*(1.3+k*.9); p.z=cz+(k%2?1:-1)*k*1.3; p.angle=t?-Math.PI/2:Math.PI/2; p.stunT=0; p.px=p.x; p.pz=p.z; }); } }
@@ -7410,14 +7406,15 @@ function bkTip(){ const [cx,cz]=BK_GEOM.C, B=BK.ball; B.holder=null; B.st='free'
 const BK_RSP=[[1.6,1],[2.8,-1.6],[3.2,2.2]];   // posti davanti al proprio canestro (verso il centro): il primo e' di chi rimette
 function bkInbound(team){ const ps=players.filter(p=>p.active&&p.team===team); if(!ps.length){ bkTip(); return; }
   for(const t of [0,1]){ const [hx,hz]=BK_GEOM.H[t], s=t?-1:1; players.filter(p=>p.active&&p.team===t).forEach((p,k)=>{ const [ox,oz]=BK_RSP[k%BK_RSP.length];
-    p.x=hx+s*ox*BKS; p.z=hz+oz*BKS; p.px=p.x; p.pz=p.z; p.vx=p.vz=0; p.angle=s>0?Math.PI/2:-Math.PI/2; p.bkCh=0; p.bkCharging=false; spFree(p); }); }
+    p.x=hx+s*ox*BKS; p.z=hz+oz*BKS; p.px=p.x; p.pz=p.z; p.vx=p.vz=0; p.angle=s>0?Math.PI/2:-Math.PI/2; p.bkCh=0; p.bkCharging=false; if(p.bkSk){ p.bkSk=null; p.spLift=0; } spFree(p); }); }
   bkGive(ps[0]); }
 function bkGive(p){ const B=BK.ball; B.holder=p; B.st='held'; B.vx=B.vz=B.vy=0; p.bkCh=0; p.bkCharging=false; }
 function bkDrop(p,by){ const B=BK.ball; if(B.holder!==p) return; B.holder=null; B.st='free'; B.x=p.x; B.z=p.z; B.y=.9; const a=Math.random()*6.283; B.vx=Math.cos(a)*3; B.vz=Math.sin(a)*3; B.vy=2.5; p.bkCh=0; p.bkCharging=false; p.bkNoGrab=.9;
   if(by?.st){ by.st.stl++; by.spF=Math.min(1,by.spF+.3); popText(p.x,2.3,p.z,'RUBATA!','#ffd54f',.8); feed(`🏀 ${pname(by)} ruba palla a ${pname(p)}`); } }
-// colpi: niente danni e niente stordimento. 1° colpo rallenta, 2° fa cadere la palla (4 colpi se hai preso la siringa)
-function bkHurt(p,by){ if(!by||by===p||by.team===p.team||p.bkHitCd>0||!p.active||p.dead||p.bkDunk) return; p.bkHitCd=.3;
-  p.bkHits=p.bkHitT>0?p.bkHits+1:1; p.bkHitT=3; p.hitT=.18; SFX.play('hit'); const need=p.bkBig>0?4:2;
+// colpi: niente danni e niente stordimento, rallentano e basta; la palla cade dopo 2 colpi ai piu' veloci, 3 ai medi, 4 ai piu' lenti (2 in piu' con la siringa)
+const bkTough=c=>c.spd>=1.2?2:c.spd>=.95?3:4;
+function bkHurt(p,by){ if(!by||by===p||by.team===p.team||p.bkHitCd>0||!p.active||p.dead||p.bkDunk||p.bkSk) return; p.bkHitCd=.3;
+  p.bkHits=p.bkHitT>0?p.bkHits+1:1; p.bkHitT=3; p.hitT=.18; SFX.play('hit'); const need=bkTough(CHARS[p.ci])+(p.bkBig>0?2:0);
   if(p.bkHits>=need){ p.bkHits=0; p.slowT=Math.max(p.slowT||0,1.4); fxAdd(p.x,p.z,1,0xb2fff0,.8,.3); if(BK.ball&&BK.ball.holder===p) bkDrop(p,by); }   // niente stordimento: perde solo la palla
   else { p.slowT=Math.max(p.slowT||0,1.4); fxAdd(p.x,p.z,.8,0xffffff,.7,.25); } }
 // tiro: potenza giusta = distanza dal canestro; piu' lontano, piu' stretta la finestra buona
@@ -7452,6 +7449,27 @@ function bkInvClear(){ for(const f of BK.inv) scene.remove(f.g); BK.inv=[]; cons
 function bkScoreEl(on){ let el=document.getElementById('bkscore'); if(!on){ if(el) el.style.display='none'; return; } if(!el){ el=document.createElement('div'); el.id='bkscore'; document.body.appendChild(el); } el.style.display='flex'; }
 function bkScoreHTML(){ const T=Math.max(0,Math.ceil(BK.t)), tm=BK.ot?'SUPPLEM.':`${Math.floor(T/60)}:${String(T%60).padStart(2,'0')}`;
   return `<div class="tm a"><b>${BK_TEAM[0]}</b><i>${BK.score[0]}</i></div><div class="mid"><span>${tm}</span><small>A ${BK.goal}</small></div><div class="tm b"><i>${BK.score[1]}</i><b>${BK_TEAM[1]}</b></div>`; }
+// ---- stamina e skill di palleggio: lo scatto ne consuma un quarto, una skill un terzo; si riempie da sola dopo un attimo di pausa ----
+const BK_ST={dash:.25,skill:1/3,regen:.16,wait:.7};
+function bkSpend(p,c){ if((p.bkSt??1)<c-1e-6){ popText(p.x,2.4,p.z,'SENZA FIATO','#ff8a80',.6); return false; } p.bkSt=Math.max(0,p.bkSt-c); p.bkStW=BK_ST.wait; return true; }
+// n nome, T durata, d strada fatta: da fermi, verso il canestro, via dal canestro, ai due lati dell'attacco
+const BK_SK=[{n:'SOTTO LE GAMBE',T:.75,d:0},{n:'CROSSOVER',T:.55,d:2.9},{n:'STEP BACK',T:.5,d:2.3},{n:'VIRATA',T:.6,d:2.7},{n:'DIETRO SCHIENA',T:.55,d:2.7}];
+function bkSkill(p,dx,dz){ const B=BK.ball; if(!B||B.holder!==p||p.bkSk||p.bkDunk||p.bkCharging||p.dashT>0||BK.pause>0||!bkSpend(p,BK_ST.skill)) return;
+  const [hx,hz]=bkFoeHoop(p.team), hl=Math.hypot(hx-p.x,hz-p.z)||1, ux=(hx-p.x)/hl, uz=(hz-p.z)/hl, l=Math.hypot(dx,dz); let k=0, a=p.angle;
+  if(l>.3){ dx/=l; dz/=l; const f=dx*ux+dz*uz, s=dx*uz-dz*ux; k=Math.abs(f)>=Math.abs(s)?(f>0?1:2):s>0?3:4; a=k===2?Math.atan2(ux,uz):Math.atan2(dx,dz); }
+  p.bkSk={k,t:0,a,dx:k?dx:0,dz:k?dz:0}; p.angle=a; p.slowT=0; SFX.play('whoosh'); ringAdd(p.x,p.z,1.3,BK_COL[p.team]); popText(p.x,2.4,p.z,BK_SK[k].n+'!','#ffd54f',.7); }
+function bkSkStep(p,dt){ const s=p.bkSk, K=BK_SK[s.k], st=Math.min(dt,K.T-s.t); s.t+=dt; const k=Math.min(1,s.t/K.T); p.mv=K.d?1:0; p.ph+=dt*13;
+  let vx=s.dx*K.d/K.T, vz=s.dz*K.d/K.T; if(s.k===1){ const w=Math.cos(k*Math.PI*3)*3.4; vx+=s.dz*w; vz-=s.dx*w; }   // il crossover va avanti a zig-zag
+  for(let q=0;q<4;q++){ const nx=p.x+vx*st/4, nz=p.z+vz*st/4; if(!collides(nx,p.z,p.rad)) p.x=nx; if(!collides(p.x,nz,p.rad)) p.z=nz; }
+  p.angle=s.a+(s.k===3?Math.PI*2*k*k*(3-2*k):0); p.spLift=s.k===2?Math.sin(Math.PI*k)*.45:0;
+  if(k>=1){ p.bkSk=null; p.spLift=0; p.angle=s.a; } }
+// posa del corpo e palla durante la skill (la posa si vede anche sui telefoni collegati)
+function bkPose(p){ const P=p.parts, s=p.bkSk; if(!P||!P.body) return; if(!s){ if(p.bkPosed){ p.bkPosed=false; P.body.rotation.x=0; } return; } p.bkPosed=true; const k=Math.min(1,s.t/BK_SK[s.k].T);
+  P.body.rotation.x=[.32,.22,-.28,.12,.18][s.k]*Math.sin(Math.PI*k); P.body.rotation.z=s.k===1?Math.cos(k*Math.PI*3)*.38:s.k===0?Math.sin(k*Math.PI*4)*.16:s.k===4?Math.cos(k*Math.PI)*.25:0; }
+function bkSkBall(p,B){ const s=p.bkSk, k=Math.min(1,s.t/BK_SK[s.k].T), PI=Math.PI; let sx=.2, f=.35, y=.8;   // sx = verso la destra di chi palleggia, f = davanti
+  if(s.k===0){ sx=Math.sin(k*PI*4)*.5; f=Math.cos(k*PI*4)*.3; y=.27+Math.abs(Math.cos(k*PI*4))*.3; } else if(s.k===1){ sx=Math.cos(k*PI*3)*.6; f=.42; y=.27+Math.abs(Math.cos(k*PI*3))*.5; }
+  else if(s.k===2) y=.6+Math.sin(PI*k)*.7; else if(s.k===4){ sx=Math.cos(PI*k)*.55; f=-Math.sin(PI*k)*.5; y=.55; }
+  const c=Math.cos(p.angle), n=Math.sin(p.angle); B.x=p.x+n*f-c*sx; B.z=p.z+c*f+n*sx; B.y=y+(p.spLift||0); }
 // barra di carica sopra la testa di chi tira
 const BKBAR={}; function bkBar(p){ let b=BKBAR[p.id]; if(!b){ const g=new THREE.Group(), bg=new THREE.Mesh(boxGeo,barMat(0x111111)); bg.scale.set(1,.16,.06); g.add(bg);
     const sw=new THREE.Mesh(boxGeo,barMat(0x2e7d32)); sw.scale.set(.2,.16,.07); g.add(sw); const f=new THREE.Mesh(boxGeo,barMat(0xffd54f)); f.scale.set(.03,.24,.08); g.add(f); scene.add(g); b=BKBAR[p.id]={g,sw,f}; }
@@ -7462,15 +7480,16 @@ function bkBars(){ for(const p of players){ const on=MODE==='basket'&&p.active&&
 function bkUpdate(dt,live){ const B=BK.ball; if(!B) return; const host=!NETON();
   for(const f of BK.inv){ f.ph+=dt*8; const dx=f.tx-f.x, dz=f.tz-f.z, d=Math.hypot(dx,dz); if(d>.2){ f.x+=dx/d*Math.min(d,4.5*dt); f.z+=dz/d*Math.min(d,4.5*dt); } f.g.position.set(f.x,Math.abs(Math.sin(f.ph))*(d>.2?.12:.4),f.z); f.g.rotation.y=Math.atan2(dx,dz); }
   for(let k=0;k<2;k++){ if(BK.wide[k]>0) BK.wide[k]-=dt; const h=BK.hoops[k]; if(h){ const s=BK.wide[k]>0?1.5:1; h.userData.rim.scale.set(s,s,1); h.userData.net.scale.set(s,1,s); } }
-  bkBars(); BK.hudT=(BK.hudT||0)-dt; if(BK.hudT<=0){ BK.hudT=.2; const el=document.getElementById('bkscore'); if(el) el.innerHTML=bkScoreHTML(); }
+  for(const p of players) if(p.active) bkPose(p);
+  bkBars(); BK.hudT=(BK.hudT||0)-dt; if(BK.hudT<=0){ BK.hudT=.2; hud(); const el=document.getElementById('bkscore'); if(el) el.innerHTML=bkScoreHTML(); }
   if(!host){ B.mesh.position.set(B.x,B.y,B.z); return; }
   if(BK.pause>0){ BK.pause-=dt; if(BK.pause<=0) bkInbound(BK.next); }
   else if(live&&!over){ BK.t-=dt; if(BK.t<=0&&!BK.ot){ if(BK.score[0]!==BK.score[1]){ const t=BK.score[0]>BK.score[1]?0:1; bkFinish(t); return; } BK.ot=true; SFX.play('whistle'); say('⏱ PAREGGIO: il prossimo canestro vince!',2400); } }
-  for(const p of players){ p.poisT=0; p.burnT=0; p.bleedT=0; p.stunT=0; if(p.bkNoGrab>0) p.bkNoGrab-=dt; if(p.bkHitT>0) p.bkHitT-=dt; if(p.bkHitCd>0) p.bkHitCd-=dt; if(p.bkBig>0){ p.bkBig-=dt; p.spGs=1.55; if(p.bkBig<=0) p.spGs=1; }
+  for(const p of players){ p.poisT=0; p.burnT=0; p.bleedT=0; p.stunT=0; if(p.bkStW>0) p.bkStW-=dt; else p.bkSt=Math.min(1,(p.bkSt??1)+BK_ST.regen*dt); if(p.bkNoGrab>0) p.bkNoGrab-=dt; if(p.bkHitT>0) p.bkHitT-=dt; if(p.bkHitCd>0) p.bkHitCd-=dt; if(p.bkBig>0){ p.bkBig-=dt; p.spGs=1.55; if(p.bkBig<=0) p.spGs=1; }
     if(p.bkDunk){ const D=p.bkDunk; D.t+=dt; const k=Math.min(1,D.t/1.1); p.x=D.x0+(D.tx-D.x0)*k; p.z=D.z0+(D.tz-D.z0)*k; p.spLift=Math.sin(Math.PI*Math.min(1,k*1.05))*3.2+(k>.85?.0:0); p.mesh.rotation.x=0;
       if(Math.random()<.5) SPK.burst(p.x,1+p.spLift,p.z,2,0xffd54f,2,2); B.x=p.x; B.z=p.z; B.y=p.spLift+2;
       if(k>=1){ p.bkDunk=null; p.spLift=0; p.spInv=0; spFree(p); shake(.5); SFX.play('boom'); fxAdd(p.x,p.z,2,0xffd54f,.5,.5); p.st.dunk++; bkScore(p,2,'SCHIACCIATA'); if(!over&&B.holder===p){ B.holder=null; B.st='free'; } } } }
-  if(B.st==='held'){ const p=B.holder; if(!p||!p.active||p.dead){ B.holder=null; B.st='free'; } else if(!p.bkDunk){ const a=p.angle; B.x=p.x+Math.sin(a)*.42; B.z=p.z+Math.cos(a)*.42; B.y=p.bkCharging?1.7:.25+Math.abs(Math.sin(performance.now()*.012))*.65; } }
+  if(B.st==='held'){ const p=B.holder; if(!p||!p.active||p.dead){ B.holder=null; B.st='free'; } else if(p.bkSk) bkSkBall(p,B); else if(!p.bkDunk){ const a=p.angle; B.x=p.x+Math.sin(a)*.42; B.z=p.z+Math.cos(a)*.42; B.y=p.bkCharging?1.7:.25+Math.abs(Math.sin(performance.now()*.012))*.65; } }
   else if(B.st==='pass'){ const P=B.ps, q=P.to; P.t+=dt; const dx=q.x-B.x, dz=q.z-B.z, d=Math.hypot(dx,dz), st=13*dt; if(d<=st+.3||!q.active||q.dead){ if(q.active&&!q.dead){ bkGive(q); q.bkFrom={p:P.from,t:matchT}; } else { B.st='free'; } }
     else { B.x+=dx/d*st; B.z+=dz/d*st; B.y=1.1+Math.sin(Math.min(1,P.t*2))*.4;
       for(const o of players){ if(!o.active||o.dead||o.team===P.from.team) continue; if(Math.hypot(o.x-B.x,o.z-B.z)<.55){ bkGive(o); o.st.stl++; o.spF=Math.min(1,o.spF+.3); popText(o.x,2.3,o.z,'INTERCETTATO!','#ffd54f',.7); break; } } } }
@@ -7482,15 +7501,16 @@ function bkUpdate(dt,live){ const B=BK.ball; if(!B) return; const host=!NETON();
   B.mesh.position.set(B.x,B.y,B.z); B.mesh.rotation.x+=dt*(B.st==='free'?Math.hypot(B.vx,B.vz)*2:6); }
 // input della modalita' basket (host): sparo tenuto = carica, rilascio = tiro; tasto passaggio; speciale = schiacciata
 function bkInput(p,fire,dt){ const B=BK.ball; if(!B||p.stunT>0||p.bkDunk){ p.bkCharging=false; return false; }
-  if(B.holder===p){ if(fire){ if(!p.bkCharging){ p.bkCharging=true; p.bkChT=0; } p.bkChT+=dt; } else if(p.bkCharging){ bkShoot(p); }
+  if(B.holder===p){ if(p.bkSk){ p.bkCharging=false; return true; } if(fire){ if(!p.bkCharging){ p.bkCharging=true; p.bkChT=0; } p.bkChT+=dt; } else if(p.bkCharging){ bkShoot(p); }
     if(p.passIn) bkPass(p); return true; }
   p.bkCharging=false; return false; }
 function bkSnap(){ const B=BK.ball; if(!B) return null; return {b:[r2(B.x),r2(B.z),r2(B.y),B.holder?B.holder.id:-1],s:BK.score,t:Math.ceil(BK.t),g:BK.goal,ot:BK.ot?1:0,w:BK.wide.map(v=>v>0?1:0),
-  c:players.map(p=>p.active&&p.bkCharging?[r2(bkPow(p.bkChT||0)),r2(bkNeed(p).need),r2(bkNeed(p).tol)]:0)}; }
+  c:players.map(p=>p.active&&p.bkCharging?[r2(bkPow(p.bkChT||0)),r2(bkNeed(p).need),r2(bkNeed(p).tol)]:0),
+  k:players.map(p=>p.active?[r2(p.bkSt??1),p.bkSk?p.bkSk.k:-1,p.bkSk?r2(p.bkSk.t):0]:0)}; }
 function bkClientSnap(D){ if(!D){ if(BK.ball) bkStop(); return; } if(!BK.ball){ bkGeomSet(W/30); BK.hoops=BK_GEOM.H.map(([x,z],k)=>{ const m=bkHoopMesh(k); m.position.set(x,0,z); scene.add(m); return m; }); BK.arcs=bkLines(); scene.add(BK.arcs); BK.wire=bkWire(); scene.add(BK.wire); BK.ball={mesh:bkBallMesh(),x:0,z:0,y:0}; scene.add(BK.ball.mesh); bkScoreEl(true); }
   const B=BK.ball; [B.x,B.z,B.y]=D.b; BK.score=D.s; BK.t=D.t; BK.goal=D.g; BK.ot=!!D.ot; BK.wide=D.w.map(v=>v?1:0);
-  D.c.forEach((c,i)=>{ const p=players[i]; p.bkCharging=!!c; if(c){ [p.bkPowN,p.bkNeedN,p.bkTolN]=c; } }); const el=document.getElementById('bkscore'); if(el) el.innerHTML=bkScoreHTML(); }
-// oggetti del basket: siringa (diventi altissimo, servono 4 colpi per farti perdere palla) e mazzetta (corrompi il canestro avversario: +50% largo)
+  D.c.forEach((c,i)=>{ const p=players[i]; p.bkCharging=!!c; if(c){ [p.bkPowN,p.bkNeedN,p.bkTolN]=c; } }); (D.k||[]).forEach((c,i)=>{ if(c){ players[i].bkSt=c[0]; players[i].bkSk=c[1]>=0?{k:c[1],t:c[2]}:null; } }); const el=document.getElementById('bkscore'); if(el) el.innerHTML=bkScoreHTML(); }
+// oggetti del basket: siringa (diventi altissimo, servono 2 colpi in piu' per farti perdere palla) e mazzetta (corrompi il canestro avversario: +50% largo)
 function bkItemMesh(w,g){ if(w==='syringe'){ cy(g,0xe0f7fa,.08,.08,.5,0,.5,0,.1).rotation.z=Math.PI/2.5; cy(g,0xbdbdbd,.012,.012,.25,.27,.62,0,.2).rotation.z=Math.PI/2.5; sp(g,0x76ff03,.06,0,.5,0,true); }
   else { for(let k=0;k<4;k++) bx(g,0x2e7d32,.5,.06,.28,0,.25+k*.07,0,.7); bx(g,0xfdd835,.12,.3,.3,0,.36,0,.5); bx(g,0xa5d6a7,.3,.02,.18,0,.55,0,.6); } }
 function bkTakeItem(p,it){ if(it.w==='syringe'){ p.bkBig=9; say(`💉 ${CHARS[p.ci].n} diventa ALTISSIMO!`,1500); } else { BK.wide[1-p.team]=10; say(`💵 ${BK_TEAM[p.team]} hanno corrotto il canestro: è più largo!`,1800); } SFX.play('pickup'); }
@@ -7498,10 +7518,10 @@ function bkTakeItem(p,it){ if(it.w==='syringe'){ p.bkBig=9; say(`💉 ${CHARS[p.
 function bkCourtData(){ const grid=bkCourtGrid(); return {grid,furn:[],decor:[],door:new Set(),ch:()=>'#',xc:'#000',paintX:()=>{}}; }
 function amazData(){ const d=bkCourtData(); d.xc='#3e6b2a'; d.post=(g,S)=>{ g.fillStyle='#3f6d2b'; g.fillRect(0,0,W*S,H*S); for(let k=0;k<6000;k++){ g.fillStyle=`hsla(${90+Math.random()*40},45%,${22+Math.random()*20}%,.6)`; g.fillRect(Math.random()*W*S,Math.random()*H*S,2,4); }
     g.fillStyle='#b5774a'; g.fillRect(5*S,4*S,20*S,12*S); for(let k=0;k<5000;k++){ g.fillStyle=`rgba(${Math.random()<.5?'120,70,35':'220,170,120'},.2)`; g.fillRect(5*S+Math.random()*20*S,4*S+Math.random()*12*S,3,3); }
-    g.strokeStyle='#000000'; g.lineWidth=4; g.strokeRect(5.2*S,4.2*S,19.6*S,11.6*S); }; return d; }
+    }; return d; }
 function beachData(){ const d=bkCourtData(); d.xc='#f3d9a4'; d.post=(g,S)=>{ g.fillStyle='#f0d49c'; g.fillRect(0,0,W*S,H*S); for(let k=0;k<7000;k++){ g.fillStyle=`rgba(${Math.random()<.5?'200,160,100':'255,245,215'},.35)`; g.fillRect(Math.random()*W*S,Math.random()*H*S,2,2); }
     g.fillStyle='#2bb5c9'; g.fillRect(0,17.6*S,W*S,3*S); g.fillStyle='rgba(255,255,255,.7)'; for(let x=0;x<W*S;x+=18) g.fillRect(x,17.5*S+Math.sin(x*.05)*4,10,3);
-    g.fillStyle='#e9c27c'; g.fillRect(5*S,4*S,20*S,12*S); g.strokeStyle='#000000'; g.lineWidth=4; g.strokeRect(5.2*S,4.2*S,19.6*S,11.6*S); }; return d; }
+    g.fillStyle='#e9c27c'; g.fillRect(5*S,4*S,20*S,12*S); }; return d; }
 // tifosi su gradinate di legno o su teli da mare: esultano a ogni canestro (stesso TONY.cheer dello stadio)
 function bkCrowd(grp,spots,SH,SK){ const n=spots.length, col=new THREE.Color(), mtx=new THREE.Matrix4();
   const body=dyn(new THREE.InstancedMesh(new THREE.BoxGeometry(.24,.32,.18),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.8}),n)), head=dyn(new THREE.InstancedMesh(new THREE.SphereGeometry(.1,8,6),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.8}),n));
@@ -7566,7 +7586,7 @@ function ctrlHTML(){
     row('Mirare','(mira dove cammini)','Levetta destra','Levetta destra')+
     row('Sparare / colpire','P1 Q · P2 Invio · P3 U · P4 tastierino 0','R2 o A (o levetta destra a fondo)','Levetta destra a fondo, o tocco veloce sul nemico più vicino')+
     row('Mossa speciale (anello pieno)','P1 E · P2 Shift destro · P3 O · P4 tastierino +','L2','Pulsante ★')+
-    row('Scatto di 3 caselle (si ricarica in 10 s)','P1 Shift sinistro · P2 Fine · P3 H · P4 Invio del tastierino','R1','Pulsante ⚡')+
+    row('Scatto di 3 caselle (si ricarica in 10 s; nel Basket consuma stamina)','P1 Shift sinistro · P2 Fine · P3 H · P4 Invio del tastierino','R1','Pulsante ⚡')+
     row('Balletti','P1 tasti 1 2 3 4 · P2 tasti 7 8 9 0','Frecce: su, destra, giù, sinistra','—')+
     row('Pausa','Esc o P','Start','❚❚')+row('Torna al menu','R','(dalla pausa) Menu','(dalla pausa) Menu')+row('Grafica alta/media/bassa','G','—','—');
   return `<h1>🎮 COMANDI</h1><div class="ctls">
@@ -7574,7 +7594,7 @@ function ctrlHTML(){
   ${sec('Deathmatch, a squadre, re della collina',row('Raccogliere armi e speck','Passaci sopra','Passaci sopra','Passaci sopra')+row('Re della collina','Resta dentro la zona','Resta dentro la zona','Resta dentro la zona'),'Le armi raccolte sostituiscono quella del personaggio finché hanno colpi.')}
   ${sec('Sopravvivenza',row('Combattere gli alieni','Come sopra','Come sopra','Come sopra'),'Si gioca tutti insieme: i colpi non feriscono i compagni. A fine ondata recuperi il 10% della vita, battendo un boss il 25%.')}
   ${sec('Difendi la birra',row('Entrare nel Sexy Shop','Fermati sul tappeto rosa','Fermati sul tappeto rosa','Fermati sul tappeto rosa')+row('Comprare','Clic','A (frecce o levetta per scegliere, B per uscire)','Tocco')+row('Piazzare una costruzione','Sparo','Sparo (R2 o A)','✔')+row('Annullare il piazzamento (rimborso)','Tasto della speciale','L2','✖'),'Le monete sono di tutta la squadra. Le costruzioni danneggiate si riparano al negozio al 75% del prezzo. Gli alleati non si curano.')}
-  ${sec('Basket',row('Tiro','Tieni premuto lo sparo e rilascia quando la tacca è nella zona verde','Tieni premuto R2/A e rilascia nella zona verde','Tieni la levetta destra a fondo e rilascia nella zona verde')+row('Passaggio','P1 F · P2 Ctrl destro · P3 Y · P4 tastierino ,','B','PASSA')+row('Schiacciata (anello pieno, palla in mano)','Tasto della speciale','L2','★')+row('Rubare palla','Colpisci due volte chi la tiene','Colpisci due volte chi la tiene','Colpisci due volte chi la tiene'),'La speciale si carica segnando, con gli assist e rubando palla. Oggetti: la siringa ti fa altissimo (servono 4 colpi per farti perdere palla), la mazzetta allarga il canestro avversario del 50%.')}
+  ${sec('Basket',row('Tiro','Tieni premuto lo sparo e rilascia quando la tacca è nella zona verde','Tieni premuto R2/A e rilascia nella zona verde','Tieni la levetta destra a fondo e rilascia nella zona verde')+row('Passaggio','P1 F · P2 Ctrl destro · P3 Y · P4 tastierino ,','B','PASSA')+row('Schiacciata (anello pieno, palla in mano)','Tasto della speciale','L2','★')+row('Skill di palleggio (palla in mano)','P1 C · P2 tasto - accanto a Shift destro · P3 N · P4 tastierino 9','△ (Y)','SKILL')+row('Rubare palla','Colpisci chi la tiene','Colpisci chi la tiene','Colpisci chi la tiene'),'La palla cade dopo 2 colpi ai personaggi veloci, 3 ai medi, 4 ai lenti. Scatto e skill consumano la barra della stamina (tre skill la svuotano) e durante una skill nessuno ti può rubare palla; la skill cambia con la direzione della levetta. La speciale si carica segnando, con gli assist e rubando palla. Oggetti: la siringa ti fa altissimo (servono 2 colpi in più per farti perdere palla), la mazzetta allarga il canestro avversario del 50%.')}
   ${sec('Menu',`<tr><td>Spostarsi</td><td>Mouse</td><td>Levetta sinistra o frecce</td><td>Tocco</td></tr><tr><td>Scegliere</td><td>Clic</td><td>A</td><td>Tocco</td></tr><tr><td>Indietro</td><td>← Indietro</td><td>B</td><td>← Indietro</td></tr>`,'')}
   </div><div class="row"><button class="btn" id="back">← Indietro</button></div>`; }
 
@@ -8370,7 +8390,7 @@ const players=[0,1,2,3,4,5,6,7].map(i=>new Player(i));
 setQuality(2);
 
 // ================= IMPOSTAZIONI (salvate nel browser) =================
-const SET_DEF={lives:4,items:'norm',bus:true,flame:true,mapEv:true,vol:2,gfx:'auto',survMap:true,tdGoal:10,bkTime:3,bkPts:21};
+const SET_DEF={lives:4,items:'norm',bus:true,flame:true,mapEv:true,vol:2,gfx:'auto',survMap:true,tdGoal:10,bkTime:3,bkPts:21,tctTime:5,tctKills:25};
 const SET={...SET_DEF,...(()=>{try{return JSON.parse(localStorage.getItem('bdm_set'))||{};}catch(e){return {};}})()};
 const saveSet=()=>{try{localStorage.setItem('bdm_set',JSON.stringify(SET));}catch(e){}};
 const VOLS=[0,.22,.45,.8], ITEM_EVERY={off:Infinity,low:50,norm:30,high:15};
@@ -8402,19 +8422,19 @@ function lbRecord(r){
 
 // ================= MENU =================
 let started=false, matchT=0, lastResult=null;   // lastResult: statistiche dell'ultima partita, mostrate nel menu
-const menuEl=document.getElementById('menu'), menu={mode:null,map:null,n:0,combo:null,teams:null,pick:[],rndPicks:[],lastRnd:null,mapRnd:false,sub:null};
+const menuEl=document.getElementById('menu'), menu={mode:null,map:null,n:0,combo:null,teams:null,pick:[],rndPicks:[],lastRnd:null,mapRnd:false,sub:null,kind:null,rule:null};
 menuEl.addEventListener('click',e=>{ if(e.target.closest('button')) SFX.play('click'); });
 const TEAM_COMBOS=[[0,0,1,1],[0,1,0,1],[0,1,1,0]];
 const PCOL=[0xff3b30,0x2f80ff,0x34c759,0xffd60a,0xa259ff,0xff5fa2,0xa0673f,0x9e9e9e];   // colore di ogni giocatore: P1 rosso, P2 blu, P3 verde, P4 giallo, P5 viola, P6 rosa, P7 marrone, P8 grigio
 const MODES={
-  ffa:{name:'DEATHMATCH CLASSICO',desc:()=>`Tutti contro tutti, da 2 a 8 giocatori su tutte le mappe. ${SET.lives} vite a testa: vince l'ultimo che resta in gioco.`,maps:true,ns:[2,3,4]},
-  team:{name:'DEATHMATCH A SQUADRE 2v2',desc:()=>`Due squadre da due, solo in 4 giocatori. ${SET.lives} vite per giocatore: perde la squadra che le esaurisce tutte. Il fuoco amico fa metà danno.`,maps:true,ns:[4],combo:true},
-  koth:{name:'RE DELLA COLLINA',desc:()=>`Tutti contro tutti, da 2 a 8 giocatori su tutte le mappe. Resta da solo dentro la zona dorata per fare punti: la zona si sposta ogni 30 s. Vince chi arriva a 60 punti. Vite infinite.`,maps:true,ns:[2,3,4]},
-  survival:{name:'SOPRAVVIVENZA',desc:()=>`Da 1 a 4 giocatori insieme (fino a 8 nelle mappe giganti) contro ondate di alieni sempre più forti, nelle sue tre mappe: Morioh-cho, Valenzano e Mungivacca. ${SET.lives} vite a testa, niente fuoco amico; chi viene eliminato rientra da solo dopo 5 ondate. ${SET.survMap?'Ogni 4 ondate si cambia mappa. ':''}Quante ondate reggete?`,maps:true,coop:true,ns:[1,2,3,4]},
-  mobile:{name:'📱 MOBILE · SOPRAVVIVENZA',coop:true,desc:()=>`Da solo, sul telefono, contro le ondate di alieni. Joystick sinistro per muoverti, joystick destro per mirare e sparare (trascina e tieni premuto); un tocco veloce a destra spara col mirino automatico. ${SET.lives} vite. Si gioca in orizzontale.`,maps:true,ns:[1]},
-  tower:{name:'🍺 DIFENDI LA BIRRA',desc:()=>`Da 1 a 4 giocatori insieme (fino a 8 nelle mappe giganti) difendono la bottiglia di birra al centro della mappa per ${SET.tdGoal} ondate, con un BOSS ogni 5. Si parte senza difese: ogni nemico ucciso dà monete 💰 da spendere al SEXY SHOP 💗 (alleati, Lino Sassanelli che riempie la birra, potenziamenti fino a 5 livelli, torrette, muretti, vulcani). Più giocatori, più nemici. ${SET.lives} vite a testa: se la bottiglia si rompe, è un allagamento.`,maps:true,coop:true,ns:[1,2,3,4]},
-  mobiletower:{name:'📱 MOBILE · DIFENDI LA BIRRA',desc:()=>`Da solo, sul telefono: difendi la bottiglia di birra per ${SET.tdGoal} ondate, coi boss e il Sexy Shop. Joystick sinistro per muoverti, destro per mirare e sparare; un tocco veloce a destra spara col mirino automatico. Fermati sulle piattaforme per torrette e alleati. ${SET.lives} vite.`,maps:true,coop:true,ns:[1]},
-  basket:{name:'🏀 BASKET',desc:()=>`1 contro 1, 2 contro 2 o 3 contro 3: BALLERS contro HOOPERS. Prendi la palla passandoci sopra; con la palla puoi solo passare o tirare (tieni premuto lo sparo e rilascia nella zona verde della barra). 2 punti da dentro l'arco, 3 da fuori. Nessuno muore e nessuno viene stordito: il primo colpo rallenta, il secondo fa perdere palla. Il campo è più grande con più giocatori. Si vince a ${SET.bkPts} punti o in vantaggio dopo ${SET.bkTime} minuti.`,maps:['amaz','beach','tony'],ns:[2,4,6],combo:true},
+  ffa:{name:'DEATHMATCH CLASSICO',desc:()=>'Tutti contro tutti fino a 8, oppure 2 contro 2. A vite o TCT.',maps:true,ns:[2,3,4]},
+  team:{name:'DEATHMATCH 2 CONTRO 2',desc:()=>'Due squadre da due.',maps:true,ns:[4],combo:true},   // si sceglie dentro Deathmatch classico
+  koth:{name:'RE DELLA COLLINA',desc:()=>'Resta da solo nella zona dorata. Vince chi arriva a 60 punti.',maps:true,ns:[2,3,4]},
+  survival:{name:'SOPRAVVIVENZA',desc:()=>'Tutti insieme contro ondate di alieni sempre più forti.',maps:true,coop:true,ns:[1,2,3,4]},
+  mobile:{name:'📱 MOBILE · SOPRAVVIVENZA',coop:true,desc:()=>'Da solo, sul telefono, contro le ondate di alieni.',maps:true,ns:[1]},
+  tower:{name:'🍺 DIFENDI LA BIRRA',desc:()=>`Proteggete la bottiglia per ${SET.tdGoal} ondate, comprando difese al Sexy Shop.`,maps:true,coop:true,ns:[1,2,3,4]},
+  mobiletower:{name:'📱 MOBILE · DIFENDI LA BIRRA',desc:()=>`Da solo, sul telefono: proteggi la bottiglia per ${SET.tdGoal} ondate.`,maps:true,coop:true,ns:[1]},
+  basket:{name:'🏀 BASKET',desc:()=>`Da 1 contro 1 a 3 contro 3. Si vince a ${SET.bkPts} punti o allo scadere dei ${SET.bkTime} minuti.`,maps:['amaz','beach','tony'],ns:[2,4,6],combo:true},
 };
 const teamLbl=c=>[0,1].map(t=>`<span style="color:${css(TEAMC[t])}">${c.map((x,i)=>x===t?'P'+(i+1):null).filter(Boolean).join(' + ')}</span>`).join(' &nbsp;vs&nbsp; ');
 const seg=(key,opts)=>`<div class="seg">${opts.map(([v,l])=>`<button class="btn ${SET[key]===v?'on':''}" data-set="${key}" data-v="${typeof v}:${v}">${l}</button>`).join('')}</div>`;
@@ -8463,6 +8483,18 @@ function nsFor(D){ if(!D) return [1]; if(D.combo||isMobileMode(menu.mode)) retur
   if(menu.mode==='ffa'||menu.mode==='koth') return [2,3,4,5,6,7,8];
   const big=menu.map&&MAPS[menu.map]&&MAPS[menu.map].big; if(!big) return D.ns;
   return menu.mode==='survival'||menu.mode==='tower'?[1,2,3,4,5,6,7,8]:D.ns; }
+// Deathmatch classico: prima tutti contro tutti o 2 contro 2, poi a vite o TCT (con durata e kill), poi la mappa
+function dmMenu(){
+  const card=(k,ic,n,d,col=k)=>`<button class="card mode" data-mode="${col}" data-v="${k}" style="--ic:'${ic}'"><b>${n}</b><span>${d}</span></button>`, T=menu.kind==='team'?'2 contro 2':'Tutti contro tutti', head=`<h1>BILOCALE DEATHMATCH</h1>`;
+  const page=(html,back)=>{ menuEl.innerHTML=head+html+'<button class="btn" id="back">Indietro</button>'; document.getElementById('back').onclick=()=>{ back(); showMenu(); }; };
+  if(!menu.kind){ page(`<h2>DEATHMATCH CLASSICO · Come si gioca?</h2><div class="row">${card('ffa','⚔️','TUTTI CONTRO TUTTI','Da 2 a 8 giocatori, ognuno per sé.')}${card('team','🤝','2 CONTRO 2','Due squadre da due. Il fuoco amico fa metà danno.')}</div>`,()=>{ menu.mode=null; });
+    menuEl.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{ menu.mode=menu.kind=b.dataset.v; showMenu(); }); }
+  else if(!menu.rule){ page(`<h2>${T} · Quando si vince?</h2><div class="row">${card('vite','❤️','A VITE',`${SET.lives} ${SET.lives===1?'vita':'vite'} a testa: vince chi resta in gioco.`,'survival')}${card('set','⏱️','TCT','Senza vite: si vince a tempo o a numero di kill.','koth')}</div>`,()=>{ menu.kind=null; menu.mode='ffa'; });
+    menuEl.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{ menu.rule=b.dataset.v; showMenu(); }); }
+  else { const row=(lab,key,opts,other)=>`<div class="row" style="align-items:center"><span>${lab}</span><div class="seg">${opts.map(([v,l])=>`<button class="btn ${SET[key]===v?'on':''}" data-set="${key}" data-n="${v}" ${v===0&&SET[other]===0?'disabled title="Tempo e kill non possono essere tutti e due infiniti"':''}>${l}</button>`).join('')}</div></div>`;
+    page(`<h2>${T} · TCT</h2>${row('Durata:','tctTime',[3,5,8,10].map(v=>[v,v+' min']).concat([[0,'∞ Infinita']]),'tctKills')}${row('Kill per vincere:','tctKills',[15,25,40,50].map(v=>[v,String(v)]).concat([[0,'∞ Infinite']]),'tctTime')}<p class="sub">Durata e kill non possono essere tutte e due infinite.</p><button class="btn on" id="go">Scegli la mappa</button>`,()=>{ menu.rule=null; });
+    menuEl.querySelectorAll('[data-set]').forEach(b=>b.onclick=()=>{ SET[b.dataset.set]=+b.dataset.n; saveSet(); showMenu(); });
+    document.getElementById('go').onclick=()=>{ menu.rule='tct'; showMenu(); }; } }
 function showMenu(){
   const keysP=`<p class="sub">Comandi dei giocatori su questo schermo, in ordine: ${KEYS.slice(0,4).map((k,i)=>`${i+1}° ${k.name}`).join(' · ')} · ogni giocatore può usare anche un pad (levetta sinistra muove, destra mira, R2/A sparano, R1 scatto, L2 mossa speciale, frecce balletti) · speciale da tastiera: E / Shift destro / O / + del tastierino · scatto: Shift sinistro / Fine / H / Invio del tastierino · i telefoni collegati prendono i posti liberi · Esc: pausa · G: grafica</p>`;
   const D=menu.mode&&MODES[menu.mode];
@@ -8480,7 +8512,7 @@ function showMenu(){
     netLobbyHTML();
   } else if(!menu.mode){
     menuEl.innerHTML=`<h1>BILOCALE DEATHMATCH</h1>${lastResult?resultsHTML(lastResult):''}${NET_ROLE==='host'?netHostHint():''}<h2>Scegli la modalità</h2><div class="row">
-      ${Object.entries(MODES).filter(([k])=>!(NET_ROLE==='host'&&isMobileMode(k))).sort((a,b)=>IS_TOUCH?isMobileMode(b[0])-isMobileMode(a[0]):0).map(([k,m])=>`<button class="card mode" data-mode="${k}"><b>${m.name.replace(/^[^\p{L}]+/u,'')}</b><span>${m.desc()}</span></button>`).join('')}</div>
+      ${Object.entries(MODES).filter(([k])=>k!=='team'&&!(NET_ROLE==='host'&&isMobileMode(k))).sort((a,b)=>IS_TOUCH?isMobileMode(b[0])-isMobileMode(a[0]):0).map(([k,m])=>`<button class="card mode" data-mode="${k}"><b>${m.name.replace(/^[^\p{L}]+/u,'')}</b><span>${m.desc()}</span></button>`).join('')}</div>
       <div class="row">${IS_TOUCH?`<button class="btn" id="fsb" style="border-color:#ffd54f">${fsOn()?'⛶ Esci da schermo intero':'⛶ Schermo intero'}</button>`:''}${NET_ROLE==='client'&&!NET.client?'<button class="btn" id="neth" style="border-color:#ffd54f">🏠 Crea stanza</button><button class="btn" id="netb">🌐 Unisciti a una stanza</button><button class="btn" id="nett">🔑 TURN: '+(turnUrl()?'attivo':'non impostato')+'</button>':''}${NET_ROLE==='host'?'<button class="btn" id="netx" style="border-color:#ff8a80">🚪 Chiudi la stanza</button>':''}<button class="btn" id="opt">⚙️ Impostazioni</button>${IS_TOUCH?'':`<button class="btn" id="fsb">${fsOn()?'⛶ Esci da schermo intero':'⛶ Schermo intero'}</button>`}<button class="btn" id="lb">🏆 Classifica</button><button class="btn" id="ctl">🎮 Comandi</button></div>${keysP}`;
     document.getElementById('ctl').onclick=()=>{menu.sub='ctrl';showMenu();};
     const nb=document.getElementById('netb'); if(nb) nb.onclick=()=>{menu.sub='net';showMenu();};
@@ -8491,16 +8523,17 @@ function showMenu(){
     menuEl.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{menu.mode=b.dataset.mode;showMenu();});
     document.getElementById('opt').onclick=()=>{menu.sub='set';showMenu();};
     document.getElementById('lb').onclick=()=>{menu.sub='lb';showMenu();};
+  } else if((menu.mode==='ffa'||menu.mode==='team')&&!(menu.kind&&menu.rule&&menu.rule!=='set')){ dmMenu();
   } else if(D.maps&&!menu.map){
     const ML=mapsFor(menu.mode);
     const tw=menu.mode==='tower'||menu.mode==='mobiletower', sv=menu.mode==='survival'||menu.mode==='mobile';
     const bk=menu.mode==='basket';
     const opts=bk?`<div class="row" style="align-items:center"><span>Durata:</span>${seg('bkTime',[3,4,5,6,7,8,9,10].map(v=>[v,v+' min']))}</div><div class="row" style="align-items:center"><span>Si vince a:</span>${seg('bkPts',[[11,'11'],[15,'15'],[21,'21']])}</div>`:tw?`<div class="row" style="align-items:center"><span>Ondate per vincere:</span>${seg('tdGoal',[10,15,20,25,30,35,40,45,50].map(v=>[v,String(v)]))}</div>`:sv?`<div class="row" style="align-items:center"><span>Cambio mappa ogni 4 ondate:</span>${seg('survMap',[[true,'Sì'],[false,'No']])}</div>`:'';
-    menuEl.innerHTML=`<h1>BILOCALE DEATHMATCH</h1><h2>${D.name} · Scegli la mappa</h2>${opts}<div class="row">${ML.map(k=>{const m=MAPS[k];return `<button class="card map" data-m="${k}"><b>${m.name}</b><span>${m.desc}</span><div id="th_${k}"></div></button>`;}).join('')}<button class="card map rnd" data-m="__rnd"><b>🎲 MAPPA CASUALE</b><span>Una delle ${ML.length} mappe, estratta a sorte.</span><div class="qm">?</div></button></div><button class="btn" id="back">Cambia modalità</button>`;
+    menuEl.innerHTML=`<h1>BILOCALE DEATHMATCH</h1><h2>${D.name} · Scegli la mappa</h2>${opts}<div class="row">${ML.map(k=>{const m=MAPS[k];return `<button class="card map" data-m="${k}"><b>${m.name}</b><span>${m.desc}</span><div id="th_${k}"></div></button>`;}).join('')}<button class="card map rnd" data-m="__rnd"><b>🎲 MAPPA CASUALE</b><span>Una delle ${ML.length} mappe, estratta a sorte.</span><div class="qm">?</div></button></div><button class="btn" id="back">${menu.kind?'Indietro':'Cambia modalità'}</button>`;
     for(const k of ML) document.getElementById('th_'+k).appendChild(thumb(k));
     menuEl.querySelectorAll('[data-set]').forEach(b=>b.onclick=()=>{const [t,v]=b.dataset.v.split(':');SET[b.dataset.set]=t==='number'?+v:t==='boolean'?v==='true':v;saveSet();const st=menuEl.scrollTop;showMenu();menuEl.scrollTop=st;});
     menuEl.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{let k=b.dataset.m;menu.mapRnd=k==='__rnd';if(menu.mapRnd){k=ML[Math.random()*ML.length|0];}menu.map=k;buildMap(k);showMenu();});
-    document.getElementById('back').onclick=()=>{menu.mode=null;showMenu();};
+    document.getElementById('back').onclick=()=>{if(menu.kind) menu.rule=menu.rule==='tct'?'set':null; else menu.mode=null;showMenu();};
   } else if(!menu.n&&nsFor(D).length>1){
     menuEl.innerHTML=`<h1>BILOCALE DEATHMATCH</h1><h2>${D.name} · ${MAPS[menu.map].name}${menu.mapRnd?' 🎲':''} · Quanti giocatori?</h2><div class="row">${nsFor(D).map(n=>`<button class="btn" data-n="${n}">${n===1?'1 giocatore':n+' giocatori'}${menu.mode==='basket'?` (${n/2} contro ${n/2})`:''}</button>`).join('')}</div>${keysP}<button class="btn" id="back">${D.maps?'Cambia mappa':'Cambia modalità'}</button>`;
     menuEl.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{menu.n=+b.dataset.n;if(menu.mode==='basket'&&menu.n!==4)menu.teams=menu.n===2?[0,1]:[0,1,0,1,0,1];showMenu();});
@@ -8517,7 +8550,7 @@ function showMenu(){
     const i=menu.pick.length, t=menu.teams?menu.teams[i]:-1;
     const resv=NET.host?[...NET.conns.values()].filter(c=>c.slot<menu.n&&c.slot>=menu.pick.length&&c.ci>=0).map(c=>c.ci):[];   // gia' presi dai telefoni
     const card=(c,k)=>{const m=c.dm||1,wi=WINFO[c.def];
-      return `<button class="card" data-k="${k}" ${menu.pick.includes(k)||resv.includes(k)?'disabled':''}><canvas class="mini" data-mini="${k}" width="176" height="130"></canvas><b>${c.n}</b><span>${c.d}</span><small>HP ${c.hp} · Velocità ${Math.round(c.spd*100)}%<br>Danno: ${wi.d(m)}${m>1?` (+${Math.round((m-1)*100)}%)`:''}<br>Portata: ${wi.r}<br>${c.wl}</small></button>`;};
+      return `<button class="card" data-k="${k}" ${menu.pick.includes(k)||resv.includes(k)?'disabled':''}><canvas class="mini" data-mini="${k}" width="176" height="130"></canvas><b>${c.n}</b><span>${c.d}</span><small>HP ${c.hp} · Velocità ${Math.round(c.spd*100)}%<br>Danno: ${wi.d(m)}${m>1?` (+${Math.round((m-1)*100)}%)`:''}<br>${menu.mode==='basket'?`Perde palla dopo ${bkTough(c)} colpi`:`Portata: ${wi.r}<br>${c.wl}`}</small></button>`;};
     menuEl.innerHTML=`<h2 style="color:${t<0?'#f4f7ff':css(TEAMC[t])}">${D.name} · Giocatore ${i+1} (${ctrlName(i)})${t<0?'':' · Squadra '+TEAMN[t]}: scegli il personaggio</h2>${menu.teams&&menu.n===4?`<p class="sub">${teamLbl(menu.teams)}${menu.rnd?' · sorteggiate a caso':''}</p>`:''}${menu.lastRnd?`<p class="sub">🎲 Giocatore ${menu.lastRnd.i+1} ha pescato: <b>${CHARS[menu.lastRnd.k].n}</b></p>`:''}<div class="grid"><button class="card rnd" data-k="r"><b>🎲 Casuale</b><span>Un personaggio a sorpresa tra quelli ancora liberi</span></button>${CHARS.map(card).join('')}</div><button class="btn" id="back">Indietro</button>`;
     menuEl.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{let k=+b.dataset.k; menu.lastRnd=null;
       if(b.dataset.k==='r'){const free=CHARS.map((_,j)=>j).filter(j=>!menu.pick.includes(j)&&!resv.includes(j));k=free[Math.random()*free.length|0];menu.lastRnd={i:menu.pick.length,k};menu.rndPicks.push(menu.pick.length);}
@@ -8587,6 +8620,7 @@ function goFullscreen(quiet){
 addEventListener('fullscreenchange',()=>{ const b=document.getElementById('fsb'); if(b) b.textContent=fsOn()?'⛶ Esci da schermo intero':'⛶ Schermo intero'; });
 function startGame(){
   MOBILE=isMobileMode(menu.mode); MODE=menu.mode==='mobile'?'survival':menu.mode==='mobiletower'?'tower':menu.mode; teamMode=MODE==='team'||MODE==='basket';
+  TCT=(MODE==='ffa'||MODE==='team')&&menu.rule==='tct'?{time:SET.tctTime*60||Infinity,kills:SET.tctKills||Infinity}:null;
   document.body.classList.toggle('mobile',MOBILE); touchReset();
   if(MOBILE) goFullscreen(true);
   const bkResize=MODE==='basket'&&bkMapSize(menu.map,menu.n);
@@ -8595,7 +8629,7 @@ function startGame(){
   const tsp=MAPS[menu.map].teams||[[0,2],[1,3]];
   matchT=0; setView(); const taken=[];
   if(menu.mode==='basket'&&(!menu.teams||menu.teams.length<menu.n)) menu.teams=Array.from({length:menu.n},(_,i)=>i%2);
-  menu.pick.forEach((ci,i)=>{const p=players[i];p.active=true;p.setChar(ci);p.lives=MODE==='koth'||MODE==='basket'?99:SET.lives;p.kills=0;p.dead=false;
+  menu.pick.forEach((ci,i)=>{const p=players[i];p.active=true;p.setChar(ci);p.lives=MODE==='koth'||MODE==='basket'||TCT?99:SET.lives;p.kills=0;p.dead=false;
     p.st={dmg:0,taken:0,ff:0,shots:0,deaths:0,streak:0,best:0,items:0,ssj:0,giant:0,env:0,aliens:0,zone:0,goals:0,own:0,touch:0,kicks:0,pushes:0};
     if(teamMode){p.team=menu.teams[i];p.sp=tsp[p.team][menu.teams.slice(0,i).filter(t=>t===p.team).length]??i;} else {p.team=-1;p.sp=i;}
     p.ring.material.color.setHex(teamMode?(MODE==='basket'?BK_COL[p.team]:TEAMC[p.team]):PCOL[i]); p.look.rim.copy(p.ring.material.color).multiplyScalar(.55);   // anello sotto i piedi: colore del giocatore (o della squadra)
@@ -8630,7 +8664,7 @@ function backToMenu(){
     Object.assign(p,{active:false,dead:false,tyreOut:false,burstQ:0,cd:0,shoes:3,invT:0,slowT:0,slipT:0,rageTimer:0,ssjT:0,burnT:0,poisT:0,stunT:0,gs:1,team:-1,kills:0,hitT:0,dmgAcc:0,dmgW:0}); p.sync(); }
   DMGN.forEach(s=>s&&(s.visible=false)); POPT.forEach(s=>s&&(s.visible=false)); shakeA=0; SPK.clear();
   clearTimeout(msgT); clearTimeout(toastT); msgEl.textContent=''; toastEl.textContent=''; msgEl.style.color=''; bannerEl.textContent=''; feedEl.innerHTML='';
-  teamMode=false; MODE='ffa'; Object.assign(menu,{mode:null,map:null,n:0,combo:null,teams:null,rnd:false,pick:[],rndPicks:[],lastRnd:null,mapRnd:false,sub:null});
+  teamMode=false; TCT=null; MODE='ffa'; Object.assign(menu,{mode:null,map:null,n:0,combo:null,teams:null,rnd:false,pick:[],rndPicks:[],lastRnd:null,mapRnd:false,sub:null,kind:null,rule:null});
   menuEl.style.display='flex'; showMenu(); hud();
 }
 
@@ -8700,6 +8734,16 @@ function feedKill(by,victim,mate){
   else if(by===victim) feed(`💥 ${pname(victim)} si è fatto saltare`);
   else feed(`${pname(by)} ${mate?'🤦':'⚔'} ${pname(victim)}`);
 }
+// TCT (tutti contro tutti a tempo o a kill): niente vite, si rinasce sempre; 0 = infinito. In 2 contro 2 contano le kill della squadra
+let TCT=null;
+const tctKills=t=>players.reduce((a,p)=>a+(p.active&&p.team===t?p.kills:0),0);
+function tctEnd(timeUp){ const act=players.filter(p=>p.active);
+  if(teamMode){ const k=[tctKills(0),tctKills(1)]; if(!timeUp&&Math.max(...k)<TCT.kills) return; const w=k[0]===k[1]?-1:k[0]>k[1]?0:1;
+    endRound(w<0?`PAREGGIO ${k[0]} A ${k[1]}`:`SQUADRA ${TEAMN[w]} VINCE ${k[w]} A ${k[1-w]}!`,w<0?'':css(TEAMC[w]),w<0?[]:act.filter(p=>p.team===w).map(p=>p.id)); return; }
+  const best=Math.max(...act.map(p=>p.kills)), win=act.filter(p=>p.kills===best); if(!timeUp&&best<TCT.kills) return;
+  endRound(win.length>1?`PAREGGIO A ${best} KILL`:`P${win[0].id+1} ${CHARS[win[0].ci].n} VINCE CON ${best} KILL!`,'',win.length>1?[]:[win[0].id]); }
+function tctBanner(){ const L=[]; if(TCT.time<Infinity){ const s=Math.max(0,Math.ceil(TCT.time-matchT)); L.push(`⏱ ${s/60|0}:${String(s%60).padStart(2,'0')}`); }
+  if(TCT.kills<Infinity) L.push(`🎯 si vince a ${TCT.kills} kill`); if(teamMode) L.push(`${TEAMN[0]} ${tctKills(0)} – ${tctKills(1)} ${TEAMN[1]}`); return L.join(' · '); }
 function checkEnd(){
   const act=players.filter(p=>p.active); if(over) return;
   if(MODE==='survival'){ if(act.every(p=>p.lives<=0)) endRound(`SOPRAVVISSUTI A ${Math.max(0,SURV.wave-1)} ONDATE`,'#76ff03',[]); return; }
@@ -8707,6 +8751,7 @@ function checkEnd(){
     else if(TD.hp<=0) endRound(`🍺 LA BIRRA SI È ROTTA ALL'ONDATA ${TD.wave}`,'#ff5252',[]);
     else if(act.every(p=>p.lives<=0)) endRound(`TUTTI ELIMINATI ALL'ONDATA ${TD.wave}`,'#ff5252',[]); return; }
   if(MODE==='koth'||MODE==='basket'||act.length<2) return;
+  if(TCT){ tctEnd(false); return; }
   if(teamMode){
     const alive=[0,1].filter(t=>act.some(p=>p.team===t&&p.lives>0));
     if(alive.length<=1) endRound(alive.length?`SQUADRA ${TEAMN[alive[0]]} VINCE!`:'PAREGGIO', alive.length?css(TEAMC[alive[0]]):'', alive.length?act.filter(p=>p.team===alive[0]).map(p=>p.id):[]);
@@ -8722,7 +8767,7 @@ const MODE_LBL={basket:'Basket',ffa:'Deathmatch classico',team:'Squadre 2v2',kot
 function makeResult(title,col,interrupted,winners){
   const act=players.filter(p=>p.active&&p.st), sc=SCORE[MODE]||SCORE.ffa;
   const mvp=act.reduce((a,b)=>sc(b)>sc(a)?b:a,act[0]);
-  return {title,col,interrupted,modeKey:MODE,mode:MODE_LBL[MODE],mapKey,map:MAPS[mapKey]?MAPS[mapKey].name:'',time:matchT,wave:MODE==='survival'?Math.max(0,SURV.wave-1):MODE==='tower'?Math.max(0,TD.wave-(TD.won?0:1)):0,
+  return {title,col,interrupted,modeKey:MODE,mode:MODE_LBL[MODE]+(TCT?' · TCT':''),mapKey,map:MAPS[mapKey]?MAPS[mapKey].name:'',time:matchT,wave:MODE==='survival'?Math.max(0,SURV.wave-1):MODE==='tower'?Math.max(0,TD.wave-(TD.won?0:1)):0,
     rows:act.map(p=>({id:p.id,name:CHARS[p.ci].n,team:p.team,kills:p.kills,lives:Math.max(0,Math.min(99,p.lives)),...p.st,mvp:act.length>1&&p===mvp,win:!interrupted&&winners.includes(p.id)}))};
 }
 const hearts=x=>x.lives>=99?'∞':('♥'.repeat(x.lives)||'✖');
@@ -8761,17 +8806,18 @@ function hud(){
   if(NETON()) return;
   const h=players.map(p=>{
     if(!p.active) return '';   // le barre di chi non gioca non si mostrano piu'
-    const name=CHARS[p.ci]?CHARS[p.ci].n:'', pc=css(pcolOf(p)), hpK=Math.max(0,Math.min(1,p.hp/(p.maxHp||1)));
+    const name=CHARS[p.ci]?CHARS[p.ci].n:'', pc=css(pcolOf(p)), bk=MODE==='basket', hpK=bk?Math.round((p.bkSt??1)*20)/20:Math.max(0,Math.min(1,p.hp/(p.maxHp||1)));   // nel Basket la barra e' la stamina
     const tag=teamMode?`<span class="tg" style="background:${css(MODE==='basket'?BK_COL[p.team]:TEAMC[p.team])}">${MODE==='basket'?BK_TEAM[p.team]:TEAMN[p.team]}</span>`:'';
     let info;
     if(!p.active||!p.st) info=`${p.kills} kill · ${Math.ceil(p.hp)}hp`;
     else if(MODE==='basket') info=`🏀 ${p.st.pts} pt${BK.ball&&BK.ball.holder===p?' · 🏀 in mano':''}${p.stunT>0?' · 😵':''}`;
     else if(MODE==='koth') info=`👑 ${Math.floor(KOTH.pts[p.id])} · ${p.kills} kill · ${Math.ceil(p.hp)}hp`;
     else if(COOP()) info=`👽 ${p.st.aliens} · ${Math.ceil(p.hp)}hp · ${'♥'.repeat(Math.max(0,p.lives))||'✖'}`;
+    else if(TCT) info=`${p.kills} kill · ${Math.ceil(p.hp)}hp`;
     else info=`${p.kills} kill · ${Math.ceil(p.hp)}hp · ${'♥'.repeat(Math.max(0,Math.min(99,p.lives)))||'✖'}`;
     const out=COOP()&&p.lives<=0&&MODE==='survival'?` · torna tra ${Math.max(1,SURV_BACK-(p.outN||0))} ondate`:'';
-    return `<div class="p" style="--pc:${pc}"><div class="ph"><b class="pn">P${p.id+1}</b><span class="cn">${name}</span>${p.ssjT>0?' ⚡':''}<span class="ds${p.dashCd>0?'':' on'}" title="Scatto">💨</span>${tag}</div>`
-      +`<div class="hpb"><i style="width:${(hpK*100).toFixed(0)}%"></i></div><div class="pi">${info}${out}${p.rageTimer>0?` <span style="color:#d8b4fe">🔥${Math.ceil(p.rageTimer)}s</span>`:''}</div>`
+    return `<div class="p" style="--pc:${pc}"><div class="ph"><b class="pn">P${p.id+1}</b><span class="cn">${name}</span>${p.ssjT>0?' ⚡':''}<span class="ds${(bk?p.bkSt<BK_ST.dash:p.dashCd>0)?'':' on'}" title="Scatto">💨</span>${tag}</div>`
+      +`<div class="hpb${bk?' stb':''}"><i style="width:${(hpK*100).toFixed(0)}%"></i></div><div class="pi">${info}${out}${p.rageTimer>0?` <span style="color:#d8b4fe">🔥${Math.ceil(p.rageTimer)}s</span>`:''}</div>`
       +`${hudUps(p)}</div>`;}).join('');   // niente piu' arma e comandi sotto la barra
   hudEl.classList.toggle('many',players.filter(p=>p.active).length>4);
   if(h!==hudLast){hudLast=h;hudEl.innerHTML=h;   // ridisegna l'HUD solo se cambia
@@ -8793,7 +8839,7 @@ function banner(){
     if(MODE==='basket') t='';
     else if(MODE==='koth') t=`👑 Zona: si sposta tra ${Math.ceil(KOTH.t)} s · si vince a ${KOTH.goal} punti`;
     else if(MODE==='survival') t=(betOpen()?'🎰 GOLDBET APERTO · ':'')+(SURV.wave&&(SURV.queue.length||minions.length)?`👽 Ondata ${SURV.wave}${SURV.mod?' · '+SURV.mod:''} · alieni rimasti: ${SURV.queue.length+minions.length}`:`👽 Prossima ondata tra ${Math.ceil(Math.max(0,SURV.brk))} s${(SURV.wave+1)%5===0?' · arriva il BOSS':''}`);
-    else if(MODE==='tower') t=tdBanner();
+    else if(MODE==='tower') t=tdBanner(); else if(TCT) t=tctBanner();
   }
   if(t!==bannerLast){bannerLast=t;bannerEl.textContent=t;bannerEl.style.display=t?'block':'none';}
 }
@@ -10143,12 +10189,12 @@ function loop(t){
     if(TSF&&p!==TS.p){ p.px=p.x; p.pz=p.z; p.vx=p.vz=0; p.sync(); spRingSync(p); continue; }
     if(p.spAuto&&Math.hypot(dx,dz)<.25){ dx=Math.sin(p.angle); dz=Math.cos(p.angle); }   // l'autobus di Muzungu va sempre avanti
     if(MODE==='tower'&&!frozen&&p.active&&!p.dead&&!over){ placeTick(p,dt,wantFire); mountTick(p,dt); if(p.onTur){ dx=0; dz=0; } if(p.place) wantFire=false; }
-    if(p.dashIn&&!frozen&&!over) dashTry(p,dx,dz); if(p.dashCd>0){ p.dashCd-=dt; if(p.dashCd<=0){ p.dashCd=0; hud(); if(p.active&&!p.dead) ringAdd(p.x,p.z,.9,0x80d8ff); } }
+    if(p.dashIn&&!frozen&&!over) dashTry(p,dx,dz); if(p.skIn&&MODE==='basket'&&!frozen&&!over) bkSkill(p,dx,dz); if(p.dashCd>0){ p.dashCd-=dt; if(p.dashCd<=0){ p.dashCd=0; hud(); if(p.active&&!p.dead) ringAdd(p.x,p.z,.9,0x80d8ff); } }
     if(p.spIn&&!frozen&&!p.place&&!p.onTur) spTry(p); if(p.emoIn>=0&&!frozen&&!over) emoteStart(p,p.emoIn);
     p.px=p.x; p.pz=p.z; if(MODE==='basket') p.stunT=0;   // nel basket i colpi non stordiscono
     if(!over&&p.active&&!p.dead){
       if(!frozen){
-        if(p.stunT>0){ p.stunT-=dt; p.dashT=0; } else if(p.dashT>0) dashStep(p,dt); else p.move(dx,dz,dt);
+        if(p.stunT>0){ p.stunT-=dt; p.dashT=0; } else if(p.dashT>0) dashStep(p,dt); else if(p.bkSk) bkSkStep(p,dt); else p.move(dx,dz,dt);
         if(p.slipT>0){ p.slipT-=dt; if(!(p.stunT>0)) p.slide(dt); }
         p.cd-=dt;
         if(p.burstQ>0){ if(p.stunT>0) p.burstQ=0; else if((p.burstT-=dt)<=0){ p.burstT=.085; p.burstQ--;   // raffica di Luchino: i colpi dopo il primo
@@ -10188,7 +10234,7 @@ function loop(t){
   if(TSF) updateProjectiles(dt,TS.p);   // tempo fermo: si muovono solo i colpi di Viki
   else {
   if(live){ matchT+=dt; if(mapHook) mapHook.update(dt,SET.mapEv); if(SET.flame&&MODE!=='basket') maybeSpawnPurpleFlame(dt); }
-  if(MODE==='basket') bkUpdate(dt,live); else if(MODE==='koth') kothUpdate(dt,live); else if(MODE==='survival') survUpdate(dt,live); else if(MODE==='tower') tdUpdate(dt,live);
+  if(MODE==='basket') bkUpdate(dt,live); else if(MODE==='koth') kothUpdate(dt,live); else if(MODE==='survival') survUpdate(dt,live); else if(MODE==='tower') tdUpdate(dt,live); else if(TCT&&live&&matchT>=TCT.time) tctEnd(true);
   updateProjectiles(dt); oilUpdate(dt); updateStrikes(dt); updateSharks(dt); updatePurpleFlames(dt); updateBusEvent(dt); }
   animateItems(t,dt,live);
   updateFx(dt); SPK.update(dt); updateShofar(dt); updateStrands(dt); updDmgNums(dt); banner();
@@ -10511,9 +10557,10 @@ function netClientInput(raw){
   if(pr){ if(pr.mv){mx=pr.mx;mz=pr.mz;} if(pr.fire) fire=true; if(pr.aim){aim=true;aa=pr.aa;} }
   const spNow=!!(pr?.sp)||down.has('KeyE'); if(spNow&&!NET.spHeld) NET.spN=(NET.spN||0)+1; NET.spHeld=spNow;
   const paNow=!!(pr?.pass)||down.has('KeyF'); if(paNow&&!NET.paHeld) NET.paN=(NET.paN||0)+1; NET.paHeld=paNow;
-  const daNow=!!(pr?.dash)||down.has('ShiftLeft'); if(daNow&&!NET.daHeld) NET.daN=(NET.daN||0)+1; NET.daHeld=daNow; if(TOUCH.dashN!==NET.tDaSeen){ NET.tDaSeen=TOUCH.dashN; NET.daN=(NET.daN||0)+1; } if(TOUCH.passN!==NET.tPaSeen){ NET.tPaSeen=TOUCH.passN; NET.paN=(NET.paN||0)+1; } if(TOUCH.spN!==NET.tSpSeen){ NET.tSpSeen=TOUCH.spN; NET.spN=(NET.spN||0)+1; }
+  const daNow=!!(pr?.dash)||down.has('ShiftLeft'); if(daNow&&!NET.daHeld) NET.daN=(NET.daN||0)+1; NET.daHeld=daNow; const skNow=!!(pr?.skill)||down.has('KeyC'); if(skNow&&!NET.skHeld) NET.skN=(NET.skN||0)+1; NET.skHeld=skNow; if(TOUCH.skN!==NET.tSkSeen){ NET.tSkSeen=TOUCH.skN; NET.skN=(NET.skN||0)+1; }
+  if(TOUCH.dashN!==NET.tDaSeen){ NET.tDaSeen=TOUCH.dashN; NET.daN=(NET.daN||0)+1; } if(TOUCH.passN!==NET.tPaSeen){ NET.tPaSeen=TOUCH.passN; NET.paN=(NET.paN||0)+1; } if(TOUCH.spN!==NET.tSpSeen){ NET.tSpSeen=TOUCH.spN; NET.spN=(NET.spN||0)+1; }
   let em=pr&&pr.emo>=0?pr.emo:-1; ['Digit1','Digit2','Digit3','Digit4'].forEach((c,i)=>{ if(down.has(c)) em=i; }); if(em>=0&&em!==NET.emHeld){ NET.emN=(NET.emN||0)+1; NET.em=em; } NET.emHeld=em;
-  try{ NET.conn.send({k:'i',mx:r2(mx),mz:r2(mz),fire:fire?1:0,aim:aim?1:0,aa:r2(aa),tap:NET.tapN,sp:NET.spN||0,pa:NET.paN||0,da:NET.daN||0,em:NET.em??-1,emN:NET.emN||0}); }catch(_){}
+  try{ NET.conn.send({k:'i',mx:r2(mx),mz:r2(mz),fire:fire?1:0,aim:aim?1:0,aa:r2(aa),tap:NET.tapN,sp:NET.spN||0,pa:NET.paN||0,da:NET.daN||0,sk:NET.skN||0,em:NET.em??-1,emN:NET.emN||0}); }catch(_){}
 }
 // il client disegna la partita dell'host: niente regole in locale, solo movimento morbido, animazioni ed effetti
 function cockClientUpdate(dt){ cockUpdate(dt,false); }
