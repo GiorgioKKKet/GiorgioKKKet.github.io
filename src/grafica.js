@@ -5,8 +5,6 @@
 //   ALTA   + occlusione ambientale, erba fitta
 import * as THREE from 'three/webgpu';
 import * as TSL from 'three/tsl';
-import { bloom } from 'three/addons/tsl/display/BloomNode.js';
-import { ao } from 'three/addons/tsl/display/GTAONode.js';
 import { boxBlur } from 'three/addons/tsl/display/boxBlur.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
@@ -63,28 +61,25 @@ function smoothNormals(g) {
 export const newLook = (rim = 0xffffff, k = .25) => ({ flash: 0, rim: new THREE.Color(rim).multiplyScalar(k) });
 // assegna l'aspetto a tutte le mesh di un modello (serve anche dopo un clone)
 export function setLook(root, look) { root.traverse(o => { if (o.isMesh) o.userData.look = look; }); root.userData.look = look; return look; }
-export function stylize(root, look = newLook(), outline = true) {
-  const L = [];
+// outline: raggio minimo dei pezzi che hanno il contorno (0 = tutti), false = nessuno
+export function stylize(root, look = newLook(), outline = 0) {
+  const L = [], size = o => { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); return o.geometry.boundingSphere.radius * Math.max(o.scale.x, o.scale.y, o.scale.z); };
   root.traverse(o => { if (!o.isMesh || o.userData.outl) return; o.material = Array.isArray(o.material) ? o.material.map(toon) : toon(o.material);
     const m = Array.isArray(o.material) ? o.material[0] : o.material;
-    if (outline && m.isMeshToonNodeMaterial && !o.isInstancedMesh && !o.renderOrder && o.geometry.attributes.normal) L.push(o); });
+    if (outline !== false && m.isMeshToonNodeMaterial && !o.isInstancedMesh && !o.renderOrder && o.geometry.attributes.normal && size(o) >= outline) L.push(o); });
   for (const o of L) { smoothNormals(o.geometry); const e = new THREE.Mesh(o.geometry, OUTLINE); e.userData.outl = 1; e.name = 'outl'; o.add(e); }
   setLook(root, look); return root;
 }
 
-// ================= COSE CHE BRILLANO =================
-// il bagliore prende solo la luce emessa; i materiali "basic" (fiamme, anelli, esplosioni) la dichiarano qui
-export function glow(mat, k = 1) { mat.mrtNode = mrt({ output, emissive: vec4(output.rgb.mul(k), output.a) }); return mat; }
-
-// ================= SCINTILLE: 600 sprite riciclati in una sola chiamata di disegno =================
+// ================= SCINTILLE: 200 sprite riciclati in una sola chiamata di disegno =================
 // (i "punti" in WebGPU sono sempre grandi un pixel, quindi servono gli sprite)
 export function sparkSprites(N) {
   const pos = new THREE.InstancedBufferAttribute(new Float32Array(N * 3), 3), col = new THREE.InstancedBufferAttribute(new Float32Array(N * 3), 3);
   for (let i = 0; i < N; i++) pos.array[i * 3 + 1] = -50;
   const m = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
   const c = instancedDynamicBufferAttribute(col), d = uv().sub(.5).length().mul(2);
-  m.positionNode = instancedDynamicBufferAttribute(pos); m.scaleNode = float(.3).mul(max(c.r, max(c.g, c.b)).clamp(.35, 1));
-  m.colorNode = vec4(c.mul(1.6), smoothstep(1, .25, d)); glow(m, .8);
+  m.positionNode = instancedDynamicBufferAttribute(pos); m.scaleNode = float(.26).mul(max(c.r, max(c.g, c.b)).clamp(.35, 1));
+  m.colorNode = vec4(c.mul(1.2), smoothstep(1, .6, d));
   const s = new THREE.Sprite(m); s.count = N; s.frustumCulled = false; s.renderOrder = 7; return { sprite: s, pos, col };
 }
 
@@ -147,7 +142,7 @@ export function growGrass(group, canvas, W, H, outer, free, clear) {
   const px = g.getImageData(0, 0, c.width, c.height).data; let around = null;
   if (outer) { const o = document.createElement('canvas'); o.width = o.height = 1; const q = o.getContext('2d'); q.drawImage(outer, 0, 0, 1, 1); around = q.getImageData(0, 0, 1, 1).data; if (!isGreen(...around)) around = null; }
   const P = [], R = 7, area = around ? (W + 2 * R) * (H + 2 * R) : W * H, tries = Math.min(60000, area * 26 | 0);
-  for (let k = 0; k < tries && P.length < 11000; k++) { const x = around ? -R + Math.random() * (W + 2 * R) : Math.random() * W, z = around ? -R + Math.random() * (H + 2 * R) : Math.random() * H; if (!clear(x, z)) continue; let col;
+  for (let k = 0; k < tries && P.length < 6000; k++) { const x = around ? -R + Math.random() * (W + 2 * R) : Math.random() * W, z = around ? -R + Math.random() * (H + 2 * R) : Math.random() * H; if (!clear(x, z)) continue; let col;
     if (x > .1 && z > .1 && x < W - .1 && z < H - .1) { const i = ((z * K | 0) * c.width + (x * K | 0)) * 4; if (px[i + 3] < 200 || !isGreen(px[i], px[i + 1], px[i + 2]) || !free(x, z)) continue; col = [px[i], px[i + 1], px[i + 2]]; }
     else { if (!around) continue; col = around; }
     P.push([x, z, ...col]); }
@@ -161,12 +156,12 @@ function grassQuality() { if (grass) { grass.count = quality >= 2 ? grassN : gra
 
 // ================= PARTICELLE NELL'ARIA =================
 const uBox = uniform(new THREE.Vector2(30, 20));
-function airMaterial(color, size, glowK) { const m = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), i = instanceIndex, r = k => hash(i.add(k * 977));
+function airMaterial(color, size) { const m = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), i = instanceIndex, r = k => hash(i.add(k * 977));
   const t = time.mul(r(1).mul(.05).add(.03)).add(r(2)), life = t.fract(), x = r(3).mul(1.3).sub(.15).add(sin(time.mul(r(4).add(.2)).add(r(5).mul(6.28))).mul(.03)).add(life.mul(.08)), z = r(6).mul(1.3).sub(.15).add(sin(time.mul(r(7).mul(.6).add(.15))).mul(.03));
   m.positionNode = vec3(x.mul(uBox.x), life.mul(3).add(r(8).mul(1.5)).add(.4), z.mul(uBox.y)); m.scaleNode = r(9).mul(size).add(size * .6);
   const blink = sin(time.mul(r(10).mul(2).add(1)).add(r(11).mul(6.28))).mul(.35).add(.65), d = uv().sub(.5).length().mul(2);
-  m.colorNode = vec4(vec3(...new THREE.Color(color).toArray()), smoothstep(1, 0, d).mul(smoothstep(0, .2, life)).mul(smoothstep(1, .7, life)).mul(blink)); return glow(m, glowK); }
-const AIR = { polline: [0xfff6c8, .09, .15, 90], lucciole: [0xd8ff6a, .16, 1, 110], spore: [0x7dffe0, .17, .9, 150], neon: [0xff6ad8, .15, .9, 130], brace: [0xffa04a, .1, .9, 70] };
+  m.colorNode = vec4(vec3(...new THREE.Color(color).toArray()), smoothstep(1, 0, d).mul(smoothstep(0, .2, life)).mul(smoothstep(1, .7, life)).mul(blink)); return m; }
+const AIR = { polline: [0xfff6c8, .07, 26], lucciole: [0xd8ff6a, .08, 30], spore: [0x7dffe0, .08, 36], neon: [0xff6ad8, .08, 30], brace: [0xffa04a, .07, 24] };
 const airCache = {}; let air = null;
 
 // ================= MAPPA: cosa vuole ogni mappa =================
@@ -175,7 +170,7 @@ const MOOD = { alien: { aria: 'spore' }, cock: { aria: 'neon' }, valzombie: { ar
 let clouds = 0; const uCloud = uniform(0), uView = uniform(new THREE.Vector4(0, 0, 1, 1));
 export function mapReady(key, group, W, H) {
   const M = MOOD[key] || { nuvole: .18, aria: 'polline' }; clouds = M.nuvole || 0; uBox.value.set(W, H); air = null;
-  if (M.aria) { const [c, s, g, n] = AIR[M.aria]; air = new THREE.Sprite(airCache[M.aria] ||= airMaterial(c, s, g)); air.count = n; air.frustumCulled = false; air.renderOrder = 5; air.userData.dyn = 1; air.name = 'aria'; air.visible = quality >= 1; group.add(air); }
+  if (M.aria) { const [c, s, n] = AIR[M.aria]; air = new THREE.Sprite(airCache[M.aria] ||= airMaterial(c, s)); air.count = n; air.frustumCulled = false; air.renderOrder = 5; air.userData.dyn = 1; air.name = 'aria'; air.visible = quality >= 2; group.add(air); }
 }
 
 // ================= PASSAGGI FINALI =================
@@ -189,32 +184,25 @@ const grade = Fn(([c]) => { const l = c.rgb.dot(vec3(.2126, .7152, .0722)), d = 
   return mix(vec3(l), c.rgb, 1.1).max(0).mul(smoothstep(.5, .66, n).mul(uCloud).oneMinus()).mul(d.dot(d).mul(.5).oneMinus()); });
 function pipe(kind) {   // le pipeline sono legate alla telecamera: quelle in prima persona sono a parte
   const id = eye ? kind + ' fps' : kind, C = eye || cam; if (pipes[id]) return pipes[id]; const P = new THREE.RenderPipeline(renderer), sp = pass(scene, C, FITTO ? { samples: 0 } : {});
-  // BASSA: solo la scena. Passa comunque di qui, se no su WebGPU i materiali che dichiarano il bagliore non si compilano
+  // un solo disegno della scena e un passaggio di colore: niente bagliori, sfocature o seconde passate, costano piu' di tutto il resto
   if (kind === 'bassa') P.outputNode = sp.getTextureNode();
   else if (kind === 'fermo') { // tempo fermo: tutto in grigio e sopra, a colori, solo chi l'ha fermato (layer 1)
     const c = sp.getTextureNode(), vp = pass(scene, C).setLayers(VIKI), v = vp.getTextureNode(), on = step(vp.getTextureNode('depth').r, .99999), l = c.rgb.dot(vec3(.2126, .7152, .0722));
     P.outputNode = vec4(mix(mix(grade(c), vec3(l.mul(.92).add(.015)), uGray), v.rgb, on), 1);
-  } else {
-    sp.setMRT(mrt({ output, emissive: vec4(emissive, output.a) })); const c = sp.getTextureNode(), b = bloom(sp.getTextureNode('emissive'), .75, .55); b.setResolutionScale(.25);
-    if (kind === 'alta') { const pre = pass(scene, C, { samples: 0 }); pre.transparent = false; pre.setResolutionScale(.5); pre.setMRT(mrt({ output: directionToColor(normalView) }));   // solo gli oggetti pieni: scritte e barre non fanno ombra
-      const nt = pre.getTextureNode(), g = ao(pre.getTextureNode('depth'), sample(at => colorToDirection(nt.sample(at))), C);
-      g.resolutionScale = FITTO ? .25 : .5; g.radius.value = .7; g.scale.value = 1.25; g.samples.value = 8;
-      sp.contextNode = builtinAOContext(rtt(boxBlur(g.getTextureNode(), { size: 2 }), null, null, { type: THREE.HalfFloatType, resolutionScale: FITTO ? .25 : .5 }).sample(screenUV).r); }
-    P.outputNode = vec4(grade(c).add(b.rgb), 1);
-  }
+  } else P.outputNode = vec4(grade(sp.getTextureNode()), 1);
   return pipes[id] = P;
 }
 export function draw(gray = 0) {
   const e = cam.matrixWorld.elements, k = -cam.position.y / e[9] * -1;   // punto a terra al centro dello schermo
   uView.value.set(cam.position.x - e[8] * k, cam.position.z - e[10] * k, cam.right - cam.left, -(cam.top - cam.bottom) / e[9]);
   uCloud.value = eye ? 0 : clouds;   // le ombre di nuvole si calcolano dalla vista dall'alto
-  if (gray > 0) { uGray.value = gray; pipe('fermo').render(); } else pipe(['bassa', 'media', 'alta'][quality]).render();
+  if (gray > 0) { uGray.value = gray; pipe('fermo').render(); } else pipe(quality ? 'normale' : 'bassa').render();
 }
 export function feet(players) { for (let i = 0; i < 8; i++) { const p = players[i], on = p && p.active && !p.dead; FEET.array[i].set(on ? p.x : 0, on ? 0 : -99, on ? p.z : 0); } }
 let env = null;
 export function setQuality(q) {
   quality = q; document.getElementById('vig').style.display = q >= 1 ? 'none' : '';   // in MEDIA e ALTA la vignettatura la fa grade()
-  OUTLINE.visible = q >= 1; grassQuality(); if (air) air.visible = q >= 1;
+  OUTLINE.visible = q >= 1; grassQuality(); if (air) air.visible = q >= 2;
   if (q >= 1 && !env) { const g = new THREE.PMREMGenerator(renderer); env = g.fromScene(new RoomEnvironment(), .04).texture; g.dispose(); }
   scene.environment = q >= 1 ? env : null; scene.environmentIntensity = .22;
 }

@@ -20,8 +20,7 @@ h1,h2,h3,#msg,#banner,#bigtx,#help b,#pause b,.btn,.card b,.p .pn,.p .cn,.resh b
 
 /* menu */
 #menu{background:radial-gradient(ellipse at 50% -12%,#7c55f5 0,#40299f 42%,#180f44 100%);gap:16px}
-#menu::before{content:'';position:fixed;inset:-40%;z-index:-1;pointer-events:none;opacity:.07;background:repeating-conic-gradient(from 0deg at 50% 38%,#fff 0 7deg,transparent 7deg 20deg);animation:raggi 90s linear infinite}
-@keyframes raggi{to{transform:rotate(360deg)}}
+#menu::before{content:'';position:fixed;inset:-40%;z-index:-1;pointer-events:none;opacity:.07;background:repeating-conic-gradient(from 0deg at 50% 38%,#fff 0 7deg,transparent 7deg 20deg)}
 #menu>:nth-child(1){margin-top:auto}
 #menu h1{font-size:clamp(26px,min(6.2vw,9vh),70px);letter-spacing:1.5px;color:var(--gold);text-shadow:0 3px 0 #c25b0b,0 6px 0 #8a3a05,0 12px 18px rgba(0,0,0,.45)}
 #menu h2{font-size:clamp(17px,2.2vw,25px);text-shadow:0 3px 0 rgba(0,0,0,.4)}
