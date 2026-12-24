@@ -1,0 +1,152 @@
+[
+ {
+  "name": "FPS: vista a Morioh-cho",
+  "mode": "fps",
+  "n": 1,
+  "map": "morioh",
+  "pick": [
+   3
+  ],
+  "secs": 1,
+  "pre": "renderer.domElement.requestPointerLock=()=>{};itemTimer=1e9;MORE.tonT=1e9;NPC.t=1e9;SURV.brk=99;players[0].invT=0;1",
+  "shot": "fps_morioh",
+  "expect": "FPS.on&&!players[0].mesh.visible&&getComputedStyle(document.getElementById('hud')).display==='none'"
+ },
+ {
+  "name": "FPS: HUD pieno a Valenzano",
+  "mode": "fps",
+  "n": 1,
+  "map": "valzombie",
+  "pick": [
+   0
+  ],
+  "secs": 1.2,
+  "pre": "renderer.domElement.requestPointerLock=()=>{};itemTimer=1e9;MORE.tonT=1e9;NPC.t=1e9;SURV.brk=99;players[0].invT=0;SURV.wave=4;players[0].lives=3;players[0].hp=players[0].maxHp*.55;players[0].spF=1;const p=players[0];for(const[a,d,t]of[[-.35,5,'k'],[0,6,'b'],[.3,4.5,'s']]){const m=spawnMinion(p.x+Math.sin(FPS.yaw+a)*d,p.z+Math.cos(FPS.yaw+a)*d,t);m.spd=0;}players[0].ups=[['c','Danno +5%'],['r','Danno +7%'],['r','Velocità +7%'],['v','Portata +10%'],['r','+20 vita massima']];players[0].weapon='bazooka';players[0].ammo=1;1",
+  "shot": "fps_hud",
+  "expect": "document.querySelector('#fps .f-wave b').textContent==='4'&&document.querySelector('#fps .f-left').textContent.endsWith(' 3')&&document.querySelector('#fps .f-boost').textContent.includes('Danno+12%')&&document.querySelector('#fps .f-item strong').textContent==='1'&&document.querySelector('.f-item strong').classList.contains('few')&&document.querySelector('.f-sp').classList.contains('full')"
+ },
+ {
+  "name": "FPS: poca vita e danno da destra",
+  "mode": "fps",
+  "n": 1,
+  "map": "mungi",
+  "pick": [
+   23
+  ],
+  "secs": 1,
+  "pre": "renderer.domElement.requestPointerLock=()=>{};itemTimer=1e9;MORE.tonT=1e9;NPC.t=1e9;SURV.brk=99;players[0].invT=0;players[0].hp=20;1",
+  "during": "HSRC={x:players[0].x-Math.cos(FPS.yaw)*3,z:players[0].z+Math.sin(FPS.yaw)*3};players[0].hp=22;players[0].hurt(1,null);HSRC=null;1",
+  "shot": "fps_danno",
+  "expect": "document.querySelector('.f-low').classList.contains('on')&&Math.abs(parseFloat(document.querySelector('.f-dirs i.on').style.getPropertyValue('--a'))-90)<8"
+ },
+ {
+  "name": "FPS: si spara e si uccide",
+  "mode": "fps",
+  "n": 1,
+  "map": "mungi",
+  "pick": [
+   24
+  ],
+  "fire": true,
+  "secs": 4,
+  "pre": "renderer.domElement.requestPointerLock=()=>{};itemTimer=1e9;MORE.tonT=1e9;NPC.t=1e9;SURV.brk=99;players[0].invT=0;FPS.hits=[];{const h=FPS.hit;FPS.hit=k=>{FPS.hits.push(k);h(k);};}{const p=players[0];for(let k=0;k<3;k++){const m=spawnMinion(p.x+Math.sin(FPS.yaw)*(1.3+k*.5),p.z+Math.cos(FPS.yaw)*(1.3+k*.5),k?'b':'k');m.spd=0;m.cd=99;}}1",
+  "during": "players[0].hp=players[0].maxHp;1",
+  "shot": "fps_spara",
+  "post": "JSON.stringify([FPS.hits.length,FPS.hits.filter(k=>k).length,players[0].st.aliens])",
+  "expect": "FPS.hits.some(k=>!k)&&FPS.hits.some(k=>k)&&document.querySelector('#fps .f-kill').textContent.endsWith(' '+players[0].st.aliens)&&players[0].st.aliens>0"
+ },
+ {
+  "name": "FPS: speciale lunga vista da dietro",
+  "mode": "fps",
+  "n": 1,
+  "map": "morioh",
+  "pick": [
+   18
+  ],
+  "secs": 1.2,
+  "pre": "renderer.domElement.requestPointerLock=()=>{};itemTimer=1e9;MORE.tonT=1e9;NPC.t=1e9;SURV.brk=99;players[0].invT=0;players[0].spF=1;1",
+  "during": "if(!(players[0].spOn>0)&&!window.fsp){window.fsp=1;spTry(players[0]);}1",
+  "shot": "fps_speciale",
+  "expect": "players[0].mesh.visible&&FPS.eye.position.distanceTo(players[0].mesh.position)>2"
+ },
+ {
+  "name": "FPS: bussola: oggetto, slot e personaggio, niente alieni",
+  "mode": "fps",
+  "n": 1,
+  "map": "valzombie",
+  "pick": [
+   4
+  ],
+  "secs": 1,
+  "pre": "renderer.domElement.requestPointerLock=()=>{};itemTimer=1e9;MORE.tonT=1e9;NPC.t=1e9;SURV.brk=99;players[0].invT=0;const p=players[0];for(const[a,d,t]of[[-.35,5,'k'],[0,6,'b'],[.3,4.5,'s']]){const m=spawnMinion(p.x+Math.sin(FPS.yaw+a)*d,p.z+Math.cos(FPS.yaw+a)*d,t);m.spd=0;}spawnItemOf('speck');NPC.on=30;1",
+  "shot": "fps_bussola",
+  "post": "document.querySelector('.f-marks').textContent",
+  "expect": "document.querySelectorAll('.f-marks span').length===2+(SLOT.m?1:0)"
+ },
+ {
+  "name": "FPS: oggetto raccolto da terra",
+  "mode": "fps",
+  "n": 1,
+  "map": "morioh",
+  "pick": [
+   5
+  ],
+  "secs": 1,
+  "pre": "renderer.domElement.requestPointerLock=()=>{};itemTimer=1e9;MORE.tonT=1e9;NPC.t=1e9;SURV.brk=99;players[0].invT=0;spawnItemOf('bazooka');{const i=items[items.length-1],p=players[0];p.x=i.x;p.z=i.z;}1",
+  "shot": "fps_oggetto",
+  "expect": "players[0].weapon==='bazooka'&&document.querySelector('#fps .f-item strong').textContent===String(players[0].ammo)&&document.querySelector('.f-item').classList.contains('on')"
+ },
+ {
+  "name": "FPS: Ondata X compare e sparisce",
+  "mode": "fps",
+  "n": 1,
+  "map": "morioh",
+  "pick": [
+   7
+  ],
+  "secs": 3,
+  "pre": "renderer.domElement.requestPointerLock=()=>{};itemTimer=1e9;MORE.tonT=1e9;NPC.t=1e9;SURV.brk=99;players[0].invT=0;SURV.brk=.05;window.big=0;1",
+  "during": "if(getComputedStyle(document.querySelector('.f-big')).opacity>.5)window.big=1;players[0].hp=players[0].maxHp;1",
+  "expect": "window.big===1&&getComputedStyle(document.querySelector('.f-big')).opacity==='0'&&document.querySelector('.f-big').textContent==='Ondata 1'"
+ },
+ {
+  "name": "FPS: cambio mappa",
+  "mode": "fps",
+  "n": 1,
+  "map": "morioh",
+  "pick": [
+   8
+  ],
+  "secs": 1.5,
+  "pre": "renderer.domElement.requestPointerLock=()=>{};itemTimer=1e9;MORE.tonT=1e9;NPC.t=1e9;SURV.brk=99;players[0].invT=0;window.m0=mapKey;survChangeMap();SURV.brk=99;1",
+  "shot": "fps_cambio",
+  "expect": "mapKey!==window.m0&&FPS.on&&!!scene.fog"
+ },
+ {
+  "name": "FPS: boss",
+  "mode": "fps",
+  "n": 1,
+  "map": "mungi",
+  "pick": [
+   13
+  ],
+  "secs": 2,
+  "pre": "renderer.domElement.requestPointerLock=()=>{};itemTimer=1e9;MORE.tonT=1e9;NPC.t=1e9;SURV.brk=99;players[0].invT=0;SURV.wave=5;{const p=players[0];spawnBoss('orso',p.x+Math.sin(FPS.yaw)*7,p.z+Math.cos(FPS.yaw)*7,5).spd=0;}1",
+  "during": "players[0].hp=players[0].maxHp;1",
+  "shot": "fps_boss"
+ },
+ {
+  "name": "FPS: armi di tutti i personaggi e oggetti",
+  "mode": "fps",
+  "n": 1,
+  "map": "mungi",
+  "pick": [
+   1
+  ],
+  "secs": 1,
+  "ferma": true,
+  "pre": "renderer.domElement.requestPointerLock=()=>{};itemTimer=1e9;MORE.tonT=1e9;NPC.t=1e9;SURV.brk=99;players[0].invT=0;window.wk=[...new Set([...CHARS.map(c=>c.def),...ITEM_TYPES,'shield'])];window.wv=wk.map(w=>{if(!ITEM_TYPES.includes(w)&&!WMESH[w]&&!PROJ[w])return w+' manca';const b=new THREE.Box3().setFromObject(weaponMesh(w));return b.isEmpty()?w:'';}).filter(Boolean);1",
+  "post": "'vuote: '+window.wv.join()+' su '+window.wk.length",
+  "expect": "!window.wv.length"
+ }
+]

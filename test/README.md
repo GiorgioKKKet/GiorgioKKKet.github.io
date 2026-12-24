@@ -7,6 +7,12 @@ node test/gioco.mjs test/scenari/mappe.json      # ogni mappa parte e gira senza
 node test/gioco.mjs test/scenari/modelli.json    # personaggi, boss, nemici, alleati
 node test/gioco.mjs test/scenari/speciali.json   # ogni mossa speciale
 node test/gioco.mjs test/scenari/scene.json      # menu, negozio, slot, ondate, tempo fermo, cambio di qualità
+node test/gioco.mjs test/scenari/personaggi.json # mosse speciali modificate, "il pezzo"
+node test/gioco.mjs test/scenari/boss.json       # seconda fase di ogni boss
+node test/gioco.mjs test/scenari/modalita.json   # regole di Sopravvivenza e birra, negozi, Deathmatch a vite e TCT
+node test/gioco.mjs test/scenari/basket.json     # stamina, skill, palla persa, linee
+node test/gioco.mjs test/scenari/fps.json        # Sopravvivenza FPS: HUD, bussola, mirino, ondate
+node test/fps.mjs                                # Sopravvivenza FPS con mouse, tastiera e dita veri; i pulsanti non coprono l'HUD
 node test/rete.mjs                               # host + telefono nella stessa partita, senza internet
 ```
 

@@ -13,7 +13,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 const { Fn, attribute, builtinAOContext, colorToDirection, directionToColor, emissive, float, instancedDynamicBufferAttribute, instanceIndex, hash, max, min, mix, modelScale, mrt,
   normalView, output, pass, positionGeometry, positionLocal, positionWorld, rtt, sample, screenUV, sin, smoothstep, step, texture, time, transformNormalToView, uniform, uniformArray, uv, vec2, vec3, vec4 } = TSL;
 
-let renderer, scene, cam, quality = 2;
+let renderer, scene, cam, eye = null, quality = 2;   // eye: telecamera in prima persona (Sopravvivenza FPS), se accesa
 
 // ================= RUMORE: una texture che si ripete, calcolata una volta =================
 // R = linee d'acqua (distanza tra le due celle piu' vicine) · G = macchie morbide (nuvole, onde larghe)
@@ -172,9 +172,9 @@ const airCache = {}; let air = null;
 // ================= MAPPA: cosa vuole ogni mappa =================
 // nuvole: quanto si vedono le loro ombre a terra · aria: particelle
 const MOOD = { alien: { aria: 'spore' }, cock: { aria: 'neon' }, valzombie: { aria: 'lucciole' }, bilocale: {}, iper: {}, mola: { nuvole: .16, aria: 'polline' }, amaz: { nuvole: .12, aria: 'lucciole' }, stone: { nuvole: .2, aria: 'brace' } };
-const uCloud = uniform(0), uView = uniform(new THREE.Vector4(0, 0, 1, 1));
+let clouds = 0; const uCloud = uniform(0), uView = uniform(new THREE.Vector4(0, 0, 1, 1));
 export function mapReady(key, group, W, H) {
-  const M = MOOD[key] || { nuvole: .18, aria: 'polline' }; uCloud.value = M.nuvole || 0; uBox.value.set(W, H); air = null;
+  const M = MOOD[key] || { nuvole: .18, aria: 'polline' }; clouds = M.nuvole || 0; uBox.value.set(W, H); air = null;
   if (M.aria) { const [c, s, g, n] = AIR[M.aria]; air = new THREE.Sprite(airCache[M.aria] ||= airMaterial(c, s, g)); air.count = n; air.frustumCulled = false; air.renderOrder = 5; air.userData.dyn = 1; air.name = 'aria'; air.visible = quality >= 1; group.add(air); }
 }
 
@@ -187,26 +187,27 @@ const FITTO = screen.width * screen.height * devicePixelRatio ** 2 > 4e6;
 const grade = Fn(([c]) => { const l = c.rgb.dot(vec3(.2126, .7152, .0722)), d = screenUV.sub(.5);
   const g = vec2(d.x.mul(uView.z).add(uView.x), d.y.mul(uView.w).add(uView.y)), n = texture(NOISE, g.mul(.0105).add(vec2(time.mul(.0035), time.mul(.0018)))).g;
   return mix(vec3(l), c.rgb, 1.1).max(0).mul(smoothstep(.5, .66, n).mul(uCloud).oneMinus()).mul(d.dot(d).mul(.5).oneMinus()); });
-function pipe(kind) {
-  if (pipes[kind]) return pipes[kind]; const P = new THREE.RenderPipeline(renderer), sp = pass(scene, cam, FITTO ? { samples: 0 } : {});
+function pipe(kind) {   // le pipeline sono legate alla telecamera: quelle in prima persona sono a parte
+  const id = eye ? kind + ' fps' : kind, C = eye || cam; if (pipes[id]) return pipes[id]; const P = new THREE.RenderPipeline(renderer), sp = pass(scene, C, FITTO ? { samples: 0 } : {});
   // BASSA: solo la scena. Passa comunque di qui, se no su WebGPU i materiali che dichiarano il bagliore non si compilano
   if (kind === 'bassa') P.outputNode = sp.getTextureNode();
   else if (kind === 'fermo') { // tempo fermo: tutto in grigio e sopra, a colori, solo chi l'ha fermato (layer 1)
-    const c = sp.getTextureNode(), vp = pass(scene, cam).setLayers(VIKI), v = vp.getTextureNode(), on = step(vp.getTextureNode('depth').r, .99999), l = c.rgb.dot(vec3(.2126, .7152, .0722));
+    const c = sp.getTextureNode(), vp = pass(scene, C).setLayers(VIKI), v = vp.getTextureNode(), on = step(vp.getTextureNode('depth').r, .99999), l = c.rgb.dot(vec3(.2126, .7152, .0722));
     P.outputNode = vec4(mix(mix(grade(c), vec3(l.mul(.92).add(.015)), uGray), v.rgb, on), 1);
   } else {
     sp.setMRT(mrt({ output, emissive: vec4(emissive, output.a) })); const c = sp.getTextureNode(), b = bloom(sp.getTextureNode('emissive'), .75, .55); b.setResolutionScale(.25);
-    if (kind === 'alta') { const pre = pass(scene, cam, { samples: 0 }); pre.transparent = false; pre.setResolutionScale(.5); pre.setMRT(mrt({ output: directionToColor(normalView) }));   // solo gli oggetti pieni: scritte e barre non fanno ombra
-      const nt = pre.getTextureNode(), g = ao(pre.getTextureNode('depth'), sample(at => colorToDirection(nt.sample(at))), cam);
+    if (kind === 'alta') { const pre = pass(scene, C, { samples: 0 }); pre.transparent = false; pre.setResolutionScale(.5); pre.setMRT(mrt({ output: directionToColor(normalView) }));   // solo gli oggetti pieni: scritte e barre non fanno ombra
+      const nt = pre.getTextureNode(), g = ao(pre.getTextureNode('depth'), sample(at => colorToDirection(nt.sample(at))), C);
       g.resolutionScale = FITTO ? .25 : .5; g.radius.value = .7; g.scale.value = 1.25; g.samples.value = 8;
       sp.contextNode = builtinAOContext(rtt(boxBlur(g.getTextureNode(), { size: 2 }), null, null, { type: THREE.HalfFloatType, resolutionScale: FITTO ? .25 : .5 }).sample(screenUV).r); }
     P.outputNode = vec4(grade(c).add(b.rgb), 1);
   }
-  return pipes[kind] = P;
+  return pipes[id] = P;
 }
 export function draw(gray = 0) {
   const e = cam.matrixWorld.elements, k = -cam.position.y / e[9] * -1;   // punto a terra al centro dello schermo
   uView.value.set(cam.position.x - e[8] * k, cam.position.z - e[10] * k, cam.right - cam.left, -(cam.top - cam.bottom) / e[9]);
+  uCloud.value = eye ? 0 : clouds;   // le ombre di nuvole si calcolano dalla vista dall'alto
   if (gray > 0) { uGray.value = gray; pipe('fermo').render(); } else pipe(['bassa', 'media', 'alta'][quality]).render();
 }
 export function feet(players) { for (let i = 0; i < 8; i++) { const p = players[i], on = p && p.active && !p.dead; FEET.array[i].set(on ? p.x : 0, on ? 0 : -99, on ? p.z : 0); } }
@@ -218,5 +219,6 @@ export function setQuality(q) {
   scene.environment = q >= 1 ? env : null; scene.environmentIntensity = .22;
 }
 // spessore del contorno: sempre circa un pixel e mezzo, anche quando l'inquadratura si allarga
-export function viewChanged() { uOut.value = Math.min(.1, Math.max(.028, (cam.top - cam.bottom) / innerHeight * 1.6)); }
+export function viewChanged() { if (!eye) uOut.value = Math.min(.1, Math.max(.028, (cam.top - cam.bottom) / innerHeight * 1.6)); }
+export function firstPerson(c) { eye = c; if (c) uOut.value = .012; else viewChanged(); }
 export function init(r, s, c) { renderer = r; scene = s; cam = c; }
